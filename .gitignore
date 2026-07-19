@@ -1,0 +1,21 @@
+# Local agent and editor metadata
+.agents/
+.codex/
+.idea/
+.vscode/
+
+# Godot generated cache
+.godot/
+.import/
+
+# Local environment and logs
+.env
+.env.*
+*.log
+*.tmp
+*~
+
+# Operating system metadata
+.DS_Store
+Thumbs.db
+Desktop.ini
