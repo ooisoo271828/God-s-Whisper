@@ -37,6 +37,12 @@ func run() -> Array[String]:
 		_expect_equal(failures, leap_ten.month_day_count, 29, "1984甲子年闰十月应为29天。")
 	else:
 		failures.append("应能定位1984甲子年闰十月。")
+	_expect_equal(failures, calendar.get_current_month_start_tick(leap_ten_tick + 1234), leap_ten_tick, "闰月内任意时刻应返回闰月初一起点。")
+	_expect_equal(failures, calendar.get_next_month_start_tick(leap_ten_tick), leap_ten_tick + 29 * 1440, "闰十月下一月界应精确跨越29天。")
+	_expect_equal(failures, calendar.get_ticks_until_next_month(leap_ten_tick + 1440), 28 * 1440, "距离下一月界应扣除月内已过时间。")
+	var leap_info := calendar.get_current_month_info(leap_ten_tick)
+	_expect_equal(failures, leap_info.get("is_leap_month"), true, "月信息应标记闰月。")
+	_expect_equal(failures, leap_info.get("day_count"), 29, "月信息应暴露大小月长度。")
 
 	var leap_eleven_tick := calendar.sim_tick_at_lunar_date(0, 49, 11, true, 1)
 	var leap_eleven := calendar.date_from_sim_tick(leap_eleven_tick)
@@ -58,6 +64,8 @@ func run() -> Array[String]:
 		_expect_equal(failures, cycle_next.ganzhi, "甲子", "边界后应回到甲子年。")
 		_expect_equal(failures, cycle_next.lunar_month, 1, "边界后应回到正月。")
 		_expect_equal(failures, cycle_next.lunar_day, 1, "边界后应回到初一。")
+	var last_month_start := calendar.sim_tick_at_lunar_date(0, 59, 12, false, 1)
+	_expect_equal(failures, calendar.get_next_month_start_tick(last_month_start), calendar.get_cycle_tick_count(), "癸亥年末下一月界应进入第二甲子。")
 
 	_expect_equal(failures, calendar.sim_tick_at_lunar_date(0, 0, 2, false, 30), -1, "29天的二月不应接受三十。")
 	_expect_equal(failures, calendar.sim_tick_at_lunar_date(0, 1, 10, true, 1), -1, "不存在的闰月应被拒绝。")

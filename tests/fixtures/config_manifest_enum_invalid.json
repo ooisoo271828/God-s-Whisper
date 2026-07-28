@@ -1,0 +1,26 @@
+{
+  "manifest_schema_version": 1,
+  "data_version": "test-enum-invalid-1",
+  "minimum_rules_version": "0.1.0",
+  "maximum_rules_version_exclusive": "0.4.0",
+  "calendar_profile": {
+    "id": "test_calendar",
+    "version": 1
+  },
+  "files": [
+    {
+      "id": "enum_invalid",
+      "path": "res://tests/fixtures/config_enum_invalid.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 10,
+      "sha256": "f7acfcbb9ebde975e5c0ff9d4e798de862ee3ffeb92a6efd465bed1a09b51d18",
+      "columns": [
+        {"name": "definition_id", "type": "definition_id"},
+        {"name": "state", "type": "string", "allowed_values": ["active", "inactive"]}
+      ],
+      "primary_key": ["definition_id"],
+      "references": []
+    }
+  ]
+}

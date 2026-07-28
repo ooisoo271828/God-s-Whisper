@@ -17,16 +17,16 @@ func _test_accepted_and_rejected_commands(failures: Array[String]) -> void:
 	if session == null:
 		return
 	var initial := session.get_world_overview()
-	_expect_equal(failures, initial.event_count, 1, "新世界应记录一个初始化事件。")
-	_expect_equal(failures, initial.last_event_id, 1, "初始化事件ID应为1。")
+	_expect_equal(failures, initial.event_count, 2, "新世界应记录初始化和建局事件。")
+	_expect_equal(failures, initial.last_event_id, 350, "建局事件应位于全部初始对象和目标之后。")
 	_expect_equal(failures, initial.state_hash.length(), 64, "权威状态哈希应为64位十六进制SHA-256。")
 
 	var accepted := session.submit_advance_time(1440)
 	if not accepted.is_accepted():
 		failures.append("合法时间推进命令应被接受。")
 		return
-	_expect_equal(failures, accepted.command.command_id, 2, "首个命令ID应为2。")
-	_expect_equal(failures, accepted.event.event_id, 3, "首个命令产生的事件ID应为3。")
+	_expect_equal(failures, accepted.command.command_id, 351, "首个命令ID应紧随建局事件。")
+	_expect_equal(failures, accepted.event.event_id, 352, "首个命令产生的事件应紧随命令ID。")
 	_expect_equal(failures, accepted.event.event_type, &"time_advanced", "合法命令应产生time_advanced事件。")
 	_expect_equal(failures, accepted.event.source_command_id, accepted.command.command_id, "事件必须引用源命令。")
 	_expect_equal(failures, accepted.event.structured_payload.get("from_tick"), 0, "事件应记录推进前时间。")
@@ -146,7 +146,7 @@ func _test_session_reset(failures: Array[String]) -> void:
 		failures.append("同种子重置应成功：%s" % " | ".join(errors))
 	else:
 		_expect_equal(failures, session.calculate_state_hash(), initial_hash, "同种子重置应恢复相同初始权威状态。")
-		_expect_equal(failures, session.get_world_overview().event_count, 1, "重置后的事件流应从初始化事件重新开始。")
+		_expect_equal(failures, session.get_world_overview().event_count, 2, "重置后的事件流应重新包含初始化和建局事件。")
 
 
 func _new_session(failures: Array[String], seed: int) -> SimulationSession:

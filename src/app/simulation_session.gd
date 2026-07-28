@@ -1,16 +1,22 @@
 class_name SimulationSession
 extends RefCounted
 
+const WORLD_BOOTSTRAP_SERVICE_SCRIPT := preload("res://src/sim/bootstrap/world_bootstrap_service.gd")
+const SIMULATION_ORCHESTRATOR_SCRIPT := preload("res://src/sim/orchestration/simulation_orchestrator.gd")
+const WORLD_SAVE_SERVICE_SCRIPT := preload("res://src/sim/persistence/world_save_service.gd")
+
 var _world_state: WorldState
 var _query_service: QueryService
 var _calendar_service: CalendarService
 var _config_service: ConfigService
 var _config_catalog: ConfigCatalog
 var _command_processor: CommandProcessor
+var _orchestrator: RefCounted
 
 
 func initialize(world_seed: int = 0) -> Array[String]:
 	_command_processor = null
+	_orchestrator = null
 	_world_state = WorldState.new()
 	_calendar_service = CalendarService.new()
 	_config_service = ConfigService.new()
@@ -27,13 +33,54 @@ func initialize(world_seed: int = 0) -> Array[String]:
 		))
 	if errors.is_empty():
 		_world_state.initialize(world_seed, _config_catalog.data_version, _config_catalog.manifest_hash)
+		errors.append_array(WORLD_BOOTSTRAP_SERVICE_SCRIPT.new().bootstrap(_world_state, _config_catalog))
+	if errors.is_empty():
 		_command_processor = CommandProcessor.new(_world_state)
+		_orchestrator = SIMULATION_ORCHESTRATOR_SCRIPT.new(_world_state, _calendar_service, _config_catalog)
+	elif _world_state != null:
+		_world_state.is_initialized = false
 	_query_service = QueryService.new(_world_state, _calendar_service, _config_catalog)
 	return errors
 
 
 func reset(world_seed: int) -> Array[String]:
 	return initialize(world_seed)
+
+
+func save_game(path: String) -> Array[String]:
+	if not is_initialized() or _config_catalog == null:
+		return ["模拟会话尚未初始化，不能存档。"]
+	return WORLD_SAVE_SERVICE_SCRIPT.new().save_to_file(path, _world_state, _config_catalog)
+
+
+func load_game(path: String) -> Array[String]:
+	var config_service := ConfigService.new()
+	var config_result := config_service.load_default_manifest()
+	if not config_result.is_success():
+		return config_result.errors
+	var catalog: ConfigCatalog = config_result.catalog
+	var calendar := CalendarService.new()
+	var errors: Array[String] = calendar.load_tables(
+		catalog.get_file_path(&"calendar_years"),
+		catalog.get_file_path(&"calendar_months")
+	)
+	if not errors.is_empty():
+		return errors
+	var load_result: Dictionary = WORLD_SAVE_SERVICE_SCRIPT.new().load_from_file(path, catalog)
+	errors.append_array(load_result.get("errors", []))
+	if not errors.is_empty():
+		return errors
+	var restored_world: WorldState = load_result.get("world_state")
+	if restored_world == null:
+		return ["读档没有返回有效世界状态。"]
+	_config_service = config_service
+	_config_catalog = catalog
+	_calendar_service = calendar
+	_world_state = restored_world
+	_command_processor = CommandProcessor.new(_world_state)
+	_orchestrator = SIMULATION_ORCHESTRATOR_SCRIPT.new(_world_state, _calendar_service, _config_catalog)
+	_query_service = QueryService.new(_world_state, _calendar_service, _config_catalog)
+	return []
 
 
 func is_initialized() -> bool:
@@ -104,3 +151,85 @@ func calculate_state_hash() -> String:
 	if _world_state == null or _config_catalog == null:
 		return ""
 	return StateHashService.new().calculate(_world_state, _config_catalog)
+
+
+func start_month() -> CommandExecutionResult:
+	if _orchestrator == null:
+		return _make_uninitialized_result()
+	return _orchestrator.start_month()
+
+
+func run_next_simulation_phase() -> CommandExecutionResult:
+	if _orchestrator == null:
+		return _make_uninitialized_result()
+	return _orchestrator.run_next_phase()
+
+
+func get_flow_control_state() -> Dictionary:
+	if _world_state == null or _world_state.flow_state == null:
+		return {}
+	return {
+		"last_error_code": _world_state.flow_state.last_error_code,
+		"month_index": _world_state.flow_state.month_index,
+		"month_start_sim_tick": _world_state.flow_state.month_start_sim_tick,
+		"next_month_sim_tick": _world_state.flow_state.next_month_sim_tick,
+		"phase_id": _world_state.flow_state.phase_id,
+		"phase_index": _world_state.flow_state.phase_index,
+		"state_version": _world_state.flow_state.state_version,
+		"status": _world_state.flow_state.status,
+	}
+
+
+func get_simulation_flow_snapshot(control_state: Dictionary = {}) -> RefCounted:
+	return _query_service.get_simulation_flow_snapshot(control_state)
+
+
+func get_map_overview() -> RefCounted:
+	return _query_service.get_map_overview()
+
+
+func get_map_cell_detail(cell_runtime_id: int) -> RefCounted:
+	return _query_service.get_map_cell_detail(cell_runtime_id)
+
+
+func get_location_detail(location_runtime_id: int) -> RefCounted:
+	return _query_service.get_location_detail(location_runtime_id)
+
+
+func get_character_summaries() -> Array[RefCounted]:
+	return _query_service.get_character_summaries()
+
+
+func get_character_detail(character_runtime_id: int) -> RefCounted:
+	return _query_service.get_character_detail(character_runtime_id)
+
+
+func get_organization_summaries() -> Array[RefCounted]:
+	return _query_service.get_organization_summaries()
+
+
+func get_organization_detail(organization_runtime_id: int) -> RefCounted:
+	return _query_service.get_organization_detail(organization_runtime_id)
+
+
+func get_month_summary(month_index: int) -> RefCounted:
+	return _query_service.get_month_summary(month_index)
+
+
+func get_formatted_event_log(limit: int = 32) -> PackedStringArray:
+	return _query_service.get_formatted_event_log(limit)
+
+
+func get_world_event_feed(months: int = 12) -> RefCounted:
+	return _query_service.get_world_event_feed(months)
+
+
+func get_character_activity_history(character_runtime_id: int, months: int = 12) -> RefCounted:
+	return _query_service.get_character_activity_history(character_runtime_id, months)
+
+
+func _make_uninitialized_result() -> CommandExecutionResult:
+	var result := CommandExecutionResult.new()
+	result.validation = CommandValidationResult.new()
+	result.validation.reject(&"session_not_initialized")
+	return result

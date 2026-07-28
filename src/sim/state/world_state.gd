@@ -1,6 +1,12 @@
 class_name WorldState
 extends RefCounted
 
+const MAP_STATE_SCRIPT := preload("res://src/sim/state/map/map_state.gd")
+const CHARACTER_COLLECTION_SCRIPT := preload("res://src/sim/state/characters/character_state_collection.gd")
+const ORGANIZATION_COLLECTION_SCRIPT := preload("res://src/sim/state/organizations/organization_state_collection.gd")
+const FLOW_STATE_SCRIPT := preload("res://src/sim/state/flow/simulation_flow_state.gd")
+const ITEM_COLLECTION_SCRIPT := preload("res://src/sim/state/items/world_item_collection.gd")
+
 var world_seed: int = 0
 var is_initialized: bool = false
 var sim_clock: SimClock
@@ -8,8 +14,14 @@ var runtime_id_allocator: RuntimeIdAllocator
 var random_streams: RandomStreamService
 var event_store: DomainEventStore
 var event_queue: StableEventQueue
+var map_state
+var characters
+var organizations
+var flow_state
+var items
 var time_state_version: int = 0
 var creation_sequence: int = 0
+var scenario_definition_id: StringName = &""
 
 var absolute_sim_tick: int:
 	get:
@@ -25,8 +37,14 @@ func initialize(seed: int, data_version: String = "", data_manifest_hash: String
 	random_streams.initialize(seed)
 	event_store = DomainEventStore.new()
 	event_queue = StableEventQueue.new()
+	map_state = MAP_STATE_SCRIPT.new()
+	characters = CHARACTER_COLLECTION_SCRIPT.new()
+	organizations = ORGANIZATION_COLLECTION_SCRIPT.new()
+	flow_state = FLOW_STATE_SCRIPT.new()
+	items = ITEM_COLLECTION_SCRIPT.new()
 	time_state_version = 0
 	creation_sequence = 0
+	scenario_definition_id = &""
 	world_seed = seed
 	is_initialized = true
 	_record_world_initialized_event(data_version, data_manifest_hash)
@@ -56,6 +74,20 @@ func draw_random_u32(stream_name: StringName) -> int:
 func allocate_creation_sequence() -> int:
 	creation_sequence += 1
 	return creation_sequence
+
+
+func move_character(character_runtime_id: int, target_location_runtime_id: int) -> bool:
+	var character: Variant = characters.get_character(character_runtime_id)
+	var target_location: Variant = map_state.get_location(target_location_runtime_id)
+	if character == null or target_location == null:
+		return false
+	var origin_location_runtime_id: int = character.location_runtime_id
+	if not map_state.move_character_between_locations(character_runtime_id, origin_location_runtime_id, target_location_runtime_id):
+		return false
+	if characters.move_character(character_runtime_id, target_location_runtime_id, target_location.cell_runtime_id):
+		return true
+	map_state.move_character_between_locations(character_runtime_id, target_location_runtime_id, origin_location_runtime_id)
+	return false
 
 
 func _record_world_initialized_event(data_version: String, data_manifest_hash: String) -> void:

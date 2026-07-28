@@ -2,7 +2,7 @@
   "manifest_schema_version": 1,
   "data_version": "test-invalid-reference-1",
   "minimum_rules_version": "0.1.0",
-  "maximum_rules_version_exclusive": "0.2.0",
+  "maximum_rules_version_exclusive": "0.4.0",
   "calendar_profile": {
     "id": "test_calendar",
     "version": 1

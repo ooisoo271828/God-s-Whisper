@@ -1,0 +1,136 @@
+class_name CharacterStateCollection
+extends RefCounted
+
+var _by_runtime_id: Dictionary = {}
+var _runtime_id_by_definition_id: Dictionary = {}
+var _runtime_ids_by_location: Dictionary = {}
+var _runtime_ids_by_organization: Dictionary = {}
+
+
+func add(character: Variant) -> bool:
+	if character == null or character.runtime_id <= 0 or character.definition_id.is_empty():
+		return false
+	if character.decision_state == null:
+		return false
+	if character.location_runtime_id <= 0 or character.cell_runtime_id <= 0:
+		return false
+	if _by_runtime_id.has(character.runtime_id) or _runtime_id_by_definition_id.has(character.definition_id):
+		return false
+	_by_runtime_id[character.runtime_id] = character
+	_runtime_id_by_definition_id[character.definition_id] = character.runtime_id
+	_append_index(_runtime_ids_by_location, character.location_runtime_id, character.runtime_id)
+	if character.organization_runtime_id > 0:
+		_append_index(_runtime_ids_by_organization, character.organization_runtime_id, character.runtime_id)
+	return true
+
+
+func get_character(runtime_id: int) -> Variant:
+	return _by_runtime_id.get(runtime_id)
+
+
+func get_character_by_definition_id(definition_id: StringName) -> Variant:
+	return get_character(int(_runtime_id_by_definition_id.get(definition_id, 0)))
+
+
+func get_count() -> int:
+	return _by_runtime_id.size()
+
+
+func get_runtime_ids() -> Array[int]:
+	var result: Array[int] = []
+	for raw_id: Variant in _by_runtime_id.keys():
+		result.append(int(raw_id))
+	result.sort()
+	return result
+
+
+func has_character(runtime_id: int) -> bool:
+	return _by_runtime_id.has(runtime_id)
+
+
+func get_runtime_ids_at_location(location_runtime_id: int) -> Array[int]:
+	return _copy_sorted_index(_runtime_ids_by_location, location_runtime_id)
+
+
+func get_runtime_ids_in_organization(organization_runtime_id: int) -> Array[int]:
+	return _copy_sorted_index(_runtime_ids_by_organization, organization_runtime_id)
+
+
+func move_character(runtime_id: int, new_location_runtime_id: int, new_cell_runtime_id: int) -> bool:
+	var character: Variant = get_character(runtime_id)
+	if character == null or new_location_runtime_id <= 0 or new_cell_runtime_id <= 0:
+		return false
+	if character.location_runtime_id == new_location_runtime_id and character.cell_runtime_id == new_cell_runtime_id:
+		return true
+	_remove_index(_runtime_ids_by_location, character.location_runtime_id, runtime_id)
+	character.location_runtime_id = new_location_runtime_id
+	character.cell_runtime_id = new_cell_runtime_id
+	_append_index(_runtime_ids_by_location, new_location_runtime_id, runtime_id)
+	return true
+
+
+func validate_references(map_state: Variant, organizations: Variant) -> Array[String]:
+	var errors: Array[String] = []
+	for character: Variant in _by_runtime_id.values():
+		var location: Variant = map_state.get_location(character.location_runtime_id)
+		if location == null:
+			errors.append("人物%d引用了不存在的地点%d。" % [character.runtime_id, character.location_runtime_id])
+		elif location.cell_runtime_id != character.cell_runtime_id:
+			errors.append("人物%d的格子与地点所属格子不一致。" % character.runtime_id)
+		if not map_state.has_cell(character.cell_runtime_id):
+			errors.append("人物%d引用了不存在的格子%d。" % [character.runtime_id, character.cell_runtime_id])
+		if character.organization_runtime_id > 0 and not organizations.has_organization(character.organization_runtime_id):
+			errors.append("人物%d引用了不存在的宗门%d。" % [character.runtime_id, character.organization_runtime_id])
+		errors.append_array(character.decision_state.validate("人物%d" % character.runtime_id))
+		errors.append_array(character.vital_state.validate("人物%d生命状态" % character.runtime_id))
+		errors.append_array(character.cultivation_state.validate("人物%d修炼状态" % character.runtime_id))
+		errors.append_array(character.livelihood_state.validate("人物%d生计状态" % character.runtime_id))
+		var cognition: Variant = character.decision_state.cognition
+		for known_character_id: int in cognition.known_character_runtime_ids:
+			if not has_character(known_character_id):
+				errors.append("人物%d认知引用了不存在的人物%d。" % [character.runtime_id, known_character_id])
+		for known_cell_id: int in cognition.known_cell_runtime_ids:
+			if not map_state.has_cell(known_cell_id):
+				errors.append("人物%d认知引用了不存在的格子%d。" % [character.runtime_id, known_cell_id])
+		for known_location_id: int in cognition.known_location_runtime_ids:
+			if not map_state.has_location(known_location_id):
+				errors.append("人物%d认知引用了不存在的地点%d。" % [character.runtime_id, known_location_id])
+		for known_route_id: int in cognition.known_route_runtime_ids:
+			if map_state.get_route(known_route_id) == null:
+				errors.append("人物%d认知引用了不存在的路线%d。" % [character.runtime_id, known_route_id])
+		for known_organization_id: int in cognition.known_organization_runtime_ids:
+			if not organizations.has_organization(known_organization_id):
+				errors.append("人物%d认知引用了不存在的宗门%d。" % [character.runtime_id, known_organization_id])
+	return errors
+
+
+func to_canonical_array() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for runtime_id: int in get_runtime_ids():
+		result.append(get_character(runtime_id).to_canonical_dict())
+	return result
+
+
+func _append_index(index: Dictionary, key: int, runtime_id: int) -> void:
+	if not index.has(key):
+		var new_values: Array[int] = []
+		index[key] = new_values
+	var values: Array[int] = index[key]
+	values.append(runtime_id)
+
+
+func _copy_sorted_index(index: Dictionary, key: int) -> Array[int]:
+	if not index.has(key):
+		return []
+	var result: Array[int] = index[key].duplicate()
+	result.sort()
+	return result
+
+
+func _remove_index(index: Dictionary, key: int, runtime_id: int) -> void:
+	if not index.has(key):
+		return
+	var values: Array[int] = index[key]
+	values.erase(runtime_id)
+	if values.is_empty():
+		index.erase(key)

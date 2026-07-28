@@ -1,0 +1,47 @@
+{
+  "manifest_schema_version": 1,
+  "data_version": "test-enum-nullable-1",
+  "minimum_rules_version": "0.1.0",
+  "maximum_rules_version_exclusive": "0.4.0",
+  "calendar_profile": {
+    "id": "test_calendar",
+    "version": 1
+  },
+  "files": [
+    {
+      "id": "reference_targets",
+      "path": "res://tests/fixtures/config_reference_targets.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 10,
+      "sha256": "eaab6969197b2999f2eeac7506a3426a96bdcf2d4047f227cb34762de6eec214",
+      "columns": [
+        {"name": "definition_id", "type": "definition_id"}
+      ],
+      "primary_key": ["definition_id"],
+      "references": []
+    },
+    {
+      "id": "enum_nullable_sources",
+      "path": "res://tests/fixtures/config_enum_nullable.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 20,
+      "sha256": "1a6f8a4d458e119fe27971027f02a683c68abc71f929fb94f76bda7d83c6a475",
+      "columns": [
+        {"name": "definition_id", "type": "definition_id"},
+        {"name": "state", "type": "string", "allowed_values": ["active", "inactive"]},
+        {"name": "target_id", "type": "definition_id", "allow_empty": true}
+      ],
+      "primary_key": ["definition_id"],
+      "references": [
+        {
+          "source_columns": ["target_id"],
+          "target_file_id": "reference_targets",
+          "target_columns": ["definition_id"],
+          "allow_empty": true
+        }
+      ]
+    }
+  ]
+}

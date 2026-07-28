@@ -1,5 +1,7 @@
 extends RefCounted
 
+const M1_SCENARIO_VALIDATOR = preload("res://src/sim/config/m1_scenario_validator.gd")
+
 
 func run() -> Array[String]:
 	var failures: Array[String] = []
@@ -11,14 +13,34 @@ func run() -> Array[String]:
 
 	var catalog := first_result.catalog
 	_expect_equal(failures, catalog.manifest_schema_version, 1, "清单schema版本应为1。")
-	_expect_equal(failures, catalog.data_version, "m0.1.0", "数据版本应为m0.1.0。")
-	_expect_equal(failures, catalog.minimum_rules_version, "0.1.0", "数据最低规则版本应为0.1.0。")
-	_expect_equal(failures, catalog.maximum_rules_version_exclusive, "0.2.0", "数据最高排除规则版本应为0.2.0。")
+	_expect_equal(failures, catalog.data_version, "m2.3.0", "数据版本应为m2.3.0。")
+	_expect_equal(failures, catalog.minimum_rules_version, "0.3.0", "数据最低规则版本应为0.3.0。")
+	_expect_equal(failures, catalog.maximum_rules_version_exclusive, "0.4.0", "数据最高排除规则版本应为0.4.0。")
 	_expect_equal(failures, catalog.calendar_profile_id, &"hko_1984_2043_jiazi_v1", "应使用已锁定的历法profile。")
 	_expect_equal(failures, catalog.calendar_profile_version, 1, "历法profile版本应为1。")
-	_expect_equal(failures, catalog.get_file_count(), 2, "默认清单应声明两张历法表。")
+	_expect_equal(failures, catalog.get_file_count(), 10, "默认清单应声明历法、成长、规划、挑战、物品和场景十个文件。")
 	_expect_equal(failures, catalog.get_csv_rows(&"calendar_years").size(), 60, "年表应有60行。")
 	_expect_equal(failures, catalog.get_csv_rows(&"calendar_months").size(), 742, "月表应有742行。")
+	_expect_equal(failures, catalog.get_csv_rows(&"realms").size(), 4, "境界表应有4行。")
+	_expect_equal(failures, catalog.get_csv_rows(&"paths").size(), 6, "道途表应有6行。")
+	_expect_equal(failures, catalog.get_csv_rows(&"life_axes").size(), 6, "人生主轴表应有6行。")
+	_expect_equal(failures, catalog.get_csv_rows(&"long_term_goal_types").size(), 6, "长期目标类型表应有6行。")
+	_expect_equal(failures, catalog.get_csv_rows(&"wilderness_challenges").size(), 2, "M2.6应加载两个野外挑战定义。")
+	_expect_equal(failures, catalog.get_csv_rows(&"item_definitions").size(), 2, "M2.6应加载两个挑战掉落物定义。")
+	var scenario: Variant = catalog.get_json_document(&"m1_default_scenario")
+	if not scenario is Dictionary:
+		failures.append("默认M1场景应通过专用校验并进入配置目录。")
+	else:
+		_expect_equal(failures, scenario.get("cells", []).size(), 64, "默认M1场景应有64格。")
+		_expect_equal(failures, scenario.get("locations", []).size(), 76, "默认M1场景应有76个地点。")
+		_expect_equal(failures, scenario.get("routes", []).size(), 124, "默认M1场景应有124条路线。")
+		_expect_equal(failures, scenario.get("organizations", []).size(), 4, "默认M1场景应有4个宗门。")
+		_expect_equal(failures, scenario.get("characters", []).size(), 40, "默认M1场景应有40个人物。")
+		var broken_scenario: Dictionary = scenario.duplicate(true)
+		broken_scenario["cells"].pop_back()
+		var scenario_errors: Array[String] = M1_SCENARIO_VALIDATOR.validate(broken_scenario, catalog)
+		if not _errors_contain(scenario_errors, "cells数量必须为64"):
+			failures.append("M1场景专用校验器必须拒绝缺格场景。")
 	_expect_equal(failures, catalog.manifest_hash.length(), 64, "清单哈希应为64位SHA-256。")
 	_expect_equal(
 		failures,
@@ -61,6 +83,18 @@ func run() -> Array[String]:
 	var invalid_reference_result := service.load_manifest("res://tests/fixtures/config_manifest_invalid_reference.json")
 	if invalid_reference_result.is_success() or not _errors_contain(invalid_reference_result.errors, "非法引用"):
 		failures.append("CSV引用不存在的目标ID时必须明确失败。")
+
+	var enum_nullable_result := service.load_manifest("res://tests/fixtures/config_manifest_enum_nullable.json")
+	if not enum_nullable_result.is_success():
+		failures.append("枚举字段和可空外键应通过校验：%s" % " | ".join(enum_nullable_result.errors))
+	else:
+		var nullable_rows := enum_nullable_result.catalog.get_csv_rows(&"enum_nullable_sources")
+		if nullable_rows.size() != 2 or nullable_rows[1].get("target_id", &"none") != &"":
+			failures.append("可空definition_id应加载为空StringName。")
+
+	var enum_invalid_result := service.load_manifest("res://tests/fixtures/config_manifest_enum_invalid.json")
+	if enum_invalid_result.is_success() or not _errors_contain(enum_invalid_result.errors, "不在允许值范围内"):
+		failures.append("CSV枚举值超出allowed_values时必须明确失败。")
 	return failures
 
 

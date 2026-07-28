@@ -8,6 +8,10 @@
 .godot/
 .import/
 /android/
+data/tables/*.csv.import
+data/tables/*.translation
+tests/fixtures/*.csv.import
+tests/fixtures/*.translation
 
 # Local environment and logs
 .env

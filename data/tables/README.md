@@ -24,8 +24,17 @@
 当前生成结果的 SHA-256：
 
 ```text
-calendar_years.csv  52BEC27E2718504B81DDC67A640C9008DEA85498FFD7ACB73EC6937CB49B2BD9
-calendar_months.csv C35A0465ACE845ADEE155FF9107D2317E9B7CFF95661CE48AEDDCE700205DC97
+calendar_years.csv  D0DBC3AF9539C6D3166273E94EDCF416255FCAE57D9F455F4B585AC901ED41AD
+calendar_months.csv E336CA877CFCA347ABE36FE8C43357ABE07CAA21660B68392BD5D418EB30DFE9
 ```
 
 运行时还会再次校验干支顺序、月序、闰月结构、月长、总月数和总天数；任一错误都会使模拟会话拒绝初始化。
+
+## M2 人物规划表
+
+- `life_axes.csv` 保存人生主轴稳定 ID、显示名和描述；
+- `long_term_goal_types.csv` 保存长期目标类型、领域和描述；
+- `planning_strategies.csv` 保存六类目标领域及特定议题的有限策略、瓶颈、步骤类型、合法性条件和人格评分权重；M2.4—M2.5 已加入伤势恢复与资源缺口策略；
+- `wilderness_challenges.csv` 与 `item_definitions.csv` 保存 M2.6 环境挑战参数及真实掉落定义，挑战奖励使用清单外键引用物品；
+- 三表均为可批量扩展的静态定义，运行中的人物主轴、目标、瓶颈、策略、计划步骤和承诺实例只保存在 `WorldState`；
+- 人物场景 JSON 只引用表内稳定 ID，不复制显示文本或规则逻辑。

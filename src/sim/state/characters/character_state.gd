@@ -1,0 +1,54 @@
+class_name CharacterState
+extends RefCounted
+
+const VITAL_STATE_SCRIPT := preload("res://src/sim/state/characters/character_vital_state.gd")
+const CULTIVATION_STATE_SCRIPT := preload("res://src/sim/state/characters/character_cultivation_state.gd")
+const LIVELIHOOD_STATE_SCRIPT := preload("res://src/sim/state/characters/character_livelihood_state.gd")
+
+var runtime_id: int = 0
+var definition_id: StringName = &""
+var display_name: String = ""
+var birth_year: int = 0
+var birth_month: int = 1
+var birth_is_leap_month: bool = false
+var birth_day: int = 1
+var path_definition_id: StringName = &""
+var realm_definition_id: StringName = &""
+var life_state: StringName = &"alive"
+var cell_runtime_id: int = 0
+var location_runtime_id: int = 0
+var organization_runtime_id: int = 0
+var is_focus_character: bool = false
+var decision_state
+var vital_state
+var cultivation_state
+var livelihood_state
+
+
+func _init() -> void:
+	vital_state = VITAL_STATE_SCRIPT.new()
+	cultivation_state = CULTIVATION_STATE_SCRIPT.new()
+	livelihood_state = LIVELIHOOD_STATE_SCRIPT.new()
+
+
+func to_canonical_dict() -> Dictionary:
+	return {
+		"birth_day": birth_day,
+		"birth_is_leap_month": birth_is_leap_month,
+		"birth_month": birth_month,
+		"birth_year": birth_year,
+		"cell_runtime_id": cell_runtime_id,
+		"cultivation_state": cultivation_state.to_canonical_dict(),
+		"definition_id": String(definition_id),
+		"decision_state": {} if decision_state == null else decision_state.to_canonical_dict(),
+		"display_name": display_name,
+		"is_focus_character": is_focus_character,
+		"life_state": String(life_state),
+		"livelihood_state": livelihood_state.to_canonical_dict(),
+		"location_runtime_id": location_runtime_id,
+		"organization_runtime_id": organization_runtime_id,
+		"path_definition_id": String(path_definition_id),
+		"realm_definition_id": String(realm_definition_id),
+		"runtime_id": runtime_id,
+		"vital_state": vital_state.to_canonical_dict(),
+	}

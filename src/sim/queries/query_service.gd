@@ -1,6 +1,19 @@
 class_name QueryService
 extends RefCounted
 
+const FLOW_SNAPSHOT_SCRIPT := preload("res://src/sim/queries/snapshots/simulation_flow_snapshot.gd")
+const MAP_OVERVIEW_SCRIPT := preload("res://src/sim/queries/snapshots/map_overview_snapshot.gd")
+const MAP_CELL_SUMMARY_SCRIPT := preload("res://src/sim/queries/snapshots/map_cell_summary_snapshot.gd")
+const MAP_CELL_DETAIL_SCRIPT := preload("res://src/sim/queries/snapshots/map_cell_detail_snapshot.gd")
+const LOCATION_DETAIL_SCRIPT := preload("res://src/sim/queries/snapshots/location_detail_snapshot.gd")
+const CHARACTER_SUMMARY_SCRIPT := preload("res://src/sim/queries/snapshots/character_summary_snapshot.gd")
+const CHARACTER_DETAIL_SCRIPT := preload("res://src/sim/queries/snapshots/character_detail_snapshot.gd")
+const ORGANIZATION_SUMMARY_SCRIPT := preload("res://src/sim/queries/snapshots/organization_summary_snapshot.gd")
+const ORGANIZATION_DETAIL_SCRIPT := preload("res://src/sim/queries/snapshots/organization_detail_snapshot.gd")
+const MONTH_SUMMARY_SCRIPT := preload("res://src/sim/queries/snapshots/month_summary_snapshot.gd")
+const WORLD_EVENT_FEED_SCRIPT := preload("res://src/sim/queries/snapshots/world_event_feed_snapshot.gd")
+const CHARACTER_ACTIVITY_HISTORY_SCRIPT := preload("res://src/sim/queries/snapshots/character_activity_history_snapshot.gd")
+
 var _world_state: WorldState
 var _calendar_service: CalendarService
 var _config_catalog: ConfigCatalog
@@ -43,13 +56,775 @@ func get_world_overview() -> WorldOverviewSnapshot:
 	return snapshot
 
 
+func get_simulation_flow_snapshot(control_state: Dictionary = {}) -> RefCounted:
+	var snapshot := FLOW_SNAPSHOT_SCRIPT.new()
+	var flow: Variant = _world_state.flow_state
+	snapshot.month_index = flow.month_index
+	snapshot.month_start_sim_tick = flow.month_start_sim_tick
+	snapshot.next_month_sim_tick = flow.next_month_sim_tick
+	snapshot.phase_index = flow.phase_index
+	snapshot.phase_id = flow.phase_id
+	snapshot.status = flow.status
+	snapshot.state_version = flow.state_version
+	snapshot.last_error_code = flow.last_error_code
+	snapshot.is_running_continuously = bool(control_state.get("is_running_continuously", false))
+	snapshot.display_speed = StringName(control_state.get("display_speed", "normal"))
+	snapshot.next_key_moment = control_state.get("next_key_moment", {}).duplicate(true)
+	return snapshot
+
+
+func get_map_overview() -> RefCounted:
+	var snapshot := MAP_OVERVIEW_SCRIPT.new()
+	var map_data: Dictionary = _world_state.map_state.to_canonical_dict()
+	var organizations: Array[Dictionary] = _world_state.organizations.to_canonical_array()
+	var characters: Array[Dictionary] = _world_state.characters.to_canonical_array()
+	var organization_by_id := _index_by_runtime_id(organizations)
+	var character_count_by_cell: Dictionary = {}
+	for character: Dictionary in characters:
+		var cell_id := int(character["cell_runtime_id"])
+		character_count_by_cell[cell_id] = int(character_count_by_cell.get(cell_id, 0)) + 1
+	var base_cell_ids := _get_base_cell_ids(organizations, map_data["locations"])
+	snapshot.width = int(map_data["width"])
+	snapshot.height = int(map_data["height"])
+	snapshot.location_count = map_data["locations"].size()
+	snapshot.route_count = map_data["routes"].size()
+	snapshot.character_count = characters.size()
+	snapshot.abundance_counts = {"poor": 0, "normal": 0, "rich": 0}
+	var cells: Array[Dictionary] = map_data["cells"]
+	cells.sort_custom(func(left: Dictionary, right: Dictionary) -> bool:
+		return int(left["y"]) < int(right["y"]) or (int(left["y"]) == int(right["y"]) and int(left["x"]) < int(right["x"]))
+	)
+	for cell: Dictionary in cells:
+		var abundance := String(cell["abundance"])
+		snapshot.abundance_counts[abundance] = int(snapshot.abundance_counts.get(abundance, 0)) + 1
+		snapshot.cells.append(_make_cell_summary(cell, organization_by_id, character_count_by_cell, base_cell_ids))
+	return snapshot
+
+
+func get_map_cell_detail(cell_runtime_id: int) -> RefCounted:
+	var map_data: Dictionary = _world_state.map_state.to_canonical_dict()
+	var cell := _find_by_runtime_id(map_data["cells"], cell_runtime_id)
+	if cell.is_empty():
+		return null
+	var organizations: Array[Dictionary] = _world_state.organizations.to_canonical_array()
+	var characters: Array[Dictionary] = _world_state.characters.to_canonical_array()
+	var organization_by_id := _index_by_runtime_id(organizations)
+	var character_count_by_cell: Dictionary = {}
+	for character: Dictionary in characters:
+		var character_cell_id := int(character["cell_runtime_id"])
+		character_count_by_cell[character_cell_id] = int(character_count_by_cell.get(character_cell_id, 0)) + 1
+	var snapshot := MAP_CELL_DETAIL_SCRIPT.new()
+	snapshot.summary = _make_cell_summary(cell, organization_by_id, character_count_by_cell, _get_base_cell_ids(organizations, map_data["locations"]))
+	var location_ids: Dictionary = {}
+	for location: Dictionary in map_data["locations"]:
+		if int(location["cell_runtime_id"]) == cell_runtime_id:
+			location_ids[int(location["runtime_id"])] = true
+			snapshot.locations.append(_location_summary_dict(location))
+	for route: Dictionary in map_data["routes"]:
+		if location_ids.has(int(route["from_location_runtime_id"])) or location_ids.has(int(route["to_location_runtime_id"])):
+			snapshot.routes.append(route.duplicate(true))
+	for character: Dictionary in characters:
+		if int(character["cell_runtime_id"]) == cell_runtime_id:
+			snapshot.characters.append(_character_list_dict(character, organization_by_id, _index_by_runtime_id(map_data["locations"])))
+	return snapshot
+
+
+func get_location_detail(location_runtime_id: int) -> RefCounted:
+	var map_data: Dictionary = _world_state.map_state.to_canonical_dict()
+	var location := _find_by_runtime_id(map_data["locations"], location_runtime_id)
+	if location.is_empty():
+		return null
+	var location_by_id := _index_by_runtime_id(map_data["locations"])
+	var character_data: Array[Dictionary] = _world_state.characters.to_canonical_array()
+	var organization_by_id := _index_by_runtime_id(_world_state.organizations.to_canonical_array())
+	var cell := _find_by_runtime_id(map_data["cells"], int(location["cell_runtime_id"]))
+	var snapshot := LOCATION_DETAIL_SCRIPT.new()
+	snapshot.runtime_id = int(location["runtime_id"])
+	snapshot.definition_id = StringName(location["definition_id"])
+	snapshot.display_name = String(location["display_name"])
+	snapshot.location_type = StringName(location["location_type"])
+	snapshot.cell_runtime_id = int(location["cell_runtime_id"])
+	snapshot.cell_display_name = String(cell.get("display_name", ""))
+	snapshot.is_primary = bool(location["is_primary"])
+	for raw_tag: Variant in location["content_tags"]:
+		snapshot.content_tags.append(StringName(raw_tag))
+	for route: Dictionary in map_data["routes"]:
+		var from_id := int(route["from_location_runtime_id"])
+		var to_id := int(route["to_location_runtime_id"])
+		if from_id == location_runtime_id or to_id == location_runtime_id:
+			var other_id := to_id if from_id == location_runtime_id else from_id
+			var route_view := route.duplicate(true)
+			route_view["other_location_runtime_id"] = other_id
+			route_view["other_location_display_name"] = String(location_by_id.get(other_id, {}).get("display_name", ""))
+			snapshot.adjacent_routes.append(route_view)
+	for character: Dictionary in character_data:
+		if int(character["location_runtime_id"]) == location_runtime_id:
+			snapshot.characters.append(_character_list_dict(character, organization_by_id, location_by_id))
+	var item_names := _definition_display_names(&"item_definitions", "item_id")
+	for raw_item: Dictionary in _world_state.items.to_canonical_array():
+		if int(raw_item["location_runtime_id"]) != location_runtime_id:
+			continue
+		var item := raw_item.duplicate(true)
+		item["display_name"] = String(item_names.get(StringName(item["definition_id"]), item["definition_id"]))
+		snapshot.dropped_items.append(item)
+	return snapshot
+
+
+func get_character_summaries() -> Array[RefCounted]:
+	var result: Array[RefCounted] = []
+	var map_data: Dictionary = _world_state.map_state.to_canonical_dict()
+	var location_by_id := _index_by_runtime_id(map_data["locations"])
+	var organization_by_id := _index_by_runtime_id(_world_state.organizations.to_canonical_array())
+	var realm_names := _definition_display_names(&"realms", "realm_id")
+	var path_names := _definition_display_names(&"paths", "path_id")
+	for character: Dictionary in _world_state.characters.to_canonical_array():
+		result.append(_make_character_summary(character, location_by_id, organization_by_id, realm_names, path_names))
+	return result
+
+
+func get_character_detail(character_runtime_id: int) -> RefCounted:
+	var character := _find_by_runtime_id(_world_state.characters.to_canonical_array(), character_runtime_id)
+	if character.is_empty():
+		return null
+	var map_data: Dictionary = _world_state.map_state.to_canonical_dict()
+	var snapshot := CHARACTER_DETAIL_SCRIPT.new()
+	snapshot.summary = _make_character_summary(
+		character,
+		_index_by_runtime_id(map_data["locations"]),
+		_index_by_runtime_id(_world_state.organizations.to_canonical_array()),
+		_definition_display_names(&"realms", "realm_id"),
+		_definition_display_names(&"paths", "path_id")
+	)
+	snapshot.birth_year_offset = int(character["birth_year"])
+	snapshot.birth_lunar_month = int(character["birth_month"])
+	snapshot.birth_is_leap_month = bool(character["birth_is_leap_month"])
+	snapshot.birth_lunar_day = int(character["birth_day"])
+	snapshot.cell_runtime_id = int(character["cell_runtime_id"])
+	var cell := _find_by_runtime_id(map_data["cells"], snapshot.cell_runtime_id)
+	snapshot.cell_display_name = String(cell.get("display_name", ""))
+	snapshot.age_years = _calculate_age(character)
+	var decision: Dictionary = character["decision_state"]
+	var personality: Dictionary = decision["personality"]
+	snapshot.personality_innate_base = personality["innate_base"].duplicate(true)
+	snapshot.personality_persistent_shaping = personality["persistent_shaping"].duplicate(true)
+	snapshot.personality_external_influence = personality["external_influence"].duplicate(true)
+	snapshot.personality_effective = _effective_personality(personality)
+	snapshot.relationship_count = decision["relationships"].size()
+	snapshot.life_axis_definition_id = StringName(decision["life_axis_definition_id"])
+	snapshot.life_axis_display_name = String(_definition_display_names(&"life_axes", "life_axis_id").get(snapshot.life_axis_definition_id, snapshot.life_axis_definition_id))
+	snapshot.next_life_review_year_index = int(decision["next_life_review_year_index"])
+	snapshot.next_life_review_month_sequence = int(decision["next_life_review_month_sequence"])
+	var goal_names := _definition_display_names(&"long_term_goal_types", "goal_type_id")
+	for raw_goal: Variant in decision["long_term_goals"]:
+		var goal: Dictionary = raw_goal.duplicate(true)
+		var goal_type_id := StringName(goal["goal_type_definition_id"])
+		goal["display_name"] = String(goal_names.get(goal_type_id, goal_type_id))
+		snapshot.long_term_goals.append(goal)
+	var cognition: Dictionary = decision["cognition"]
+	snapshot.known_character_runtime_ids.assign(cognition["known_character_runtime_ids"])
+	snapshot.known_cell_runtime_ids.assign(cognition["known_cell_runtime_ids"])
+	snapshot.known_location_runtime_ids.assign(cognition["known_location_runtime_ids"])
+	snapshot.known_route_runtime_ids.assign(cognition["known_route_runtime_ids"])
+	snapshot.known_organization_runtime_ids.assign(cognition["known_organization_runtime_ids"])
+	snapshot.current_bottleneck_definition_id = StringName(decision["current_bottleneck_definition_id"])
+	snapshot.current_bottleneck_runtime_id = int(decision["current_bottleneck_runtime_id"])
+	snapshot.current_bottleneck_display_name = _bottleneck_display(snapshot.current_bottleneck_definition_id)
+	snapshot.current_strategy_definition_id = StringName(decision["current_strategy_definition_id"])
+	snapshot.current_strategy_runtime_id = int(decision["current_strategy_runtime_id"])
+	var strategy_names := _definition_display_names(&"planning_strategies", "strategy_id")
+	snapshot.current_strategy_display_name = String(strategy_names.get(snapshot.current_strategy_definition_id, snapshot.current_strategy_definition_id))
+	for raw_bottleneck: Variant in decision["bottlenecks"]:
+		var bottleneck: Dictionary = raw_bottleneck.duplicate(true)
+		bottleneck["display_name"] = _bottleneck_display(StringName(bottleneck["definition_id"]))
+		snapshot.bottlenecks.append(bottleneck)
+	for raw_strategy: Variant in decision["strategies"]:
+		var strategy: Dictionary = raw_strategy.duplicate(true)
+		strategy["display_name"] = String(strategy_names.get(StringName(strategy["definition_id"]), strategy["definition_id"]))
+		snapshot.strategies.append(strategy)
+	for raw_step: Variant in decision["rolling_plan_steps"]:
+		var step: Dictionary = raw_step.duplicate(true)
+		step["created_calendar_display"] = _calendar_display(int(step["created_sim_tick"]))
+		snapshot.rolling_plan_steps.append(step)
+	for raw_commitment: Variant in decision["commitments"]:
+		var commitment: Dictionary = raw_commitment.duplicate(true)
+		commitment["period_start_calendar_display"] = _calendar_display(int(commitment["period_start_sim_tick"]))
+		commitment["period_end_calendar_display"] = _calendar_display(int(commitment["period_end_sim_tick"]))
+		snapshot.commitments.append(commitment)
+	snapshot.foreground_job_runtime_id = int(decision["foreground_job_runtime_id"])
+	for raw_job: Variant in decision["jobs"]:
+		var job: Dictionary = raw_job.duplicate(true)
+		job["created_calendar_display"] = _calendar_display(int(job["created_sim_tick"]))
+		job["expected_completion_calendar_display"] = _calendar_display(int(job["expected_completion_sim_tick"]))
+		snapshot.jobs.append(job)
+		if int(job["runtime_id"]) == snapshot.foreground_job_runtime_id:
+			snapshot.foreground_job = job.duplicate(true)
+		if StringName(job["status"]) in [&"succeeded", &"failed", &"interrupted", &"cancelled"]:
+			snapshot.most_recent_terminal_job = job.duplicate(true)
+		if StringName(job["job_type"]) == &"wilderness_challenge" and StringName(job["status"]) in [&"succeeded", &"failed"]:
+			snapshot.last_wilderness_challenge = job.duplicate(true)
+	snapshot.last_job_scheduler_explanation = decision["last_job_scheduler_explanation"].duplicate(true)
+	var vital: Dictionary = character["vital_state"]
+	snapshot.health = int(vital["health"])
+	snapshot.injury_severity = int(vital["injury_severity"])
+	var cultivation: Dictionary = character["cultivation_state"]
+	snapshot.cultivation_progress_to_next_realm = int(cultivation["progress_to_next_realm"])
+	snapshot.total_training_sim_ticks = int(cultivation["total_training_sim_ticks"])
+	var livelihood: Dictionary = character["livelihood_state"]
+	snapshot.basic_resource_units = int(livelihood["basic_resource_units"])
+	snapshot.target_resource_units = int(livelihood["target_resource_units"])
+	snapshot.total_resource_units_gathered = int(livelihood["total_resource_units_gathered"])
+	snapshot.social_interaction_count = int(livelihood["social_interaction_count"])
+	snapshot.information_action_count = int(livelihood["information_action_count"])
+	snapshot.routine_action_count = int(livelihood["routine_action_count"])
+	snapshot.fallback_action_count = int(livelihood["fallback_action_count"])
+	snapshot.last_livelihood_result_code = StringName(livelihood["last_result_code"])
+	var item_names := _definition_display_names(&"item_definitions", "item_id")
+	for raw_item: Dictionary in _world_state.items.to_canonical_array():
+		if int(raw_item["owner_character_runtime_id"]) != character_runtime_id:
+			continue
+		var item := raw_item.duplicate(true)
+		item["display_name"] = String(item_names.get(StringName(item["definition_id"]), item["definition_id"]))
+		snapshot.owned_items.append(item)
+	for raw_issue: Variant in decision["issues"]:
+		var issue: Dictionary = raw_issue.duplicate(true)
+		issue["display_name"] = _issue_type_display(StringName(issue["issue_type_id"]))
+		issue["first_seen_calendar_display"] = _calendar_display(int(issue["first_seen_sim_tick"]))
+		issue["last_seen_calendar_display"] = _calendar_display(int(issue["last_seen_sim_tick"]))
+		issue["deadline_calendar_display"] = _calendar_display(int(issue["deadline_sim_tick"]))
+		snapshot.issues.append(issue)
+	snapshot.selected_issue_runtime_id = int(decision["selected_issue_runtime_id"])
+	snapshot.last_planning_depth = StringName(decision["last_planning_depth"])
+	snapshot.last_planning_month_index = int(decision["last_planning_month_index"])
+	snapshot.last_decision_explanation = decision["last_decision_explanation"].duplicate(true)
+	snapshot.last_strategy_planning = snapshot.last_decision_explanation.get("strategy_planning", {}).duplicate(true)
+	for rejected: Dictionary in snapshot.last_strategy_planning.get("rejected_candidates", []):
+		var strategy_id := StringName(rejected.get("strategy_id", ""))
+		rejected["display_name"] = String(strategy_names.get(strategy_id, strategy_id))
+	snapshot.replanning_pressure = int(decision["replanning_pressure"])
+	return snapshot
+
+
+func get_organization_summaries() -> Array[RefCounted]:
+	var result: Array[RefCounted] = []
+	var character_by_id := _index_by_runtime_id(_world_state.characters.to_canonical_array())
+	var location_by_id := _index_by_runtime_id(_world_state.map_state.to_canonical_dict()["locations"])
+	for organization: Dictionary in _world_state.organizations.to_canonical_array():
+		result.append(_make_organization_summary(organization, character_by_id, location_by_id))
+	return result
+
+
+func get_organization_detail(organization_runtime_id: int) -> RefCounted:
+	var organization := _find_by_runtime_id(_world_state.organizations.to_canonical_array(), organization_runtime_id)
+	if organization.is_empty():
+		return null
+	var character_by_id := _index_by_runtime_id(_world_state.characters.to_canonical_array())
+	var map_data: Dictionary = _world_state.map_state.to_canonical_dict()
+	var cell_by_id := _index_by_runtime_id(map_data["cells"])
+	var snapshot := ORGANIZATION_DETAIL_SCRIPT.new()
+	snapshot.summary = _make_organization_summary(organization, character_by_id, _index_by_runtime_id(map_data["locations"]))
+	for raw_id: Variant in organization["member_character_runtime_ids"]:
+		var member: Dictionary = character_by_id.get(int(raw_id), {})
+		if not member.is_empty():
+			snapshot.members.append({"display_name": member["display_name"], "runtime_id": int(raw_id)})
+	for raw_id: Variant in organization["territory_cell_runtime_ids"]:
+		var territory_cell: Dictionary = cell_by_id.get(int(raw_id), {})
+		if not territory_cell.is_empty():
+			snapshot.territory_cells.append({
+				"abundance": territory_cell["abundance"], "display_name": territory_cell["display_name"],
+				"runtime_id": int(raw_id), "x": territory_cell["x"], "y": territory_cell["y"],
+			})
+	snapshot.resources = organization["resources"].duplicate(true)
+	return snapshot
+
+
+func get_month_summary(month_index: int) -> RefCounted:
+	var snapshot := MONTH_SUMMARY_SCRIPT.new()
+	snapshot.month_index = month_index
+	for event: Dictionary in _world_state.event_store.to_canonical_array():
+		var payload: Dictionary = event["structured_payload"]
+		var event_month: int = int(payload.get("month_index", payload.get("completed_month_index", -1)))
+		if event_month != month_index:
+			continue
+		snapshot.event_count += 1
+		var event_type := String(event["event_type"])
+		if event_type == "month_started":
+			snapshot.status = &"running"
+			snapshot.start_sim_tick = int(payload.get("month_start_sim_tick", 0))
+		elif event_type == "simulation_phase_completed" or event_type == "simulation_phase_failed":
+			snapshot.phase_results.append({
+				"event_id": event["event_id"], "phase_id": payload.get("phase_id", ""),
+				"phase_index": payload.get("phase_index", 0), "status": "failed" if event_type.ends_with("failed") else "completed",
+			})
+			if event_type.ends_with("failed"):
+				snapshot.error_count += 1
+		elif event_type == "orchestration_error":
+			snapshot.error_count += 1
+			snapshot.status = &"failed"
+		elif event_type == "month_completed":
+			snapshot.status = &"completed"
+			snapshot.end_sim_tick = int(payload.get("reached_sim_tick", 0))
+	return snapshot
+
+
+func get_formatted_event_log(limit: int = 32) -> PackedStringArray:
+	var result := PackedStringArray()
+	for event: DomainEvent in _world_state.event_store.get_recent_events(limit):
+		result.append(_format_event(event))
+	return result
+
+
+func get_world_event_feed(months: int = 12) -> RefCounted:
+	var safe_months := clampi(months, 1, 120)
+	var snapshot := WORLD_EVENT_FEED_SCRIPT.new()
+	snapshot.requested_months = safe_months
+	snapshot.current_month_index = _world_state.flow_state.month_index
+	snapshot.cutoff_sim_tick = _history_cutoff_tick(safe_months)
+	var map_data: Dictionary = _world_state.map_state.to_canonical_dict()
+	var location_by_id := _index_by_runtime_id(map_data["locations"])
+	var character_data: Array[Dictionary] = _world_state.characters.to_canonical_array()
+	var character_by_id := _index_by_runtime_id(character_data)
+	for character: Dictionary in character_data:
+		var is_focus := bool(character["is_focus_character"])
+		var decision: Dictionary = character["decision_state"]
+		for raw_job: Variant in decision["jobs"]:
+			var job: Dictionary = raw_job
+			var entry: Dictionary = _job_activity_entry(character, job, location_by_id, character_by_id)
+			if entry.is_empty() or int(entry["sim_tick"]) < snapshot.cutoff_sim_tick:
+				continue
+			if not is_focus and StringName(entry["importance"]) == &"general":
+				continue
+			snapshot.entries.append(entry)
+	_append_system_event_entries(snapshot.entries, snapshot.cutoff_sim_tick)
+	_sort_activity_entries(snapshot.entries)
+	if snapshot.entries.size() > 300:
+		snapshot.entries.resize(300)
+	for entry: Dictionary in snapshot.entries:
+		match StringName(entry["importance"]):
+			&"critical": snapshot.critical_count += 1
+			&"important": snapshot.important_count += 1
+			_: snapshot.focus_general_count += 1
+	return snapshot
+
+
+func get_character_activity_history(character_runtime_id: int, months: int = 12) -> RefCounted:
+	var character := _find_by_runtime_id(_world_state.characters.to_canonical_array(), character_runtime_id)
+	if character.is_empty():
+		return null
+	var snapshot := CHARACTER_ACTIVITY_HISTORY_SCRIPT.new()
+	snapshot.character_runtime_id = character_runtime_id
+	snapshot.character_display_name = String(character["display_name"])
+	snapshot.is_focus_character = bool(character["is_focus_character"])
+	snapshot.requested_months = clampi(months, 1, 120)
+	snapshot.cutoff_sim_tick = _history_cutoff_tick(snapshot.requested_months)
+	var map_data: Dictionary = _world_state.map_state.to_canonical_dict()
+	var location_by_id := _index_by_runtime_id(map_data["locations"])
+	var character_by_id := _index_by_runtime_id(_world_state.characters.to_canonical_array())
+	for raw_job: Variant in character["decision_state"]["jobs"]:
+		var entry := _job_activity_entry(character, raw_job, location_by_id, character_by_id)
+		if not entry.is_empty() and (int(entry["sim_tick"]) >= snapshot.cutoff_sim_tick or StringName(raw_job["status"]) == &"running"):
+			snapshot.entries.append(entry)
+	_sort_activity_entries(snapshot.entries)
+	if snapshot.entries.size() > 200:
+		snapshot.entries.resize(200)
+	return snapshot
+
+
+func _history_cutoff_tick(months: int) -> int:
+	var target_month := maxi(0, _world_state.flow_state.month_index - months)
+	if target_month <= 0:
+		return 0
+	for event: Dictionary in _world_state.event_store.to_canonical_array():
+		if event["event_type"] == "month_started" and int(event["structured_payload"].get("month_index", -1)) == target_month:
+			return int(event["world_tick"])
+	return 0
+
+
+func _job_activity_entry(character: Dictionary, job: Dictionary, location_by_id: Dictionary, character_by_id: Dictionary) -> Dictionary:
+	var status := StringName(job["status"])
+	if status not in [&"running", &"succeeded", &"failed", &"interrupted", &"cancelled"]:
+		return {}
+	var job_type := StringName(job["job_type"])
+	var result_code := StringName(job.get("result_code", ""))
+	var sim_tick: int = int(job["created_sim_tick"]) if status == &"running" else int(job["last_update_sim_tick"])
+	var importance := _job_importance(character, job)
+	var action_name := _job_action_display(job_type)
+	var status_text := _activity_status_display(status)
+	var description := _job_activity_description(job, location_by_id, character_by_id)
+	return {
+		"actor_display_name": String(character["display_name"]),
+		"actor_runtime_id": int(character["runtime_id"]),
+		"calendar_display": _calendar_display(sim_tick),
+		"description": description,
+		"importance": String(importance),
+		"is_focus_character": bool(character["is_focus_character"]),
+		"job_runtime_id": int(job["runtime_id"]),
+		"job_type": String(job_type),
+		"result_code": String(result_code),
+		"sim_tick": sim_tick,
+		"status": String(status),
+		"status_display": status_text,
+		"title": "%s%s" % [status_text, action_name],
+	}
+
+
+func _job_importance(character: Dictionary, job: Dictionary) -> StringName:
+	var result := StringName(job.get("result_code", ""))
+	var status := StringName(job["status"])
+	var job_type := StringName(job["job_type"])
+	if result in [&"challenge_failed_dead", &"owner_died"] or (StringName(character["life_state"]) == &"dead" and job_type == &"wilderness_challenge"):
+		return &"critical"
+	if job_type in [&"wilderness_challenge", &"recover"] or status in [&"failed", &"interrupted"]:
+		return &"important"
+	return &"general"
+
+
+func _job_activity_description(job: Dictionary, location_by_id: Dictionary, character_by_id: Dictionary) -> String:
+	var job_type := StringName(job["job_type"])
+	var status := StringName(job["status"])
+	var result := String(job.get("result_code", ""))
+	match job_type:
+		&"move":
+			var origin: Dictionary = location_by_id.get(int(job["origin_location_runtime_id"]), {})
+			var target: Dictionary = location_by_id.get(int(job["target_location_runtime_id"]), {})
+			return "%s → %s；进度%d/%d；结果%s" % [origin.get("display_name", "未知地点"), target.get("display_name", "未知地点"), job["progress"], job["workload"], _job_result_display(StringName(result))]
+		&"wilderness_challenge":
+			var audit: Dictionary = job.get("resolution_audit", {})
+			return "%s；战力%d/难度%d；随机%s；健康%d→%d；伤势%d→%d；产出%s；掉落%s" % [
+				_job_result_display(StringName(result)), audit.get("power", 0), audit.get("difficulty", 0),
+				"未抽取" if int(audit.get("raw_roll", -1)) < 0 else str(audit.get("raw_roll")),
+				audit.get("input_health", 0), audit.get("output_health", 0), audit.get("input_injury_severity", 0), audit.get("output_injury_severity", 0),
+				str(audit.get("created_item_runtime_ids", [])), str(audit.get("dropped_item_runtime_ids", [])),
+			]
+		&"recover": return "恢复伤势；进度%d/%d；结果%s" % [job["progress"], job["workload"], _job_result_display(StringName(result))]
+		&"gather_resource": return "获取基础资源；结果%s" % _job_result_display(StringName(result))
+		&"socialize", &"information":
+			var target_character: Dictionary = character_by_id.get(int(job["target_character_runtime_id"]), {})
+			return "对象：%s；结果%s" % [target_character.get("display_name", "无指定对象"), _job_result_display(StringName(result))]
+		_:
+			if status == &"running": return "正在进行；进度%d/%d（%.1f%%）" % [job["progress"], job["workload"], 100.0 * int(job["progress"]) / maxi(1, int(job["workload"]))]
+			return "投入%d/%d；结果%s%s" % [job["progress"], job["workload"], _job_result_display(StringName(result)), "；中断原因%s" % job["interrupt_reason_code"] if not String(job["interrupt_reason_code"]).is_empty() else ""]
+
+
+func _append_system_event_entries(entries: Array[Dictionary], cutoff_tick: int) -> void:
+	for event: Dictionary in _world_state.event_store.to_canonical_array():
+		var event_type := StringName(event["event_type"])
+		if int(event["world_tick"]) < cutoff_tick or event_type not in [&"world_bootstrapped", &"orchestration_error", &"simulation_phase_failed", &"command_rejected"]:
+			continue
+		var importance := &"critical" if event_type != &"world_bootstrapped" else &"important"
+		entries.append({
+			"actor_display_name": "世界系统", "actor_runtime_id": 0,
+			"calendar_display": _calendar_display(int(event["world_tick"])),
+			"description": _format_event(_world_state.event_store.get_event(int(event["event_id"]))),
+			"importance": String(importance), "is_focus_character": false,
+			"job_runtime_id": 0, "job_type": "system", "result_code": event["result_code"],
+			"sim_tick": int(event["world_tick"]), "status": "recorded", "status_display": "记录", "title": _system_event_title(event_type),
+		})
+
+
+func _sort_activity_entries(entries: Array[Dictionary]) -> void:
+	entries.sort_custom(func(left: Dictionary, right: Dictionary) -> bool:
+		if int(left["sim_tick"]) != int(right["sim_tick"]): return int(left["sim_tick"]) > int(right["sim_tick"])
+		var rank := {"critical": 0, "important": 1, "general": 2}
+		if rank[left["importance"]] != rank[right["importance"]]: return rank[left["importance"]] < rank[right["importance"]]
+		if int(left["actor_runtime_id"]) != int(right["actor_runtime_id"]): return int(left["actor_runtime_id"]) < int(right["actor_runtime_id"])
+		return int(left["job_runtime_id"]) > int(right["job_runtime_id"])
+	)
+
+
+func _job_action_display(job_type: StringName) -> String:
+	match job_type:
+		&"cultivate": return "修炼"
+		&"move": return "移动"
+		&"recover": return "伤势恢复"
+		&"gather_resource": return "资源获取"
+		&"socialize": return "社交"
+		&"information": return "信息整理"
+		&"routine": return "日常行动"
+		&"wilderness_challenge": return "野外挑战"
+	return String(job_type)
+
+
+func _activity_status_display(status: StringName) -> String:
+	match status:
+		&"running": return "正在"
+		&"succeeded": return "完成"
+		&"failed": return "失败"
+		&"interrupted": return "中断"
+		&"cancelled": return "取消"
+	return String(status)
+
+
+func _job_result_display(result: StringName) -> String:
+	match result:
+		&"": return "尚无"
+		&"challenge_victory": return "挑战胜利"
+		&"challenge_retreated": return "主动撤退"
+		&"challenge_failed_injured": return "挑战失败受伤"
+		&"challenge_failed_dead": return "挑战失败死亡"
+		&"recovery_completed": return "恢复完成"
+		&"movement_completed": return "抵达目标"
+		&"cultivation_cycle_completed": return "修炼周期完成"
+		&"basic_resource_gathered": return "资源获取完成"
+		&"social_interaction_completed": return "社交完成"
+		&"information_action_completed": return "信息整理完成"
+		&"routine_completed": return "日常行动完成"
+		&"fallback_routine_completed": return "保底日常完成"
+		&"owner_died": return "人物死亡而取消"
+	return String(result)
+
+
+func _system_event_title(event_type: StringName) -> String:
+	match event_type:
+		&"world_bootstrapped": return "世界建局完成"
+		&"orchestration_error": return "模拟编排错误"
+		&"simulation_phase_failed": return "模拟阶段失败"
+		&"command_rejected": return "命令被拒绝"
+	return String(event_type)
+
+
+func _index_by_runtime_id(values: Array) -> Dictionary:
+	var result: Dictionary = {}
+	for value: Dictionary in values:
+		result[int(value["runtime_id"])] = value
+	return result
+
+
+func _find_by_runtime_id(values: Array, runtime_id: int) -> Dictionary:
+	for value: Dictionary in values:
+		if int(value["runtime_id"]) == runtime_id:
+			return value
+	return {}
+
+
+func _get_base_cell_ids(organizations: Array[Dictionary], locations: Array) -> Dictionary:
+	var result: Dictionary = {}
+	var location_by_id := _index_by_runtime_id(locations)
+	for organization: Dictionary in organizations:
+		var base_location: Dictionary = location_by_id.get(int(organization["base_location_runtime_id"]), {})
+		if not base_location.is_empty():
+			result[int(base_location["cell_runtime_id"])] = true
+	return result
+
+
+func _make_cell_summary(cell: Dictionary, organization_by_id: Dictionary, character_count_by_cell: Dictionary, base_cell_ids: Dictionary) -> RefCounted:
+	var snapshot := MAP_CELL_SUMMARY_SCRIPT.new()
+	snapshot.runtime_id = int(cell["runtime_id"])
+	snapshot.definition_id = StringName(cell["definition_id"])
+	snapshot.display_name = String(cell["display_name"])
+	snapshot.x = int(cell["x"])
+	snapshot.y = int(cell["y"])
+	snapshot.abundance = StringName(cell["abundance"])
+	snapshot.owner_organization_runtime_id = int(cell["owner_organization_runtime_id"])
+	var owner: Dictionary = organization_by_id.get(snapshot.owner_organization_runtime_id, {})
+	snapshot.owner_organization_name = String(owner.get("display_name", ""))
+	snapshot.location_count = cell["location_runtime_ids"].size()
+	snapshot.character_count = int(character_count_by_cell.get(snapshot.runtime_id, 0))
+	snapshot.has_organization_base = base_cell_ids.has(snapshot.runtime_id)
+	return snapshot
+
+
+func _location_summary_dict(location: Dictionary) -> Dictionary:
+	return {
+		"definition_id": location["definition_id"],
+		"display_name": location["display_name"],
+		"is_primary": location["is_primary"],
+		"location_type": location["location_type"],
+		"runtime_id": location["runtime_id"],
+	}
+
+
+func _character_list_dict(character: Dictionary, organization_by_id: Dictionary, location_by_id: Dictionary) -> Dictionary:
+	var organization: Dictionary = organization_by_id.get(int(character["organization_runtime_id"]), {})
+	var location: Dictionary = location_by_id.get(int(character["location_runtime_id"]), {})
+	return {
+		"definition_id": character["definition_id"],
+		"display_name": character["display_name"],
+		"location_display_name": location.get("display_name", ""),
+		"organization_display_name": organization.get("display_name", ""),
+		"realm_definition_id": character["realm_definition_id"],
+		"runtime_id": character["runtime_id"],
+	}
+
+
+func _make_character_summary(character: Dictionary, location_by_id: Dictionary, organization_by_id: Dictionary, realm_names: Dictionary, path_names: Dictionary) -> RefCounted:
+	var snapshot := CHARACTER_SUMMARY_SCRIPT.new()
+	snapshot.runtime_id = int(character["runtime_id"])
+	snapshot.definition_id = StringName(character["definition_id"])
+	snapshot.display_name = String(character["display_name"])
+	snapshot.realm_definition_id = StringName(character["realm_definition_id"])
+	snapshot.realm_display_name = String(realm_names.get(snapshot.realm_definition_id, snapshot.realm_definition_id))
+	snapshot.path_definition_id = StringName(character["path_definition_id"])
+	snapshot.path_display_name = String(path_names.get(snapshot.path_definition_id, snapshot.path_definition_id))
+	snapshot.life_state = StringName(character["life_state"])
+	snapshot.location_runtime_id = int(character["location_runtime_id"])
+	var location: Dictionary = location_by_id.get(snapshot.location_runtime_id, {})
+	snapshot.location_display_name = String(location.get("display_name", ""))
+	snapshot.organization_runtime_id = int(character["organization_runtime_id"])
+	var organization: Dictionary = organization_by_id.get(snapshot.organization_runtime_id, {})
+	snapshot.organization_display_name = String(organization.get("display_name", ""))
+	snapshot.is_focus_character = bool(character["is_focus_character"])
+	return snapshot
+
+
+func _make_organization_summary(organization: Dictionary, character_by_id: Dictionary, location_by_id: Dictionary) -> RefCounted:
+	var snapshot := ORGANIZATION_SUMMARY_SCRIPT.new()
+	snapshot.runtime_id = int(organization["runtime_id"])
+	snapshot.definition_id = StringName(organization["definition_id"])
+	snapshot.display_name = String(organization["display_name"])
+	snapshot.manager_character_runtime_id = int(organization["manager_character_runtime_id"])
+	var manager: Dictionary = character_by_id.get(snapshot.manager_character_runtime_id, {})
+	snapshot.manager_display_name = String(manager.get("display_name", ""))
+	snapshot.member_count = organization["member_character_runtime_ids"].size()
+	snapshot.territory_count = organization["territory_cell_runtime_ids"].size()
+	snapshot.base_location_runtime_id = int(organization["base_location_runtime_id"])
+	var base: Dictionary = location_by_id.get(snapshot.base_location_runtime_id, {})
+	snapshot.base_location_display_name = String(base.get("display_name", ""))
+	return snapshot
+
+
+func _definition_display_names(file_id: StringName, id_field: String) -> Dictionary:
+	var result: Dictionary = {}
+	for row: Dictionary in _config_catalog.get_csv_rows(file_id):
+		result[StringName(row[id_field])] = String(row["display_name"])
+	return result
+
+
+func _effective_personality(personality: Dictionary) -> Dictionary:
+	var result: Dictionary = {}
+	var innate: Dictionary = personality["innate_base"]
+	var persistent: Dictionary = personality["persistent_shaping"]
+	var external: Dictionary = personality["external_influence"]
+	for key: String in ["risk_taking", "ambition", "time_preference", "promise_keeping", "harm_attitude", "suspicion"]:
+		result[key] = clampi(int(innate[key]) + int(persistent[key]) + int(external[key]), 0, 100)
+	return result
+
+
+func _calculate_age(character: Dictionary) -> int:
+	var date := _calendar_service.date_from_sim_tick(_world_state.absolute_sim_tick)
+	if date == null:
+		return 0
+	var absolute_year_index: int = (date.jiazi_cycle - 1) * 60 + date.year_index
+	var age: int = absolute_year_index - int(character["birth_year"])
+	var birth_month: int = int(character["birth_month"])
+	var birthday_reached := date.lunar_month > birth_month or (
+		date.lunar_month == birth_month and (
+			date.is_leap_month and not bool(character["birth_is_leap_month"])
+			or date.is_leap_month == bool(character["birth_is_leap_month"]) and date.lunar_day >= int(character["birth_day"])
+		)
+	)
+	return maxi(0, age if birthday_reached else age - 1)
+
+
+func _calendar_display(sim_tick: int) -> String:
+	if sim_tick < 0:
+		return "无"
+	var date := _calendar_service.date_from_sim_tick(sim_tick)
+	return "未知" if date == null else date.format_display()
+
+
 func _format_event(event: DomainEvent) -> String:
 	match event.event_type:
 		&"world_initialized":
 			return "[事件#%d] 世界已初始化：种子%d，数据版本%s。" % [event.event_id, event.structured_payload.get("world_seed", 0), event.structured_payload.get("data_version", "-")]
+		&"world_bootstrapped":
+			return "[事件#%d] 场景%s建局完成：%d格、%d地点、%d路线、%d人物、%d宗门。" % [
+				event.event_id,
+				event.structured_payload.get("scenario_definition_id", "-"),
+				event.structured_payload.get("cell_count", 0),
+				event.structured_payload.get("location_count", 0),
+				event.structured_payload.get("route_count", 0),
+				event.structured_payload.get("character_count", 0),
+				event.structured_payload.get("organization_count", 0),
+			]
+		&"month_started":
+			return "[事件#%d] 月份#%d开始，目标月界SimTick %d。" % [
+				event.event_id,
+				event.structured_payload.get("month_index", 0),
+				event.structured_payload.get("next_month_sim_tick", 0),
+			]
+		&"simulation_phase_started":
+			return "[事件#%d] 月份#%d阶段%d（%s）开始。" % [
+				event.event_id,
+				event.structured_payload.get("month_index", 0),
+				event.structured_payload.get("phase_index", 0),
+				event.structured_payload.get("phase_id", "-"),
+			]
+		&"simulation_phase_completed":
+			return "[事件#%d] 月份#%d阶段%d（%s）完成。" % [
+				event.event_id,
+				event.structured_payload.get("month_index", 0),
+				event.structured_payload.get("phase_index", 0),
+				event.structured_payload.get("phase_id", "-"),
+			]
+		&"simulation_phase_failed":
+			return "[事件#%d] 月份#%d阶段%d（%s）失败：%s。" % [
+				event.event_id,
+				event.structured_payload.get("month_index", 0),
+				event.structured_payload.get("phase_index", 0),
+				event.structured_payload.get("phase_id", "-"),
+				event.result_code,
+			]
+		&"character_planning_batch_evaluated":
+			return "[事件#%d] 月份#%d完成人物议题与规划深度评估：%d人。" % [
+				event.event_id,
+				event.structured_payload.get("month_index", 0),
+				event.structured_payload.get("character_count", 0),
+			]
+		&"character_jobs_batch_updated":
+			return "[事件#%d] 月份#%d完成 Job 调度：%s。" % [
+				event.event_id,
+				event.structured_payload.get("month_index", 0),
+				JSON.stringify(event.structured_payload.get("counts", {})),
+			]
+		&"wilderness_challenge_resolved":
+			return "[事件#%d] 人物完成野外挑战%s：%s。" % [
+				event.event_id,
+				event.structured_payload.get("challenge_definition_id", "-"),
+				event.result_code,
+			]
+		&"month_completed":
+			return "[事件#%d] 月份#%d完成，到达SimTick %d。" % [
+				event.event_id,
+				event.structured_payload.get("completed_month_index", 0),
+				event.structured_payload.get("reached_sim_tick", 0),
+			]
+		&"simulation_paused_at_month_end":
+			return "[事件#%d] 已在月份#%d月初边界暂停。" % [
+				event.event_id,
+				event.structured_payload.get("next_month_index", 0),
+			]
+		&"orchestration_error":
+			return "[事件#%d] 月份#%d编排错误：%s。" % [
+				event.event_id,
+				event.structured_payload.get("month_index", 0),
+				event.result_code,
+			]
 		&"time_advanced":
 			return "[事件#%d] 时间从SimTick %d推进至%d。" % [event.event_id, event.structured_payload.get("from_tick", 0), event.structured_payload.get("to_tick", 0)]
 		&"command_rejected":
 			return "[事件#%d] 命令#%d被拒绝：%s。" % [event.event_id, event.source_command_id, event.result_code]
 		_:
 			return "[事件#%d] %s：%s。" % [event.event_id, event.event_type, event.result_code]
+
+
+func _issue_type_display(issue_type_id: StringName) -> String:
+	match issue_type_id:
+		&"issue_no_valid_plan": return "缺少有效行动计划"
+		&"issue_cultivation_development": return "修行发展"
+		&"issue_life_review_due": return "人生主轴审视到期"
+		&"issue_injury_recovery": return "伤势恢复"
+		&"issue_resource_bottleneck": return "资源瓶颈"
+		&"issue_wilderness_challenge": return "已知野外挑战机会"
+		&"issue_job_feedback": return "行动反馈"
+	return String(issue_type_id)
+
+
+func _bottleneck_display(bottleneck_id: StringName) -> String:
+	match bottleneck_id:
+		&"bottleneck_cultivation_progress": return "修为积累不足"
+		&"bottleneck_junior_development": return "后辈成长条件不足"
+		&"bottleneck_organization_capacity": return "宗门发展能力不足"
+		&"bottleneck_unknown_world": return "对外界了解不足"
+		&"bottleneck_stability_risk": return "生活稳定性存在风险"
+		&"bottleneck_knowledge_gap": return "知识与见闻存在缺口"
+	return String(bottleneck_id)

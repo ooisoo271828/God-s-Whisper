@@ -59,12 +59,65 @@ func get_month_count() -> int:
 	return result
 
 
+func get_month_count_before_year(year_index_exclusive: int) -> int:
+	if not _is_loaded or year_index_exclusive < 0 or year_index_exclusive > _years.size():
+		return -1
+	var result: int = 0
+	for year_index: int in range(year_index_exclusive):
+		result += _years[year_index].months.size()
+	return result
+
+
 func get_cycle_day_count() -> int:
 	return _cycle_day_count
 
 
 func get_cycle_tick_count() -> int:
 	return _cycle_day_count * MINUTES_PER_DAY
+
+
+func get_current_month_start_tick(absolute_sim_tick: int) -> int:
+	var date := date_from_sim_tick(absolute_sim_tick)
+	if date == null:
+		return -1
+	return sim_tick_at_lunar_date(
+		date.jiazi_cycle - 1,
+		date.year_index,
+		date.lunar_month,
+		date.is_leap_month,
+		1,
+		0
+	)
+
+
+func get_next_month_start_tick(absolute_sim_tick: int) -> int:
+	var date := date_from_sim_tick(absolute_sim_tick)
+	var month_start := get_current_month_start_tick(absolute_sim_tick)
+	if date == null or month_start < 0:
+		return -1
+	if month_start > 9223372036854775807 - date.month_day_count * MINUTES_PER_DAY:
+		return -1
+	return month_start + date.month_day_count * MINUTES_PER_DAY
+
+
+func get_ticks_until_next_month(absolute_sim_tick: int) -> int:
+	var next_month_start := get_next_month_start_tick(absolute_sim_tick)
+	return -1 if next_month_start < 0 else next_month_start - absolute_sim_tick
+
+
+func get_current_month_info(absolute_sim_tick: int) -> Dictionary:
+	var date := date_from_sim_tick(absolute_sim_tick)
+	if date == null:
+		return {}
+	return {
+		"day_count": date.month_day_count,
+		"is_leap_month": date.is_leap_month,
+		"jiazi_cycle": date.jiazi_cycle,
+		"lunar_month": date.lunar_month,
+		"month_sequence": date.month_sequence,
+		"start_sim_tick": get_current_month_start_tick(absolute_sim_tick),
+		"year_index": date.year_index,
+	}
 
 
 func date_from_sim_tick(absolute_sim_tick: int) -> LunarDateSnapshot:

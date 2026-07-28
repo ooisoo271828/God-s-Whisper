@@ -1,8 +1,9 @@
 class_name ConfigService
 extends RefCounted
 
+const DEFAULT_SCENARIO_VALIDATOR = preload("res://src/sim/config/m1_scenario_validator.gd")
 const DEFAULT_MANIFEST_PATH: String = "res://data/data_manifest.json"
-const CURRENT_RULES_VERSION: String = "0.1.0"
+const CURRENT_RULES_VERSION: String = "0.3.0"
 const ROOT_REQUIRED_KEYS: Array[String] = [
 	"manifest_schema_version", "data_version", "minimum_rules_version",
 	"maximum_rules_version_exclusive", "calendar_profile", "files",
@@ -11,13 +12,14 @@ const FILE_REQUIRED_KEYS: Array[String] = [
 	"id", "path", "format", "schema_version", "load_order", "sha256",
 ]
 const FILE_OPTIONAL_KEYS: Array[String] = [
-	"columns", "primary_key", "references", "root_type",
+	"columns", "primary_key", "references", "root_type", "validator_id",
 ]
 const COLUMN_REQUIRED_KEYS: Array[String] = ["name", "type"]
-const COLUMN_OPTIONAL_KEYS: Array[String] = ["min", "max", "allow_empty"]
+const COLUMN_OPTIONAL_KEYS: Array[String] = ["min", "max", "allow_empty", "allowed_values"]
 const REFERENCE_REQUIRED_KEYS: Array[String] = [
 	"source_columns", "target_file_id", "target_columns",
 ]
+const REFERENCE_OPTIONAL_KEYS: Array[String] = ["allow_empty"]
 
 
 func load_default_manifest() -> ConfigLoadResult:
@@ -150,6 +152,13 @@ func _read_file_definitions(raw_files: Variant, catalog: ConfigCatalog, errors: 
 			_read_csv_schema(file_object, definition, context, errors)
 		else:
 			_read_json_schema(file_object, definition, context, errors)
+		if file_object.has("validator_id"):
+			if not file_object["validator_id"] is String or not DefinitionIdValidator.is_valid(String(file_object["validator_id"])):
+				errors.append("%s.validator_id必须是稳定小写定义ID。" % context)
+			else:
+				definition.validator_id = StringName(file_object["validator_id"])
+				if definition.validator_id != &"m2_scenario_v2":
+					errors.append("%s.validator_id未知：%s。" % [context, definition.validator_id])
 		if not catalog.has_file(definition.id):
 			catalog.register_file_definition(definition)
 
@@ -185,6 +194,8 @@ func _read_csv_schema(raw: Dictionary, definition: ConfigFileDefinition, context
 			errors.append("%s.max必须是整数。" % column_context)
 		if column.has("allow_empty") and not column["allow_empty"] is bool:
 			errors.append("%s.allow_empty必须是布尔值。" % column_context)
+		if column.has("allowed_values"):
+			_validate_allowed_values(column, type_name, column_context, errors)
 		definition.columns.append(column.duplicate(true))
 
 	if not raw.has("primary_key") or not raw["primary_key"] is Array or raw["primary_key"].is_empty():
@@ -207,7 +218,9 @@ func _read_csv_schema(raw: Dictionary, definition: ConfigFileDefinition, context
 					errors.append("%s必须是JSON对象。" % reference_context)
 					continue
 				var reference: Dictionary = raw_reference
-				_validate_keys(reference, REFERENCE_REQUIRED_KEYS, [], reference_context, errors)
+				_validate_keys(reference, REFERENCE_REQUIRED_KEYS, REFERENCE_OPTIONAL_KEYS, reference_context, errors)
+				if reference.has("allow_empty") and not reference["allow_empty"] is bool:
+					errors.append("%s.allow_empty必须是布尔值。" % reference_context)
 				definition.references.append(reference.duplicate(true))
 
 
@@ -235,7 +248,10 @@ func _load_declared_files(catalog: ConfigCatalog, errors: Array[String]) -> void
 			catalog.store_csv_table(file_id, rows)
 		else:
 			var document: Variant = _load_json(definition, errors)
-			catalog.store_json_document(file_id, document)
+			if document != null and definition.validator_id == &"m2_scenario_v2":
+				errors.append_array(DEFAULT_SCENARIO_VALIDATOR.validate(document, catalog))
+			if errors.is_empty():
+				catalog.store_json_document(file_id, document)
 
 
 func _load_csv(definition: ConfigFileDefinition, errors: Array[String]) -> Array[Dictionary]:
@@ -297,22 +313,62 @@ func _convert_csv_value(value: String, column: Dictionary, file_id: StringName, 
 		if column.has("max") and int_value > int(column["max"]):
 			errors.append("%s高于最大值%d。" % [context, int(column["max"])])
 			return {"valid": false}
-		return {"valid": true, "value": int_value}
+		return _accept_converted_value(int_value, column, context, errors)
 	if type_name == "bool":
 		if value != "true" and value != "false":
 			errors.append("%s必须为true或false。" % context)
 			return {"valid": false}
-		return {"valid": true, "value": value == "true"}
+		return _accept_converted_value(value == "true", column, context, errors)
 	if type_name == "definition_id":
+		if value.is_empty() and bool(column.get("allow_empty", false)):
+			return _accept_converted_value(StringName(), column, context, errors)
 		if not DefinitionIdValidator.is_valid(value):
 			errors.append("%s必须是稳定小写定义ID。" % context)
 			return {"valid": false}
-		return {"valid": true, "value": StringName(value)}
+		return _accept_converted_value(StringName(value), column, context, errors)
 	var allow_empty: bool = bool(column.get("allow_empty", false))
 	if value.is_empty() and not allow_empty:
 		errors.append("%s不得为空。" % context)
 		return {"valid": false}
-	return {"valid": true, "value": value}
+	return _accept_converted_value(value, column, context, errors)
+
+
+func _validate_allowed_values(column: Dictionary, type_name: String, context: String, errors: Array[String]) -> void:
+	if not column["allowed_values"] is Array or column["allowed_values"].is_empty():
+		errors.append("%s.allowed_values必须是非空数组。" % context)
+		return
+	var seen: Dictionary = {}
+	for raw_value: Variant in column["allowed_values"]:
+		var is_valid_type := false
+		match type_name:
+			"int":
+				is_valid_type = _is_json_integer(raw_value)
+			"bool":
+				is_valid_type = raw_value is bool
+			"string", "definition_id":
+				is_valid_type = raw_value is String
+		if not is_valid_type:
+			errors.append("%s.allowed_values包含与字段类型不匹配的值。" % context)
+			continue
+		if type_name == "definition_id" and not DefinitionIdValidator.is_valid(String(raw_value)):
+			errors.append("%s.allowed_values包含非法定义ID：%s。" % [context, raw_value])
+			continue
+		var key := "%s:%s" % [typeof(raw_value), str(raw_value)]
+		if seen.has(key):
+			errors.append("%s.allowed_values包含重复值：%s。" % [context, raw_value])
+		seen[key] = true
+
+
+func _accept_converted_value(value: Variant, column: Dictionary, context: String, errors: Array[String]) -> Dictionary:
+	if not column.has("allowed_values"):
+		return {"valid": true, "value": value}
+	for raw_allowed: Variant in column["allowed_values"]:
+		if value is StringName and raw_allowed is String and String(value) == raw_allowed:
+			return {"valid": true, "value": value}
+		if value == raw_allowed:
+			return {"valid": true, "value": value}
+	errors.append("%s不在允许值范围内：%s。" % [context, str(value)])
+	return {"valid": false}
 
 
 func _load_json(definition: ConfigFileDefinition, errors: Array[String]) -> Variant:
@@ -351,6 +407,15 @@ func _validate_references(catalog: ConfigCatalog, errors: Array[String]) -> void
 			for value: Variant in reference["source_columns"]:
 				source_columns.append(String(value))
 			for source_row: Dictionary in source_rows:
+				var empty_source_count := 0
+				for source_column: String in source_columns:
+					if str(source_row.get(source_column, "")).is_empty():
+						empty_source_count += 1
+				if bool(reference.get("allow_empty", false)) and empty_source_count == source_columns.size():
+					continue
+				if empty_source_count > 0:
+					errors.append("非法引用：%s的复合外键不得部分为空。" % source_file_id)
+					continue
 				var source_key := _compose_key(source_row, source_columns)
 				if not target_keys.has(source_key):
 					errors.append("非法引用：%s(%s) -> %s。" % [source_file_id, source_key, target_file_id])
@@ -364,6 +429,8 @@ func _reference_shape_is_valid(reference: Dictionary, source_definition: ConfigF
 		return false
 	if reference["source_columns"].is_empty() or reference["source_columns"].size() != reference["target_columns"].size():
 		errors.append("引用两端字段数必须相同且非空。")
+		return false
+	if reference.has("allow_empty") and not reference["allow_empty"] is bool:
 		return false
 	var target_id := StringName(reference["target_file_id"])
 	if not catalog.has_file(target_id):

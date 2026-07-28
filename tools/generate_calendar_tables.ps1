@@ -131,8 +131,10 @@ if (-not (Test-Path -LiteralPath $OutputDirectory -PathType Container)) {
 
 $yearsPath = Join-Path $OutputDirectory 'calendar_years.csv'
 $monthsPath = Join-Path $OutputDirectory 'calendar_months.csv'
-[IO.File]::WriteAllLines($yearsPath, $yearRows, $utf8NoBom)
-[IO.File]::WriteAllLines($monthsPath, $monthRows, $utf8NoBom)
+# Static data hashes are part of the runtime contract. Always emit UTF-8 without
+# BOM and LF line endings so generation is byte-identical on every platform.
+[IO.File]::WriteAllText($yearsPath, ([string]::Join("`n", $yearRows) + "`n"), $utf8NoBom)
+[IO.File]::WriteAllText($monthsPath, ([string]::Join("`n", $monthRows) + "`n"), $utf8NoBom)
 
 $cycleDays = ($cycleBoundary.Date - $cycleStart.Date).Days
 Write-Output "YEARS=60"

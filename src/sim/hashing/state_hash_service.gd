@@ -1,7 +1,7 @@
 class_name StateHashService
 extends RefCounted
 
-const STATE_HASH_SCHEMA_VERSION: String = "state-hash-v1"
+const STATE_HASH_SCHEMA_VERSION: String = "state-hash-v3"
 
 
 func calculate(world_state: WorldState, config_catalog: ConfigCatalog) -> String:
@@ -12,14 +12,20 @@ func build_canonical_state(world_state: WorldState, config_catalog: ConfigCatalo
 	return {
 		"calendar_profile_id": String(config_catalog.calendar_profile_id),
 		"calendar_profile_version": config_catalog.calendar_profile_version,
+		"characters": world_state.characters.to_canonical_array(),
 		"creation_sequence": world_state.creation_sequence,
 		"data_manifest_hash": config_catalog.manifest_hash,
 		"data_version": config_catalog.data_version,
 		"events": world_state.event_store.to_canonical_array(),
+		"flow": world_state.flow_state.to_canonical_dict(),
+		"items": world_state.items.to_canonical_array(),
+		"map": world_state.map_state.to_canonical_dict(),
 		"next_runtime_id": world_state.runtime_id_allocator.next_runtime_id,
+		"organizations": world_state.organizations.to_canonical_array(),
 		"pending_events": world_state.event_queue.to_canonical_array(),
 		"random": world_state.random_streams.get_authoritative_state_snapshot(),
 		"rules_version": ConfigService.CURRENT_RULES_VERSION,
+		"scenario_definition_id": String(world_state.scenario_definition_id),
 		"sim_tick": world_state.absolute_sim_tick,
 		"state_hash_schema_version": STATE_HASH_SCHEMA_VERSION,
 		"time_state_version": world_state.time_state_version,

@@ -11,3 +11,4 @@ var columns: Array[Dictionary] = []
 var primary_key: Array[String] = []
 var references: Array[Dictionary] = []
 var root_type: StringName = &""
+var validator_id: StringName = &""

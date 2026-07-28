@@ -1,0 +1,7 @@
+goal_type_id,display_name,category,description,sort_order
+goal_type_advance_cultivation,推进个人修行,cultivation,为自身境界与道途成长创造长期条件,10
+goal_type_support_juniors,培养后辈,relationship,长期帮助有潜力或有责任照料的后辈成长,20
+goal_type_strengthen_organization,稳固并壮大宗门,organization,提高所属组织的延续能力与发展条件,30
+goal_type_explore_world,探索天地,exploration,持续接触未知地点机会与见闻,40
+goal_type_preserve_stable_life,维持安稳生活,survival,降低重大风险并保存现有生存条件,50
+goal_type_accumulate_knowledge,积累知识见闻,knowledge,长期获取整理并验证有价值的知识,60

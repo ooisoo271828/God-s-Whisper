@@ -47,7 +47,7 @@ text = "God's Whisper"
 layout_mode = 2
 theme_override_colors/font_color = Color(0.55, 0.64, 0.75, 1)
 theme_override_font_sizes/font_size = 16
-text = "M0 模拟核心启动台"
+text = "M1 可见模拟运行台"
 
 [node name="StatusPanel" type="PanelContainer" parent="PageMargin/Page"]
 layout_mode = 2
@@ -182,6 +182,33 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "-"
 
+[node name="FlowLabel" type="Label" parent="PageMargin/Page/StatusPanel/StatusMargin/StatusGrid"]
+layout_mode = 2
+text = "月度流程"
+
+[node name="FlowValue" type="Label" parent="PageMargin/Page/StatusPanel/StatusMargin/StatusGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "-"
+
+[node name="ControlLabel" type="Label" parent="PageMargin/Page/StatusPanel/StatusMargin/StatusGrid"]
+layout_mode = 2
+text = "运行控制"
+
+[node name="ControlValue" type="Label" parent="PageMargin/Page/StatusPanel/StatusMargin/StatusGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "-"
+
+[node name="NextMomentLabel" type="Label" parent="PageMargin/Page/StatusPanel/StatusMargin/StatusGrid"]
+layout_mode = 2
+text = "下一关键时刻"
+
+[node name="NextMomentValue" type="Label" parent="PageMargin/Page/StatusPanel/StatusMargin/StatusGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "-"
+
 [node name="DebugControls" type="HBoxContainer" parent="PageMargin/Page"]
 layout_mode = 2
 theme_override_constants/separation = 10
@@ -208,6 +235,35 @@ text = "重置同种子"
 layout_mode = 2
 text = "测试推进一日"
 
+[node name="RunControls" type="HBoxContainer" parent="PageMargin/Page"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="RunButton" type="Button" parent="PageMargin/Page/RunControls"]
+layout_mode = 2
+text = "连续运行"
+
+[node name="PauseButton" type="Button" parent="PageMargin/Page/RunControls"]
+layout_mode = 2
+text = "暂停"
+
+[node name="StepPhaseButton" type="Button" parent="PageMargin/Page/RunControls"]
+layout_mode = 2
+text = "单步阶段"
+
+[node name="RunMonthButton" type="Button" parent="PageMargin/Page/RunControls"]
+layout_mode = 2
+text = "运行一月"
+
+[node name="SpeedLabel" type="Label" parent="PageMargin/Page/RunControls"]
+layout_mode = 2
+text = "显示速度"
+
+[node name="SpeedSelect" type="OptionButton" parent="PageMargin/Page/RunControls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+
 [node name="LogTitle" type="Label" parent="PageMargin/Page"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
@@ -215,7 +271,7 @@ text = "系统日志"
 
 [node name="LogView" type="RichTextLabel" parent="PageMargin/Page"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 260)
+custom_minimum_size = Vector2(0, 180)
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_colors/default_color = Color(0.72, 0.79, 0.87, 1)
@@ -226,8 +282,13 @@ scroll_active = true
 [node name="Footer" type="Label" parent="PageMargin/Page"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.46, 0.52, 0.61, 1)
-text = "当前已接入命令验证、结构化事件、稳定排序、状态哈希、稳定ID、具名随机流与真实农历循环。"
+text = "当前已接入确定性建局、真实农历月界、固定六阶段编排与非权威运行控制。"
 
 [connection signal="pressed" from="PageMargin/Page/DebugControls/InitializeButton" to="." method="_on_initialize_pressed"]
 [connection signal="pressed" from="PageMargin/Page/DebugControls/ResetButton" to="." method="_on_reset_pressed"]
 [connection signal="pressed" from="PageMargin/Page/DebugControls/TestAdvanceButton" to="." method="_on_test_advance_pressed"]
+[connection signal="pressed" from="PageMargin/Page/RunControls/RunButton" to="." method="_on_run_pressed"]
+[connection signal="pressed" from="PageMargin/Page/RunControls/PauseButton" to="." method="_on_pause_pressed"]
+[connection signal="pressed" from="PageMargin/Page/RunControls/StepPhaseButton" to="." method="_on_step_phase_pressed"]
+[connection signal="pressed" from="PageMargin/Page/RunControls/RunMonthButton" to="." method="_on_run_month_pressed"]
+[connection signal="item_selected" from="PageMargin/Page/RunControls/SpeedSelect" to="." method="_on_speed_selected"]

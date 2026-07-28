@@ -1,0 +1,105 @@
+extends RefCounted
+
+const BOOTSTRAP_SCRIPT := preload("res://src/sim/bootstrap/world_bootstrap_service.gd")
+const ORCHESTRATOR_SCRIPT := preload("res://src/sim/orchestration/simulation_orchestrator.gd")
+
+
+func run() -> Array[String]:
+	var failures: Array[String] = []
+	var config_result := ConfigService.new().load_default_manifest()
+	if not config_result.is_success():
+		return ["M2.5生计测试配置加载失败：%s" % " | ".join(config_result.errors)]
+	var calendar := CalendarService.new()
+	var calendar_errors := calendar.load_default_tables()
+	if not calendar_errors.is_empty():
+		return ["M2.5生计测试历法加载失败：%s" % " | ".join(calendar_errors)]
+	var world := WorldState.new()
+	world.initialize(2505, config_result.catalog.data_version, config_result.catalog.manifest_hash)
+	var bootstrap_errors: Array[String] = BOOTSTRAP_SCRIPT.new().bootstrap(world, config_result.catalog)
+	if not bootstrap_errors.is_empty():
+		return ["M2.5生计测试建局失败：%s" % " | ".join(bootstrap_errors)]
+	var jiang: Variant = world.characters.get_character_by_definition_id(&"character_jiang_hanting")
+	var resource_site_runtime_id: int = jiang.location_runtime_id
+	var anchor_runtime_id := 0
+	for route_runtime_id: int in world.map_state.get_location(resource_site_runtime_id).route_runtime_ids:
+		var route: Variant = world.map_state.get_route(route_runtime_id)
+		anchor_runtime_id = route.to_location_runtime_id if route.from_location_runtime_id == resource_site_runtime_id else route.from_location_runtime_id
+		break
+	_expect_true(failures, world.move_character(jiang.runtime_id, anchor_runtime_id), "资源闭环样本应能移动到已知资源点相邻锚点。")
+	jiang.livelihood_state.basic_resource_units = 0
+	var orchestrator := ORCHESTRATOR_SCRIPT.new(world, calendar, config_result.catalog)
+
+	_run_month(failures, orchestrator, "资源识别月")
+	var first_job: Variant = _foreground_job(jiang)
+	_expect_equal(failures, first_job.job_type, &"move", "资源不足且已知资源地点时应先创建前往资源点的移动 Job。")
+	_expect_equal(failures, first_job.target_location_runtime_id, resource_site_runtime_id, "资源移动 Job 应指向已知资源地点。")
+	_expect_true(failures, _has_job_type(world, &"socialize"), "关系目标人物应产生基础社交 Job。")
+	_expect_true(failures, _has_job_type(world, &"information"), "知识目标人物应产生基础信息 Job。")
+	_expect_true(failures, _has_job_type(world, &"routine"), "生存目标或不可执行步骤应产生可见日常 Job。")
+	_expect_true(failures, _has_visible_fallback(world), "没有普通执行目标时应生成带稳定原因码的可见保底 Job。")
+
+	_run_month(failures, orchestrator, "抵达资源点月")
+	_expect_equal(failures, jiang.location_runtime_id, resource_site_runtime_id, "资源移动完成后应抵达资源地点。")
+	_run_month(failures, orchestrator, "资源采集安排月")
+	_expect_equal(failures, _foreground_job(jiang).job_type, &"gather_resource", "抵达资源地点后应安排资源获取 Job。")
+	_run_month(failures, orchestrator, "资源采集完成月")
+	_expect_true(failures, jiang.livelihood_state.basic_resource_units >= jiang.livelihood_state.target_resource_units, "资源获取完成后应达到基础储备目标。")
+	_expect_true(failures, jiang.livelihood_state.total_resource_units_gathered > 0, "资源获取结果必须进入权威累计状态。")
+	var resource_issue: Variant = _find_issue(jiang.decision_state.issues, &"issue_resource_bottleneck")
+	_expect_equal(failures, resource_issue.status, &"resolved", "达到资源目标后应关闭资源瓶颈议题。")
+	_run_month(failures, orchestrator, "返回发展计划月")
+	_expect_true(failures, jiang.decision_state.current_strategy_definition_id != &"strategy_gather_local_resource", "资源闭环完成后应退出采集策略并返回长期发展规划。")
+	_expect_true(failures, world.characters.validate_references(world.map_state, world.organizations).is_empty(), "M2.5行为后人物引用与状态必须闭合。")
+	return failures
+
+
+func _run_month(failures: Array[String], orchestrator: RefCounted, context: String) -> void:
+	var start: CommandExecutionResult = orchestrator.start_month()
+	if not start.is_accepted():
+		failures.append("%s无法开始。" % context)
+		return
+	for phase_index: int in range(6):
+		var result: CommandExecutionResult = orchestrator.run_next_phase()
+		if not result.is_accepted():
+			failures.append("%s第%d阶段失败。" % [context, phase_index])
+			return
+
+
+func _foreground_job(character: Variant) -> Variant:
+	for job: Variant in character.decision_state.jobs:
+		if job.runtime_id == character.decision_state.foreground_job_runtime_id:
+			return job
+	return null
+
+
+func _has_job_type(world: WorldState, job_type: StringName) -> bool:
+	for runtime_id: int in world.characters.get_runtime_ids():
+		for job: Variant in world.characters.get_character(runtime_id).decision_state.jobs:
+			if job.job_type == job_type:
+				return true
+	return false
+
+
+func _has_visible_fallback(world: WorldState) -> bool:
+	for runtime_id: int in world.characters.get_runtime_ids():
+		for job: Variant in world.characters.get_character(runtime_id).decision_state.jobs:
+			if job.is_fallback and not job.fallback_reason_code.is_empty():
+				return true
+	return false
+
+
+func _find_issue(issues: Array, issue_type_id: StringName) -> Variant:
+	for issue: Variant in issues:
+		if issue.issue_type_id == issue_type_id:
+			return issue
+	return null
+
+
+func _expect_true(failures: Array[String], value: bool, message: String) -> void:
+	if not value:
+		failures.append(message)
+
+
+func _expect_equal(failures: Array[String], actual: Variant, expected: Variant, message: String) -> void:
+	if actual != expected:
+		failures.append("%s 期望=%s 实际=%s" % [message, str(expected), str(actual)])

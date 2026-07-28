@@ -1,0 +1,255 @@
+class_name WorldBootstrapService
+extends RefCounted
+
+const MAP_CELL_STATE_SCRIPT := preload("res://src/sim/state/map/map_cell_state.gd")
+const LOCATION_STATE_SCRIPT := preload("res://src/sim/state/map/location_state.gd")
+const ROUTE_STATE_SCRIPT := preload("res://src/sim/state/map/route_state.gd")
+const CHARACTER_STATE_SCRIPT := preload("res://src/sim/state/characters/character_state.gd")
+const CHARACTER_DECISION_STATE_SCRIPT := preload("res://src/sim/state/characters/character_decision_state.gd")
+const LONG_TERM_GOAL_STATE_SCRIPT := preload("res://src/sim/state/characters/long_term_goal_state.gd")
+const ORGANIZATION_STATE_SCRIPT := preload("res://src/sim/state/organizations/organization_state.gd")
+
+const DEFAULT_SCENARIO_FILE_ID: StringName = &"m1_default_scenario"
+const CATEGORY_ORDER: Array[String] = ["cells", "locations", "routes", "organizations", "characters"]
+const ID_FIELDS := {
+	"cells": "cell_id",
+	"locations": "location_id",
+	"routes": "route_id",
+	"characters": "character_id",
+	"organizations": "organization_id",
+}
+
+
+func bootstrap(world_state: WorldState, catalog: ConfigCatalog, scenario_file_id: StringName = DEFAULT_SCENARIO_FILE_ID) -> Array[String]:
+	var errors: Array[String] = []
+	if world_state == null or not world_state.is_initialized:
+		return ["建局要求一个已经初始化的WorldState。"]
+	if catalog == null or not catalog.has_file(scenario_file_id):
+		return ["建局场景配置不存在：%s。" % scenario_file_id]
+	var raw_scenario: Variant = catalog.get_json_document(scenario_file_id)
+	if not raw_scenario is Dictionary:
+		return ["建局场景根节点必须是对象。"]
+	var scenario: Dictionary = raw_scenario
+	var sorted_entries: Dictionary = {}
+	var runtime_ids: Dictionary = {}
+	for category: String in CATEGORY_ORDER:
+		var entries := _get_sorted_entries(scenario, category, String(ID_FIELDS[category]), errors)
+		sorted_entries[category] = entries
+		_allocate_runtime_ids(world_state, entries, String(ID_FIELDS[category]), runtime_ids, errors)
+	if not errors.is_empty():
+		return errors
+
+	world_state.scenario_definition_id = StringName(String(scenario.get("scenario_id", "")))
+	var map_config: Dictionary = scenario.get("map", {})
+	world_state.map_state.width = int(map_config.get("width", 0))
+	world_state.map_state.height = int(map_config.get("height", 0))
+	_build_cells(world_state, sorted_entries["cells"], runtime_ids, errors)
+	_build_locations(world_state, sorted_entries["locations"], runtime_ids, errors)
+	_build_routes(world_state, sorted_entries["routes"], runtime_ids, errors)
+	_build_characters(world_state, sorted_entries["characters"], runtime_ids, errors)
+	_build_organizations(world_state, sorted_entries["organizations"], runtime_ids, errors)
+	_initialize_character_cognition(world_state)
+	if errors.is_empty():
+		errors.append_array(_validate_world(world_state))
+	if errors.is_empty():
+		_record_bootstrapped_event(world_state)
+	return errors
+
+
+func _get_sorted_entries(scenario: Dictionary, category: String, id_field: String, errors: Array[String]) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var raw_entries: Variant = scenario.get(category)
+	if not raw_entries is Array:
+		errors.append("建局场景字段%s必须是数组。" % category)
+		return result
+	for raw_entry: Variant in raw_entries:
+		if not raw_entry is Dictionary:
+			errors.append("建局场景%s包含非对象条目。" % category)
+			continue
+		result.append(raw_entry)
+	result.sort_custom(func(left: Dictionary, right: Dictionary) -> bool:
+		return String(left.get(id_field, "")) < String(right.get(id_field, ""))
+	)
+	return result
+
+
+func _allocate_runtime_ids(world_state: WorldState, entries: Array[Dictionary], id_field: String, runtime_ids: Dictionary, errors: Array[String]) -> void:
+	for entry: Dictionary in entries:
+		var definition_id := StringName(String(entry.get(id_field, "")))
+		if definition_id.is_empty() or runtime_ids.has(definition_id):
+			errors.append("建局定义ID为空或跨类别重复：%s。" % definition_id)
+			continue
+		runtime_ids[definition_id] = world_state.allocate_runtime_id()
+
+
+func _build_cells(world_state: WorldState, entries: Array[Dictionary], runtime_ids: Dictionary, errors: Array[String]) -> void:
+	for entry: Dictionary in entries:
+		var cell := MAP_CELL_STATE_SCRIPT.new()
+		cell.definition_id = StringName(entry["cell_id"])
+		cell.runtime_id = int(runtime_ids[cell.definition_id])
+		cell.display_name = String(entry["display_name"])
+		cell.x = int(entry["x"])
+		cell.y = int(entry["y"])
+		cell.abundance = StringName(entry["abundance_tier"])
+		cell.owner_organization_runtime_id = _resolve_nullable(entry.get("owner_organization_id"), runtime_ids, "格子%s所属宗门" % cell.definition_id, errors)
+		if not world_state.map_state.add_cell(cell):
+			errors.append("格子运行状态加入失败：%s。" % cell.definition_id)
+
+
+func _build_locations(world_state: WorldState, entries: Array[Dictionary], runtime_ids: Dictionary, errors: Array[String]) -> void:
+	for entry: Dictionary in entries:
+		var location := LOCATION_STATE_SCRIPT.new()
+		location.definition_id = StringName(entry["location_id"])
+		location.runtime_id = int(runtime_ids[location.definition_id])
+		location.display_name = String(entry["display_name"])
+		location.location_type = StringName(entry["location_type"])
+		location.cell_runtime_id = _resolve(entry["cell_id"], runtime_ids, "地点%s所属格子" % location.definition_id, errors)
+		location.is_primary = bool(entry["is_primary"])
+		for raw_tag: Variant in entry["content_tags"]:
+			location.content_tags.append(StringName(String(raw_tag)))
+		if not world_state.map_state.add_location(location):
+			errors.append("地点运行状态加入失败：%s。" % location.definition_id)
+
+
+func _build_routes(world_state: WorldState, entries: Array[Dictionary], runtime_ids: Dictionary, errors: Array[String]) -> void:
+	for entry: Dictionary in entries:
+		var route := ROUTE_STATE_SCRIPT.new()
+		route.definition_id = StringName(entry["route_id"])
+		route.runtime_id = int(runtime_ids[route.definition_id])
+		route.from_location_runtime_id = _resolve(entry["from_location_id"], runtime_ids, "路线%s起点" % route.definition_id, errors)
+		route.to_location_runtime_id = _resolve(entry["to_location_id"], runtime_ids, "路线%s终点" % route.definition_id, errors)
+		route.distance = int(entry["distance_units"])
+		route.is_bidirectional = bool(entry["bidirectional"])
+		if not world_state.map_state.add_route(route):
+			errors.append("路线运行状态加入失败：%s。" % route.definition_id)
+
+
+func _build_characters(world_state: WorldState, entries: Array[Dictionary], runtime_ids: Dictionary, errors: Array[String]) -> void:
+	for entry: Dictionary in entries:
+		var character := CHARACTER_STATE_SCRIPT.new()
+		character.definition_id = StringName(entry["character_id"])
+		character.runtime_id = int(runtime_ids[character.definition_id])
+		character.display_name = String(entry["display_name"])
+		character.birth_year = int(entry["birth_year_offset"])
+		character.birth_month = int(entry["birth_lunar_month"])
+		character.birth_is_leap_month = bool(entry["birth_is_leap_month"])
+		character.birth_day = int(entry["birth_lunar_day"])
+		character.path_definition_id = StringName(entry["path_id"])
+		character.realm_definition_id = StringName(entry["realm_id"])
+		character.life_state = StringName(entry["life_state"])
+		character.cell_runtime_id = _resolve(entry["cell_id"], runtime_ids, "人物%s所在格子" % character.definition_id, errors)
+		character.location_runtime_id = _resolve(entry["location_id"], runtime_ids, "人物%s所在地点" % character.definition_id, errors)
+		character.organization_runtime_id = _resolve_nullable(entry.get("organization_id"), runtime_ids, "人物%s所属宗门" % character.definition_id, errors)
+		character.is_focus_character = bool(entry["is_focus_character"])
+		var profile: Dictionary = entry["decision_profile"]
+		character.livelihood_state.basic_resource_units = int(profile.get("basic_resource_units", 3))
+		character.decision_state = CHARACTER_DECISION_STATE_SCRIPT.new()
+		character.decision_state.personality.innate_base.set_from_dict(profile["personality_base"])
+		character.decision_state.life_axis_definition_id = StringName(profile["life_axis_id"])
+		character.decision_state.life_axis_started_sim_tick = world_state.absolute_sim_tick
+		character.decision_state.next_life_review_year_index = int(profile["next_life_review_year_index"])
+		character.decision_state.next_life_review_month_sequence = int(profile["next_life_review_month_sequence"])
+		var initial_goal := LONG_TERM_GOAL_STATE_SCRIPT.new()
+		initial_goal.runtime_id = world_state.allocate_runtime_id()
+		initial_goal.goal_type_definition_id = StringName(profile["initial_goal_type_id"])
+		initial_goal.source_kind = &"life_axis"
+		initial_goal.axis_relationship = &"supports"
+		initial_goal.status = &"primary_active"
+		initial_goal.target_definition_id = character.path_definition_id
+		initial_goal.created_sim_tick = world_state.absolute_sim_tick
+		character.decision_state.long_term_goals.append(initial_goal)
+		character.decision_state.primary_active_goal_runtime_id = initial_goal.runtime_id
+		if not world_state.characters.add(character):
+			errors.append("人物运行状态加入失败：%s。" % character.definition_id)
+			continue
+		var location: Variant = world_state.map_state.get_location(character.location_runtime_id)
+		if location != null:
+			location.character_runtime_ids.append(character.runtime_id)
+
+
+func _build_organizations(world_state: WorldState, entries: Array[Dictionary], runtime_ids: Dictionary, errors: Array[String]) -> void:
+	for entry: Dictionary in entries:
+		var organization := ORGANIZATION_STATE_SCRIPT.new()
+		organization.definition_id = StringName(entry["organization_id"])
+		organization.runtime_id = int(runtime_ids[organization.definition_id])
+		organization.display_name = String(entry["display_name"])
+		organization.manager_character_runtime_id = _resolve(entry["manager_character_id"], runtime_ids, "宗门%s管理者" % organization.definition_id, errors)
+		organization.base_location_runtime_id = _resolve(entry["base_location_id"], runtime_ids, "宗门%s驻地" % organization.definition_id, errors)
+		for raw_cell_id: Variant in entry["territory_cell_ids"]:
+			organization.territory_cell_runtime_ids.append(_resolve(raw_cell_id, runtime_ids, "宗门%s领地" % organization.definition_id, errors))
+		for raw_character_id: Variant in entry["member_character_ids"]:
+			organization.member_character_runtime_ids.append(_resolve(raw_character_id, runtime_ids, "宗门%s成员" % organization.definition_id, errors))
+		organization.resources = {"placeholder": int(entry["resource_placeholder"])}
+		if not world_state.organizations.add(organization):
+			errors.append("宗门运行状态加入失败：%s。" % organization.definition_id)
+
+
+func _initialize_character_cognition(world_state: WorldState) -> void:
+	for character_data: Dictionary in world_state.characters.to_canonical_array():
+		var character: Variant = world_state.characters.get_character(int(character_data["runtime_id"]))
+		var cognition: Variant = character.decision_state.cognition
+		cognition.add_known_character(character.runtime_id)
+		cognition.add_known_cell(character.cell_runtime_id)
+		cognition.add_known_location(character.location_runtime_id)
+		if character.organization_runtime_id > 0:
+			cognition.add_known_organization(character.organization_runtime_id)
+		for colocated_id: int in world_state.characters.get_runtime_ids_at_location(character.location_runtime_id):
+			cognition.add_known_character(colocated_id)
+		var location: Variant = world_state.map_state.get_location(character.location_runtime_id)
+		for route_runtime_id: int in location.route_runtime_ids:
+			var route: Variant = world_state.map_state.get_route(route_runtime_id)
+			cognition.add_known_route(route.runtime_id)
+			var other_location_id: int = route.to_location_runtime_id if route.from_location_runtime_id == location.runtime_id else route.from_location_runtime_id
+			cognition.add_known_location(other_location_id)
+			var other_location: Variant = world_state.map_state.get_location(other_location_id)
+			cognition.add_known_cell(other_location.cell_runtime_id)
+
+
+func _validate_world(world_state: WorldState) -> Array[String]:
+	var errors: Array[String] = []
+	errors.append_array(world_state.map_state.validate_invariants())
+	errors.append_array(world_state.characters.validate_references(world_state.map_state, world_state.organizations))
+	errors.append_array(world_state.organizations.validate_references(world_state.map_state, world_state.characters))
+	for cell_data: Dictionary in world_state.map_state.to_canonical_dict()["cells"]:
+		var cell_owner := int(cell_data["owner_organization_runtime_id"])
+		var indexed_owner: int = world_state.organizations.get_owner_runtime_id(int(cell_data["runtime_id"]))
+		if cell_owner != indexed_owner:
+			errors.append("格子%d的所属宗门与领地索引不一致。" % int(cell_data["runtime_id"]))
+	return errors
+
+
+func _resolve(raw_definition_id: Variant, runtime_ids: Dictionary, context: String, errors: Array[String]) -> int:
+	var definition_id := StringName(String(raw_definition_id))
+	if not runtime_ids.has(definition_id):
+		errors.append("%s引用不存在：%s。" % [context, definition_id])
+		return 0
+	return int(runtime_ids[definition_id])
+
+
+func _resolve_nullable(raw_definition_id: Variant, runtime_ids: Dictionary, context: String, errors: Array[String]) -> int:
+	if raw_definition_id == null or String(raw_definition_id).is_empty():
+		return 0
+	return _resolve(raw_definition_id, runtime_ids, context, errors)
+
+
+func _record_bootstrapped_event(world_state: WorldState) -> void:
+	var event := DomainEvent.new()
+	event.event_id = world_state.allocate_runtime_id()
+	event.event_type = &"world_bootstrapped"
+	event.world_tick = world_state.absolute_sim_tick
+	event.result_code = &"scenario_ready"
+	event.structured_payload = {
+		"cell_count": world_state.map_state.get_cell_count(),
+		"character_count": world_state.characters.get_count(),
+		"location_count": world_state.map_state.get_location_count(),
+		"organization_count": world_state.organizations.get_count(),
+		"route_count": world_state.map_state.get_route_count(),
+		"scenario_definition_id": String(world_state.scenario_definition_id),
+	}
+	event.order_key = StableOrderKey.new()
+	event.order_key.due_sim_tick = world_state.absolute_sim_tick
+	event.order_key.simulation_phase_priority = 0
+	event.order_key.event_type_priority = 1
+	event.order_key.source_runtime_id = 0
+	event.order_key.creation_sequence = world_state.allocate_creation_sequence()
+	world_state.event_store.append(event)

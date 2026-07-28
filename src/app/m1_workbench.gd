@@ -1,0 +1,762 @@
+extends Control
+
+const BOOTSTRAP_SEED: int = 271828
+const QUICK_SAVE_PATH: String = "user://m2_quicksave.gwsave"
+const RUN_CONTROLLER_SCRIPT := preload("res://src/app/simulation_run_controller.gd")
+const SPEED_LEVELS: Array[StringName] = [&"slow", &"normal", &"fast", &"instant"]
+
+@onready var _calendar_summary: Label = %CalendarSummary
+@onready var _workbench_margin: MarginContainer = get_node("Margin")
+@onready var _seed_input: LineEdit = %SeedInput
+@onready var _speed_select: OptionButton = %SpeedSelect
+@onready var _control_status: Label = %ControlStatus
+@onready var _flow_summary: Label = %FlowSummary
+@onready var _next_moment_summary: Label = %NextMomentSummary
+@onready var _version_summary: Label = %VersionSummary
+@onready var _map_grid: GridContainer = %MapGrid
+@onready var _data_tabs: TabContainer = %DataTabs
+@onready var _character_list: ItemList = find_child("人物", true, false) as ItemList
+@onready var _organization_list: ItemList = find_child("宗门", true, false) as ItemList
+@onready var _location_list: ItemList = find_child("地点列表", true, false) as ItemList
+@onready var _cell_character_list: ItemList = find_child("格内人物", true, false) as ItemList
+@onready var _detail_view: RichTextLabel = %DetailView
+@onready var _observation_tabs: TabContainer = %ObservationTabs
+@onready var _world_event_months: SpinBox = %WorldEventMonths
+@onready var _world_event_view: RichTextLabel = %WorldEventView
+@onready var _character_history_label: Label = %CharacterHistoryLabel
+@onready var _character_history_months: SpinBox = %CharacterHistoryMonths
+@onready var _character_history_view: RichTextLabel = %CharacterHistoryView
+@onready var _log_view: RichTextLabel = %LogView
+@onready var _month_summary: RichTextLabel = %MonthSummary
+@onready var _error_message: Label = %ErrorMessage
+
+var _session: SimulationSession
+var _run_controller: RefCounted
+var _selected_cell_runtime_id: int = 0
+var _selected_runtime_id: int = 0
+var _selection_kind: StringName = &"cell"
+var _ui_message: String = ""
+
+
+func _ready() -> void:
+	_enable_small_window_scrolling()
+	_data_tabs.set_tab_title(0, "人物")
+	_data_tabs.set_tab_title(1, "宗门")
+	_data_tabs.set_tab_title(2, "当前格")
+	_observation_tabs.set_tab_title(0, "对象详情")
+	_observation_tabs.set_tab_title(1, "世界要闻")
+	_observation_tabs.set_tab_title(2, "人物履历")
+	for speed_level: StringName in SPEED_LEVELS:
+		_speed_select.add_item(String(speed_level))
+	_speed_select.select(1)
+	_seed_input.text = str(BOOTSTRAP_SEED)
+	_initialize_world(BOOTSTRAP_SEED)
+
+
+func _enable_small_window_scrolling() -> void:
+	var original_parent := _workbench_margin.get_parent()
+	var original_index: int = _workbench_margin.get_index()
+	var scroll := ScrollContainer.new()
+	scroll.name = "WorkbenchScroll"
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	original_parent.add_child(scroll)
+	original_parent.move_child(scroll, original_index)
+	original_parent.remove_child(_workbench_margin)
+	scroll.add_child(_workbench_margin)
+	_workbench_margin.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	_workbench_margin.custom_minimum_size = Vector2(940, 600)
+	_workbench_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_workbench_margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
+
+
+func _process(delta: float) -> void:
+	if _run_controller != null and _run_controller.update(delta):
+		_refresh_all()
+
+
+func _initialize_world(seed: int) -> void:
+	_session = SimulationSession.new()
+	var errors: Array[String] = _session.initialize(seed)
+	_ui_message = ""
+	_selected_cell_runtime_id = 0
+	_selected_runtime_id = 0
+	_selection_kind = &"cell"
+	if not errors.is_empty():
+		_ui_message = "初始化失败：%s" % " | ".join(errors)
+		push_error(_ui_message)
+		_refresh_error_only()
+		return
+	_seed_input.text = str(seed)
+	_run_controller = RUN_CONTROLLER_SCRIPT.new(_session)
+	_run_controller.set_display_speed(SPEED_LEVELS[_speed_select.selected])
+	_refresh_all()
+
+
+func _refresh_all() -> void:
+	if _session == null or not _session.is_initialized():
+		_refresh_error_only()
+		return
+	var world := _session.get_world_overview()
+	var flow: RefCounted = _run_controller.get_flow_snapshot()
+	_calendar_summary.text = world.calendar_display
+	_flow_summary.text = "月%d · 阶段%d %s · %s" % [flow.month_index, flow.phase_index, flow.phase_id, flow.status]
+	_control_status.text = "连续运行 / %s" % flow.display_speed if flow.is_running_continuously else "人工暂停 / %s" % flow.display_speed
+	_next_moment_summary.text = "下一步：%s" % _format_next_moment(flow.next_key_moment)
+	_version_summary.text = "种子%d · P%s/R%s/D%s · Hash %s" % [
+		world.world_seed, world.project_version, world.rules_version, world.data_version,
+		world.state_hash.left(12),
+	]
+	var map_overview: RefCounted = _session.get_map_overview()
+	if _selected_cell_runtime_id <= 0 and not map_overview.cells.is_empty():
+		_selected_cell_runtime_id = map_overview.cells[0].runtime_id
+		_selected_runtime_id = _selected_cell_runtime_id
+	_refresh_map(map_overview)
+	_refresh_global_lists()
+	_refresh_cell_contents()
+	_refresh_selected_detail()
+	_refresh_active_information_tab()
+	_refresh_logs_and_month(flow)
+	_error_message.text = _ui_message
+	if flow.status == &"error_paused":
+		_error_message.text = "流程错误暂停：%s" % flow.last_error_code
+
+
+func _refresh_map(overview: RefCounted) -> void:
+	for child: Node in _map_grid.get_children():
+		_map_grid.remove_child(child)
+		# A map button can request this refresh from its own `pressed` signal.
+		# Direct `free()` is illegal while Godot is still emitting that signal.
+		child.queue_free()
+	for cell: RefCounted in overview.cells:
+		var button := Button.new()
+		button.custom_minimum_size = Vector2(48, 34)
+		button.toggle_mode = true
+		button.button_pressed = cell.runtime_id == _selected_cell_runtime_id
+		button.text = "%d,%d  %s\n%s · %d人" % [
+			cell.x, cell.y, _abundance_short(cell.abundance),
+			_owner_short(cell.owner_organization_name), cell.character_count,
+		]
+		button.tooltip_text = "%s\n丰度：%s\n归属：%s\n地点：%d，人物：%d" % [
+			cell.display_name, cell.abundance,
+			"无" if cell.owner_organization_name.is_empty() else cell.owner_organization_name,
+			cell.location_count, cell.character_count,
+		]
+		button.self_modulate = _cell_color(cell.abundance, cell.owner_organization_runtime_id > 0)
+		button.add_theme_font_size_override("font_size", 10)
+		button.pressed.connect(_on_map_cell_pressed.bind(cell.runtime_id))
+		_map_grid.add_child(button)
+
+
+func _refresh_global_lists() -> void:
+	_character_list.clear()
+	for character: RefCounted in _session.get_character_summaries():
+		var suffix := " ★" if character.is_focus_character else ""
+		var index := _character_list.add_item("%s · %s · %s%s" % [
+			character.display_name, character.realm_display_name,
+			"散修" if character.organization_display_name.is_empty() else character.organization_display_name,
+			suffix,
+		])
+		_character_list.set_item_metadata(index, character.runtime_id)
+	_organization_list.clear()
+	for organization: RefCounted in _session.get_organization_summaries():
+		var index := _organization_list.add_item("%s · %d人 · %d格" % [
+			organization.display_name, organization.member_count, organization.territory_count,
+		])
+		_organization_list.set_item_metadata(index, organization.runtime_id)
+	if _selection_kind == &"character":
+		_select_item_by_metadata(_character_list, _selected_runtime_id)
+	elif _selection_kind == &"organization":
+		_select_item_by_metadata(_organization_list, _selected_runtime_id)
+
+
+func _refresh_cell_contents() -> void:
+	_location_list.clear()
+	_cell_character_list.clear()
+	var detail: RefCounted = _session.get_map_cell_detail(_selected_cell_runtime_id)
+	if detail == null:
+		return
+	for location: Dictionary in detail.locations:
+		var index := _location_list.add_item("%s · %s" % [location["display_name"], location["location_type"]])
+		_location_list.set_item_metadata(index, int(location["runtime_id"]))
+	for character: Dictionary in detail.characters:
+		var index := _cell_character_list.add_item("%s · %s" % [character["display_name"], character["realm_definition_id"]])
+		_cell_character_list.set_item_metadata(index, int(character["runtime_id"]))
+	if _selection_kind == &"location":
+		_select_item_by_metadata(_location_list, _selected_runtime_id)
+	elif _selection_kind == &"character":
+		_select_item_by_metadata(_cell_character_list, _selected_runtime_id)
+
+
+func _refresh_selected_detail() -> void:
+	match _selection_kind:
+		&"location":
+			_show_location_detail(_selected_runtime_id)
+		&"character":
+			_show_character_detail(_selected_runtime_id)
+		&"organization":
+			_show_organization_detail(_selected_runtime_id)
+		_:
+			_show_cell_detail(_selected_cell_runtime_id)
+
+
+func _show_cell_detail(runtime_id: int) -> void:
+	var detail: RefCounted = _session.get_map_cell_detail(runtime_id)
+	if detail == null:
+		_detail_view.text = "未找到地图格。"
+		return
+	var cell: RefCounted = detail.summary
+	var location_lines := PackedStringArray()
+	for location: Dictionary in detail.locations:
+		location_lines.append("• %s（%s）" % [location["display_name"], location["location_type"]])
+	var character_lines := PackedStringArray()
+	for character: Dictionary in detail.characters:
+		character_lines.append("• %s · %s" % [character["display_name"], character["realm_definition_id"]])
+	_detail_view.text = "[font_size=20][b]%s[/b][/font_size]\n\n坐标：(%d,%d)\n丰度：%s\n归属：%s\n宗门基地：%s\n地点数：%d\n人物数：%d\n关联路线：%d\n\n[b]地点[/b]\n%s\n\n[b]人物[/b]\n%s" % [
+		cell.display_name, cell.x, cell.y, cell.abundance,
+		"无" if cell.owner_organization_name.is_empty() else cell.owner_organization_name,
+		"是" if cell.has_organization_base else "否",
+		cell.location_count, cell.character_count, detail.routes.size(),
+		"无" if location_lines.is_empty() else "\n".join(location_lines),
+		"无" if character_lines.is_empty() else "\n".join(character_lines),
+	]
+
+
+func _show_location_detail(runtime_id: int) -> void:
+	var detail: RefCounted = _session.get_location_detail(runtime_id)
+	if detail == null:
+		_detail_view.text = "未找到地点。"
+		return
+	var route_lines := PackedStringArray()
+	for route: Dictionary in detail.adjacent_routes:
+		route_lines.append("• → %s · 距离%d" % [route["other_location_display_name"], route["distance"]])
+	var character_lines := PackedStringArray()
+	for character: Dictionary in detail.characters:
+		character_lines.append("• %s · %s" % [character["display_name"], character["realm_definition_id"]])
+	var tags := PackedStringArray()
+	for tag: StringName in detail.content_tags:
+		tags.append(String(tag))
+	var item_lines := PackedStringArray()
+	for item: Dictionary in detail.dropped_items:
+		item_lines.append("• %s ×%d（#%d）" % [item["display_name"], item["quantity"], item["runtime_id"]])
+	_detail_view.text = "[font_size=20][b]%s[/b][/font_size]\n\n类型：%s\n所属格：%s\n主要地点：%s\n内容标签：%s\n\n[b]相邻路线[/b]\n%s\n\n[b]当前人物[/b]\n%s\n\n[b]地点物品/掉落[/b]\n%s" % [
+		detail.display_name, detail.location_type, detail.cell_display_name,
+		"是" if detail.is_primary else "否", "无" if tags.is_empty() else "、".join(tags),
+		"无" if route_lines.is_empty() else "\n".join(route_lines),
+		"无" if character_lines.is_empty() else "\n".join(character_lines),
+		"无" if item_lines.is_empty() else "\n".join(item_lines),
+	]
+
+
+func _show_character_detail(runtime_id: int) -> void:
+	var detail: RefCounted = _session.get_character_detail(runtime_id)
+	if detail == null:
+		_detail_view.text = "未找到人物。"
+		return
+	var character: RefCounted = detail.summary
+	var personality: Dictionary = detail.personality_effective
+	var goal_lines := PackedStringArray()
+	for goal: Dictionary in detail.long_term_goals:
+		goal_lines.append("• [%s] %s · 与主轴%s" % [
+			_goal_status_display(StringName(goal["status"])), goal["display_name"],
+			_axis_relationship_display(StringName(goal["axis_relationship"])),
+		])
+	var active_issue_lines := PackedStringArray()
+	var historical_issue_occurrences: Dictionary = {}
+	for issue: Dictionary in detail.issues:
+		var issue_status := StringName(issue["status"])
+		if issue_status in [&"new", &"in_progress", &"deferred"]:
+			var selected_marker := "▶ " if int(issue["runtime_id"]) == detail.selected_issue_runtime_id else "• "
+			active_issue_lines.append("%s#%d [%s/%s] %s · 修订%d · 出现%d次\n  来源：%s#%d · 首见%s · 期限%s · 依据%s" % [
+				selected_marker, issue["runtime_id"], _issue_priority_display(StringName(issue["priority_tier"])),
+				_issue_status_display(issue_status), issue["display_name"], issue["revision"], issue["occurrence_count"],
+				issue["source_kind"], issue["source_runtime_id"], issue["first_seen_calendar_display"],
+				issue["deadline_calendar_display"], JSON.stringify(issue["evidence"]),
+			])
+		else:
+			var history_key := String(issue["display_name"])
+			historical_issue_occurrences[history_key] = int(historical_issue_occurrences.get(history_key, 0)) + int(issue["occurrence_count"])
+	var historical_issue_lines := PackedStringArray()
+	var historical_issue_names: Array = historical_issue_occurrences.keys()
+	historical_issue_names.sort()
+	for issue_name: Variant in historical_issue_names:
+		historical_issue_lines.append("• %s：累计%d次" % [issue_name, historical_issue_occurrences[issue_name]])
+	var step_lines := PackedStringArray()
+	for step: Dictionary in detail.rolling_plan_steps:
+		if StringName(step["status"]) == &"cancelled" or StringName(step["status"]) == &"completed":
+			continue
+		step_lines.append("• #%d [%s] %s" % [step["runtime_id"], step["status"], _plan_step_kind_display(StringName(step["step_kind"]))])
+	var candidate_lines := PackedStringArray()
+	for candidate: Dictionary in detail.last_strategy_planning.get("candidates", []):
+		var factors: Dictionary = candidate["score_factors"]
+		candidate_lines.append("• %s：%d（基础%d 风险%+d 野心%+d 时间%+d 守诺%+d 猜疑%+d 连续%+d）" % [
+			candidate["display_name"], candidate["score"], factors["base_score"], factors["risk_taking"],
+			factors["ambition"], factors["time_preference"], factors["promise_keeping"], factors["suspicion"], factors["continuity_bonus"],
+		])
+	var rejected_candidate_lines := PackedStringArray()
+	for candidate: Dictionary in detail.last_strategy_planning.get("rejected_candidates", []):
+		rejected_candidate_lines.append("• %s：%s" % [candidate.get("display_name", candidate.get("strategy_id", "-")), _strategy_rejection_display(StringName(candidate.get("reason_code", "")))])
+	var active_commitment := "无"
+	for commitment: Dictionary in detail.commitments:
+		if StringName(commitment["status"]) == &"active":
+			active_commitment = "#%d 前台时间预留 %d SimTick（%s → %s）" % [
+				commitment["runtime_id"], commitment["reserved_amount"],
+				commitment["period_start_calendar_display"], commitment["period_end_calendar_display"],
+			]
+			break
+	var foreground_job_text := "尚未创建"
+	if not detail.foreground_job.is_empty():
+		var job_progress_percent: float = 100.0 * int(detail.foreground_job["progress"]) / maxi(1, int(detail.foreground_job["workload"]))
+		foreground_job_text = "#%d %s [%s] %d/%d（%.1f%%）· 速度%d · 中断%s · 预计%s（SimTick %d）" % [
+			detail.foreground_job["runtime_id"], _job_type_display(StringName(detail.foreground_job["job_type"])),
+			detail.foreground_job["status"], detail.foreground_job["progress"], detail.foreground_job["workload"],
+			job_progress_percent, detail.foreground_job["effective_speed"],
+			_interrupt_policy_display(StringName(detail.foreground_job["interrupt_policy"])),
+			detail.foreground_job["expected_completion_calendar_display"], detail.foreground_job["expected_completion_sim_tick"],
+		]
+		if bool(detail.foreground_job.get("is_fallback", false)):
+			foreground_job_text += " · 保底原因：%s" % detail.foreground_job.get("fallback_reason_code", "-")
+	var item_lines := PackedStringArray()
+	for item: Dictionary in detail.owned_items:
+		item_lines.append("• %s ×%d（#%d）" % [item["display_name"], item["quantity"], item["runtime_id"]])
+	var challenge_text := "尚未尝试"
+	if not detail.last_wilderness_challenge.is_empty():
+		var audit: Dictionary = detail.last_wilderness_challenge.get("resolution_audit", {})
+		challenge_text = "%s · %s\n输入：健康%d、伤势%d、风险%d、聚合战力%d、难度%d\n随机：抽取前%d、原始点数%s、抽取后%d\n后果：健康%d、伤势%d、产出%s、掉落%s" % [
+			_wilderness_result_display(StringName(detail.last_wilderness_challenge.get("result_code", ""))),
+			detail.last_wilderness_challenge.get("challenge_definition_id", "-"),
+			audit.get("input_health", 0), audit.get("input_injury_severity", 0), audit.get("risk_taking", 0),
+			audit.get("power", 0), audit.get("difficulty", 0), audit.get("draw_count_before", 0),
+			"未抽取" if int(audit.get("raw_roll", -1)) < 0 else str(audit.get("raw_roll")),
+			audit.get("draw_count_after", 0), audit.get("output_health", 0), audit.get("output_injury_severity", 0),
+			str(audit.get("created_item_runtime_ids", [])), str(audit.get("dropped_item_runtime_ids", [])),
+		]
+	var recent_outcome_text := "尚无已结束行动"
+	if not detail.most_recent_terminal_job.is_empty():
+		var recent: Dictionary = detail.most_recent_terminal_job
+		recent_outcome_text = "#%d %s [%s] · 结果%s · 中断原因%s · 创建于%s" % [
+			recent["runtime_id"], _job_type_display(StringName(recent["job_type"])), recent["status"],
+			recent.get("result_code", "无"), recent.get("interrupt_reason_code", "无"), recent["created_calendar_display"],
+		]
+	_detail_view.text = "[font_size=20][b]%s[/b]%s[/font_size]\n\n生命状态：%s · 健康%d · 伤势%d\n年龄：%d岁\n出生：第%d年%s%d月%d日\n境界：%s · 修炼进度%d/10000 · 累计修炼%d SimTick\n基础资源：%d/%d · 累计获取%d\n社交%d · 信息%d · 日常%d · 保底%d · 最近结果%s\n道途：%s\n位置：%s / %s\n宗门：%s\n\n[b]有效人格（0—100）[/b]\n风险%d · 野心%d · 即时偏好%d\n守诺%d · 伤害容忍%d · 猜疑%d\n\n[b]人生主轴[/b]\n%s\n下次完整审视：第%d年 / 月序%d\n\n[b]长期目标（%d/5）[/b]\n%s\n\n[b]有限认知[/b]\n人物%d · 格子%d · 地点%d · 路线%d · 宗门%d\n定向关系：%d\n\n[b]当前规划[/b]\n瓶颈：%s\n策略：%s\n滚动步骤：\n%s\n承诺/预留：%s\n前台 Job：%s" % [
+		character.display_name, " ★重点" if character.is_focus_character else "",
+		character.life_state, detail.health, detail.injury_severity, detail.age_years, detail.birth_year_offset,
+		"闰" if detail.birth_is_leap_month else "", detail.birth_lunar_month, detail.birth_lunar_day,
+		character.realm_display_name, detail.cultivation_progress_to_next_realm, detail.total_training_sim_ticks,
+		detail.basic_resource_units, detail.target_resource_units, detail.total_resource_units_gathered,
+		detail.social_interaction_count, detail.information_action_count, detail.routine_action_count,
+		detail.fallback_action_count, detail.last_livelihood_result_code, character.path_display_name,
+		detail.cell_display_name, character.location_display_name,
+		"散修" if character.organization_display_name.is_empty() else character.organization_display_name,
+		personality["risk_taking"], personality["ambition"], personality["time_preference"],
+		personality["promise_keeping"], personality["harm_attitude"], personality["suspicion"],
+		detail.life_axis_display_name, detail.next_life_review_year_index, detail.next_life_review_month_sequence,
+		detail.long_term_goals.size(), "无" if goal_lines.is_empty() else "\n".join(goal_lines),
+		detail.known_character_runtime_ids.size(), detail.known_cell_runtime_ids.size(),
+		detail.known_location_runtime_ids.size(), detail.known_route_runtime_ids.size(),
+		detail.known_organization_runtime_ids.size(), detail.relationship_count,
+		"尚未识别" if detail.current_bottleneck_definition_id.is_empty() else detail.current_bottleneck_display_name,
+		"尚未选择" if detail.current_strategy_definition_id.is_empty() else "%s（#%d）" % [detail.current_strategy_display_name, detail.current_strategy_runtime_id],
+		"无" if step_lines.is_empty() else "\n".join(step_lines), active_commitment,
+		foreground_job_text,
+	]
+	_detail_view.text += "\n\n[b]当前活跃议题（%d）[/b]\n%s\n\n[b]历史议题（折叠汇总）[/b]\n%s\n\n[b]本月规划判定[/b]\n深度：%s\n月份：%s\n重规划压力：%d\n理由：%s\n\n[b]合法策略候选[/b]\n%s\n\n[b]被拒策略候选[/b]\n%s" % [
+		active_issue_lines.size(), "无" if active_issue_lines.is_empty() else "\n".join(active_issue_lines),
+		"无" if historical_issue_lines.is_empty() else "\n".join(historical_issue_lines),
+		_planning_depth_display(detail.last_planning_depth),
+		"尚未执行" if detail.last_planning_month_index < 0 else "#%d" % detail.last_planning_month_index,
+		detail.replanning_pressure,
+		detail.last_decision_explanation.get("depth_reason_code", "尚无"),
+		"尚无" if candidate_lines.is_empty() else "\n".join(candidate_lines),
+		"无" if rejected_candidate_lines.is_empty() else "\n".join(rejected_candidate_lines),
+	]
+	_detail_view.text += "\n\n[b]最近行动结果[/b]\n%s\n\n[b]持有物品（%d）[/b]\n%s\n\n[b]最近野外挑战[/b]\n%s" % [
+		recent_outcome_text, detail.owned_items.size(), "无" if item_lines.is_empty() else "\n".join(item_lines), challenge_text,
+	]
+
+
+func _wilderness_result_display(result_code: StringName) -> String:
+	match result_code:
+		&"challenge_victory": return "胜利"
+		&"challenge_retreated": return "主动撤退"
+		&"challenge_failed_injured": return "失败受伤"
+		&"challenge_failed_dead": return "失败死亡"
+	return String(result_code)
+
+
+func _goal_status_display(status: StringName) -> String:
+	match status:
+		&"primary_active": return "主要活跃"
+		&"secondary_active": return "次要活跃"
+		&"waiting": return "等待"
+		&"paused": return "暂停"
+		&"observing": return "观察"
+		&"completed": return "完成"
+		&"failed": return "失败"
+		&"abandoned": return "放弃"
+	return String(status)
+
+
+func _issue_priority_display(priority: StringName) -> String:
+	match priority:
+		&"emergency": return "紧急"
+		&"critical_timed": return "关键时限"
+		&"planned": return "计划"
+		&"free": return "自由"
+	return String(priority)
+
+
+func _issue_status_display(status: StringName) -> String:
+	match status:
+		&"new": return "新建"
+		&"in_progress": return "处理中"
+		&"deferred": return "推迟"
+		&"resolved": return "已解决"
+		&"invalid": return "失效"
+		&"expired": return "过期"
+	return String(status)
+
+
+func _planning_depth_display(depth: StringName) -> String:
+	match depth:
+		&"continue_existing": return "延续既有计划"
+		&"local_repair": return "局部修补"
+		&"deep_replan": return "深度重规划"
+	return String(depth)
+
+
+func _plan_step_kind_display(step_kind: StringName) -> String:
+	match step_kind:
+		&"cultivate": return "推进修炼"
+		&"recover": return "治疗伤势"
+		&"mentor": return "培养后辈"
+		&"organization_support": return "承担宗门事务"
+		&"move_explore": return "探索未知地点"
+		&"move_resource": return "前往资源地点"
+		&"gather_resource": return "获取基础资源"
+		&"maintain": return "维护稳定生活"
+		&"study": return "整理与求证知识"
+		&"attempt_challenge": return "尝试野外挑战"
+	return String(step_kind)
+
+
+func _job_type_display(job_type: StringName) -> String:
+	match job_type:
+		&"cultivate": return "修炼"
+		&"move": return "移动"
+		&"recover": return "恢复"
+		&"gather_resource": return "资源获取"
+		&"socialize": return "基础社交"
+		&"information": return "信息整理"
+		&"routine": return "日常行为"
+		&"wilderness_challenge": return "野外挑战"
+	return String(job_type)
+
+
+func _interrupt_policy_display(policy: StringName) -> String:
+	match policy:
+		&"immediate": return "立即"
+		&"checkpoint": return "检查点"
+		&"locked": return "锁定"
+	return String(policy)
+
+
+func _strategy_rejection_display(reason_code: StringName) -> String:
+	match reason_code:
+		&"unsupported_plan_step_kind": return "当前阶段不支持该行动步骤"
+		&"organization_membership_required": return "需要宗门成员身份"
+	return String(reason_code)
+
+
+func _axis_relationship_display(relationship: StringName) -> String:
+	match relationship:
+		&"supports": return "支持"
+		&"independent": return "独立"
+		&"conflicts": return "冲突"
+	return String(relationship)
+
+
+func _show_organization_detail(runtime_id: int) -> void:
+	var detail: RefCounted = _session.get_organization_detail(runtime_id)
+	if detail == null:
+		_detail_view.text = "未找到宗门。"
+		return
+	var organization: RefCounted = detail.summary
+	var member_lines := PackedStringArray()
+	for member: Dictionary in detail.members:
+		member_lines.append("• %s" % member["display_name"])
+	var territory_lines := PackedStringArray()
+	for cell: Dictionary in detail.territory_cells:
+		territory_lines.append("• (%d,%d) %s · %s" % [cell["x"], cell["y"], cell["display_name"], cell["abundance"]])
+	_detail_view.text = "[font_size=20][b]%s[/b][/font_size]\n\n管理者：%s\n基地：%s\n成员数：%d\n领地数：%d\n资源占位：%s\n\n[b]成员[/b]\n%s\n\n[b]领地[/b]\n%s" % [
+		organization.display_name, organization.manager_display_name,
+		organization.base_location_display_name, organization.member_count,
+		organization.territory_count, JSON.stringify(detail.resources),
+		"无" if member_lines.is_empty() else "\n".join(member_lines),
+		"无" if territory_lines.is_empty() else "\n".join(territory_lines),
+	]
+
+
+func _refresh_logs_and_month(flow: RefCounted) -> void:
+	_log_view.text = "\n".join(_session.get_formatted_event_log(32))
+	if flow.month_index <= 0:
+		_month_summary.text = "[b]月份摘要[/b]\n尚未完成月份。"
+		return
+	var summary: RefCounted = _session.get_month_summary(flow.month_index - 1)
+	var phase_lines := PackedStringArray()
+	for phase: Dictionary in summary.phase_results:
+		phase_lines.append("• %d %s：%s" % [phase["phase_index"], phase["phase_id"], phase["status"]])
+	_month_summary.text = "[b]月份#%d：%s[/b]\nSimTick %d → %d\n事件：%d，错误：%d\n%s" % [
+		summary.month_index, summary.status, summary.start_sim_tick, summary.end_sim_tick,
+		summary.event_count, summary.error_count,
+		"\n".join(phase_lines),
+	]
+
+
+func _on_map_cell_pressed(runtime_id: int) -> void:
+	_selected_cell_runtime_id = runtime_id
+	_selected_runtime_id = runtime_id
+	_selection_kind = &"cell"
+	_data_tabs.current_tab = 2
+	_refresh_all()
+
+
+func _on_character_selected(index: int) -> void:
+	_select_character(int(_character_list.get_item_metadata(index)))
+
+
+func _on_cell_character_selected(index: int) -> void:
+	_select_character(int(_cell_character_list.get_item_metadata(index)))
+
+
+func _select_character(runtime_id: int) -> void:
+	_selected_runtime_id = runtime_id
+	_selection_kind = &"character"
+	_show_character_detail(runtime_id)
+	_refresh_character_history()
+
+
+func _on_organization_selected(index: int) -> void:
+	_selected_runtime_id = int(_organization_list.get_item_metadata(index))
+	_selection_kind = &"organization"
+	_show_organization_detail(_selected_runtime_id)
+
+
+func _on_location_selected(index: int) -> void:
+	_selected_runtime_id = int(_location_list.get_item_metadata(index))
+	_selection_kind = &"location"
+	_show_location_detail(_selected_runtime_id)
+
+
+func _on_initialize_pressed() -> void:
+	var seed_text := _seed_input.text.strip_edges()
+	if not seed_text.is_valid_int():
+		_ui_message = "世界种子必须是int64整数。"
+		_refresh_error_only()
+		return
+	_initialize_world(seed_text.to_int())
+
+
+func _on_reset_pressed() -> void:
+	var errors: Array[String] = _run_controller.reset_same_seed()
+	_ui_message = "已用相同种子重置世界。" if errors.is_empty() else "重置失败：%s" % " | ".join(errors)
+	_selected_cell_runtime_id = 0
+	_selected_runtime_id = 0
+	_selection_kind = &"cell"
+	_refresh_all()
+
+
+func _on_save_pressed() -> void:
+	_run_controller.pause()
+	var errors: Array[String] = _session.save_game(QUICK_SAVE_PATH)
+	_ui_message = "快速存档完成：%s" % QUICK_SAVE_PATH if errors.is_empty() else "存档失败：%s" % " | ".join(errors)
+	_refresh_all()
+
+
+func _on_load_pressed() -> void:
+	_run_controller.pause()
+	var errors: Array[String] = _session.load_game(QUICK_SAVE_PATH)
+	if not errors.is_empty():
+		_ui_message = "读档失败：%s" % " | ".join(errors)
+		_refresh_all()
+		return
+	_selected_cell_runtime_id = 0
+	_selected_runtime_id = 0
+	_selection_kind = &"cell"
+	_ui_message = "已读取快速存档：%s" % QUICK_SAVE_PATH
+	_refresh_all()
+
+
+func _on_run_pressed() -> void:
+	_ui_message = "已开始连续运行。" if _run_controller.run_continuously() else "无法开始连续运行。"
+	_refresh_all()
+
+
+func _on_pause_pressed() -> void:
+	_run_controller.pause()
+	_ui_message = "已人工暂停。"
+	_refresh_all()
+
+
+func _on_step_pressed() -> void:
+	_ui_message = _format_results("单步阶段", _run_controller.step_one_phase())
+	_refresh_all()
+
+
+func _on_month_pressed() -> void:
+	_ui_message = _format_results("运行一月", _run_controller.run_to_next_month_boundary())
+	_refresh_all()
+
+
+func _on_speed_selected(index: int) -> void:
+	if index >= 0 and index < SPEED_LEVELS.size() and _run_controller != null:
+		_run_controller.set_display_speed(SPEED_LEVELS[index])
+	_refresh_all()
+
+
+func _on_observation_tab_changed(_tab_index: int) -> void:
+	_refresh_active_information_tab()
+
+
+func _on_world_event_months_changed(_value: float) -> void:
+	_refresh_world_event_feed()
+
+
+func _on_character_history_months_changed(_value: float) -> void:
+	_refresh_character_history()
+
+
+func _on_world_event_meta_clicked(meta: Variant) -> void:
+	var value := String(meta)
+	if not value.begins_with("character:"):
+		return
+	var runtime_id_text := value.trim_prefix("character:")
+	if not runtime_id_text.is_valid_int():
+		return
+	var runtime_id := runtime_id_text.to_int()
+	_data_tabs.current_tab = 0
+	_select_character(runtime_id)
+	_select_item_by_metadata(_character_list, runtime_id)
+	_observation_tabs.current_tab = 2
+
+
+func _refresh_active_information_tab() -> void:
+	if _session == null or not _session.is_initialized() or _observation_tabs == null:
+		return
+	match _observation_tabs.current_tab:
+		1: _refresh_world_event_feed()
+		2: _refresh_character_history()
+
+
+func _refresh_world_event_feed() -> void:
+	if _session == null or not _session.is_initialized():
+		return
+	var months := int(_world_event_months.value)
+	var feed: RefCounted = _session.get_world_event_feed(months)
+	var lines := PackedStringArray()
+	lines.append("[font_size=16][b]世界要闻 · 过去%d个月[/b][/font_size]" % months)
+	lines.append("[color=#ff7777]关键%d[/color] · [color=#e8c767]重要%d[/color] · [color=#9cc5ff]重点角色一般行为%d[/color]\n" % [feed.critical_count, feed.important_count, feed.focus_general_count])
+	var last_date := ""
+	for entry: Dictionary in feed.entries:
+		var date := String(entry["calendar_display"])
+		if date != last_date:
+			lines.append("\n[color=#7f91a8]── %s ──[/color]" % date)
+			last_date = date
+		var importance := StringName(entry["importance"])
+		var marker := "◆" if importance == &"critical" else ("●" if importance == &"important" else "·")
+		var color := "#ff7777" if importance == &"critical" else ("#e8c767" if importance == &"important" else "#9cc5ff")
+		var actor := String(entry["actor_display_name"])
+		if int(entry["actor_runtime_id"]) > 0:
+			actor = "[url=character:%d]%s%s[/url]" % [entry["actor_runtime_id"], actor, " ★" if bool(entry["is_focus_character"]) else ""]
+		lines.append("[color=%s]%s[/color] [b]%s[/b] · %s" % [color, marker, actor, entry["title"]])
+		lines.append("  %s" % entry["description"])
+	if feed.entries.is_empty():
+		lines.append("\n当前范围内没有符合默认口径的关键行为。")
+	_world_event_view.text = "\n".join(lines)
+
+
+func _refresh_character_history() -> void:
+	if _session == null or not _session.is_initialized():
+		return
+	if _selection_kind != &"character" or _selected_runtime_id <= 0:
+		_character_history_label.text = "请先从人物列表、地图或世界要闻选择人物"
+		_character_history_view.text = "选择人物后，这里会显示其过去 N 个月的完整 Job 行动履历。"
+		return
+	var months := int(_character_history_months.value)
+	var history: RefCounted = _session.get_character_activity_history(_selected_runtime_id, months)
+	if history == null:
+		_character_history_label.text = "人物不存在"
+		_character_history_view.text = "无法读取人物履历。"
+		return
+	_character_history_label.text = "%s%s · 行动履历" % [history.character_display_name, " ★重点" if history.is_focus_character else ""]
+	var lines := PackedStringArray()
+	lines.append("[font_size=16][b]过去%d个月 · %d条行动记录[/b][/font_size]" % [months, history.entries.size()])
+	var last_date := ""
+	for entry: Dictionary in history.entries:
+		var date := String(entry["calendar_display"])
+		if date != last_date:
+			lines.append("\n[color=#7f91a8]── %s ──[/color]" % date)
+			last_date = date
+		var importance := StringName(entry["importance"])
+		var color := "#ff7777" if importance == &"critical" else ("#e8c767" if importance == &"important" else "#b8c7d9")
+		lines.append("[color=%s]●[/color] [b]#%d %s[/b] [%s]" % [color, entry["job_runtime_id"], entry["title"], entry["status_display"]])
+		lines.append("  %s" % entry["description"])
+	if history.entries.is_empty():
+		lines.append("\n该人物在当前时间范围内没有 Job 行动记录。")
+	_character_history_view.text = "\n".join(lines)
+
+
+func _format_results(action: String, results: Array[CommandExecutionResult]) -> String:
+	if results.is_empty():
+		return "%s未执行。" % action
+	for result: CommandExecutionResult in results:
+		if not result.is_accepted():
+			return "%s被拒绝：%s。" % [action, result.validation.result_code]
+	var flow: RefCounted = _run_controller.get_flow_snapshot()
+	return "%s发生错误：%s。" % [action, flow.last_error_code] if flow.status == &"error_paused" else "%s完成。" % action
+
+
+func _format_next_moment(moment: Dictionary) -> String:
+	match moment.get("kind"):
+		&"phase":
+			return "月%d / 阶段%d %s" % [moment.get("month_index", 0), moment.get("phase_index", 0), moment.get("phase_id", "-")]
+		&"month_start":
+			return "开始月份#%d" % moment.get("month_index", 0)
+		&"error":
+			return "错误：%s" % moment.get("error_code", "unknown")
+	return "-"
+
+
+func _select_item_by_metadata(list: ItemList, runtime_id: int) -> void:
+	for index: int in range(list.item_count):
+		if int(list.get_item_metadata(index)) == runtime_id:
+			list.select(index)
+			return
+
+
+func _refresh_error_only() -> void:
+	_error_message.text = _ui_message
+
+
+func _abundance_short(abundance: StringName) -> String:
+	match abundance:
+		&"poor": return "贫"
+		&"rich": return "富"
+	return "常"
+
+
+func _owner_short(owner_name: String) -> String:
+	if owner_name.is_empty():
+		return "无主"
+	return owner_name.trim_suffix("宗").trim_suffix("谷").trim_suffix("门").trim_suffix("观")
+
+
+func _cell_color(abundance: StringName, is_owned: bool) -> Color:
+	var color := Color(0.48, 0.52, 0.58, 1.0)
+	match abundance:
+		&"poor": color = Color(0.62, 0.48, 0.34, 1.0)
+		&"rich": color = Color(0.36, 0.68, 0.47, 1.0)
+	if is_owned:
+		color = color.lightened(0.12)
+	return color

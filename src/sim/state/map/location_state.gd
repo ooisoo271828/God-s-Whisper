@@ -1,0 +1,34 @@
+class_name LocationState
+extends RefCounted
+
+var runtime_id: int = 0
+var definition_id: StringName = &""
+var display_name: String = ""
+var location_type: StringName = &""
+var cell_runtime_id: int = 0
+var is_primary: bool = false
+var content_tags: Array[StringName] = []
+var route_runtime_ids: Array[int] = []
+var character_runtime_ids: Array[int] = []
+
+
+func to_canonical_dict() -> Dictionary:
+	var tags: Array[String] = []
+	for tag: StringName in content_tags:
+		tags.append(String(tag))
+	tags.sort()
+	var routes := route_runtime_ids.duplicate()
+	routes.sort()
+	var characters := character_runtime_ids.duplicate()
+	characters.sort()
+	return {
+		"cell_runtime_id": cell_runtime_id,
+		"character_runtime_ids": characters,
+		"content_tags": tags,
+		"definition_id": String(definition_id),
+		"display_name": display_name,
+		"is_primary": is_primary,
+		"location_type": String(location_type),
+		"route_runtime_ids": routes,
+		"runtime_id": runtime_id,
+	}

@@ -1,0 +1,570 @@
+class_name JobScheduler
+extends RefCounted
+
+const JOB_STATE_SCRIPT := preload("res://src/sim/state/characters/character_job_state.gd")
+const RELATIONSHIP_STATE_SCRIPT := preload("res://src/sim/state/characters/character_relationship_state.gd")
+const ITEM_STATE_SCRIPT := preload("res://src/sim/state/items/world_item_state.gd")
+const MINUTES_PER_STANDARD_DAY: int = 1440
+const CULTIVATION_WORKLOAD: int = 90 * MINUTES_PER_STANDARD_DAY
+const MOVEMENT_DISTANCE_UNIT: int = 1000
+const MOVEMENT_WORKLOAD_PER_DISTANCE_UNIT: int = 30 * MINUTES_PER_STANDARD_DAY
+const RESOURCE_WORKLOAD: int = 15 * MINUTES_PER_STANDARD_DAY
+const SOCIAL_WORKLOAD: int = 7 * MINUTES_PER_STANDARD_DAY
+const INFORMATION_WORKLOAD: int = 10 * MINUTES_PER_STANDARD_DAY
+const ROUTINE_WORKLOAD: int = 5 * MINUTES_PER_STANDARD_DAY
+
+var _event_specs: Array[Dictionary] = []
+var _challenge_by_id: Dictionary = {}
+var _challenge_by_location_id: Dictionary = {}
+var _realm_rank: Dictionary = {}
+
+
+func _init(catalog: ConfigCatalog = null) -> void:
+	if catalog == null:
+		return
+	for row: Dictionary in catalog.get_csv_rows(&"wilderness_challenges"):
+		_challenge_by_id[StringName(row["challenge_id"])] = row
+		_challenge_by_location_id[StringName(row["location_id"])] = row
+	for row: Dictionary in catalog.get_csv_rows(&"realms"):
+		_realm_rank[StringName(row["realm_id"])] = int(row["rank"])
+
+
+func execute(world_state: WorldState) -> Array[String]:
+	_event_specs.clear()
+	var errors: Array[String] = []
+	var actor_ids: Array[int] = []
+	var counts := {"completed": 0, "created": 0, "failed": 0, "interrupted": 0, "progressed": 0}
+	for character_runtime_id: int in world_state.characters.get_runtime_ids():
+		var character: Variant = world_state.characters.get_character(character_runtime_id)
+		if character.life_state != &"alive":
+			continue
+		var decision: Variant = character.decision_state
+		var changed := false
+		var job: Variant = _foreground_job(decision)
+		if job != null and job.status == &"running":
+			if _advance_running_job(world_state, character, job):
+				counts["progressed"] += 1
+				changed = true
+			if job.progress >= job.workload:
+				if _complete_job(world_state, character, job):
+					counts["completed"] += 1
+				else:
+					counts["failed"] += 1
+				changed = true
+			elif not _is_job_for_current_plan(decision, job) and job.interrupt_policy == &"immediate":
+				_interrupt_job(decision, job, &"higher_priority_plan_replaced_step")
+				counts["interrupted"] += 1
+				changed = true
+		if decision.foreground_job_runtime_id <= 0:
+			var create_result: Dictionary = _create_job_for_current_step(world_state, character)
+			errors.append_array(create_result.get("errors", []))
+			if bool(create_result.get("created", false)):
+				counts["created"] += 1
+				changed = true
+		if changed:
+			actor_ids.append(character.runtime_id)
+		decision.last_job_scheduler_explanation = _job_explanation(decision)
+	if errors.is_empty() and not actor_ids.is_empty():
+		_event_specs.append({
+			"actor_ids": actor_ids,
+			"event_type": &"character_jobs_batch_updated",
+			"payload": {"counts": counts, "month_index": world_state.flow_state.month_index},
+			"priority": 44,
+			"result_code": &"character_jobs_updated",
+		})
+	return errors
+
+
+func drain_domain_event_specs() -> Array[Dictionary]:
+	var result: Array[Dictionary] = _event_specs.duplicate(true)
+	_event_specs.clear()
+	return result
+
+
+func _advance_running_job(world_state: WorldState, character: Variant, job: Variant) -> bool:
+	var elapsed: int = world_state.absolute_sim_tick - job.last_update_sim_tick
+	if elapsed <= 0:
+		return false
+	var applied_work: int = mini(job.workload - job.progress, elapsed * job.effective_speed)
+	job.progress += applied_work
+	job.last_update_sim_tick = world_state.absolute_sim_tick
+	job.revision += 1
+	if job.job_type == &"cultivate":
+		character.cultivation_state.total_training_sim_ticks += applied_work
+		character.cultivation_state.state_version += 1
+	return applied_work > 0
+
+
+func _complete_job(world_state: WorldState, character: Variant, job: Variant) -> bool:
+	var decision: Variant = character.decision_state
+	var succeeded := true
+	match job.job_type:
+		&"cultivate":
+			character.cultivation_state.progress_to_next_realm = mini(10000, character.cultivation_state.progress_to_next_realm + 100)
+			character.cultivation_state.state_version += 1
+			job.result_code = &"cultivation_cycle_completed"
+		&"move":
+			succeeded = world_state.move_character(character.runtime_id, job.target_location_runtime_id)
+			if succeeded:
+				_learn_arrival_surroundings(world_state, character)
+			job.result_code = &"movement_completed" if succeeded else &"movement_target_invalid"
+		&"recover":
+			character.vital_state.injury_severity = 0
+			character.vital_state.health = 100
+			character.vital_state.state_version += 1
+			_resolve_injury_issues(decision)
+			job.result_code = &"recovery_completed"
+		&"gather_resource":
+			character.livelihood_state.basic_resource_units += 3
+			character.livelihood_state.total_resource_units_gathered += 3
+			character.livelihood_state.last_result_code = &"basic_resource_gathered"
+			character.livelihood_state.version += 1
+			_resolve_resource_issues(decision)
+			job.result_code = &"basic_resource_gathered"
+		&"socialize":
+			_apply_social_result(world_state, character, job.target_character_runtime_id)
+			job.result_code = &"social_interaction_completed"
+		&"information":
+			_apply_information_result(world_state, character, job.target_character_runtime_id)
+			job.result_code = &"information_action_completed"
+		&"routine":
+			character.livelihood_state.routine_action_count += 1
+			if job.is_fallback:
+				character.livelihood_state.fallback_action_count += 1
+			character.livelihood_state.last_result_code = &"fallback_routine_completed" if job.is_fallback else &"routine_completed"
+			character.livelihood_state.version += 1
+			job.result_code = character.livelihood_state.last_result_code
+		&"wilderness_challenge":
+			var challenge_result: Dictionary = _resolve_wilderness_challenge(world_state, character, job)
+			succeeded = bool(challenge_result["job_succeeded"])
+			job.result_code = StringName(challenge_result["result_code"])
+	job.status = &"succeeded" if succeeded else &"failed"
+	job.revision += 1
+	decision.foreground_job_runtime_id = 0
+	var step: Variant = _find_step(decision, job.source_plan_step_runtime_id)
+	if step != null:
+		step.status = &"ready" if job.is_fallback and succeeded else (&"completed" if succeeded else &"blocked")
+		step.revision += 1
+	for commitment: Variant in decision.commitments:
+		if commitment.status == &"active" and commitment.plan_step_runtime_id == job.source_plan_step_runtime_id:
+			if not job.is_fallback:
+				commitment.status = &"fulfilled" if succeeded else &"released"
+			commitment.revision += 1
+	return succeeded
+
+
+func _interrupt_job(decision: Variant, job: Variant, reason_code: StringName) -> void:
+	job.status = &"interrupted"
+	job.interrupt_reason_code = reason_code
+	job.progress = int(job.progress * job.progress_retention_percent / 100.0)
+	job.revision += 1
+	decision.foreground_job_runtime_id = 0
+
+
+func _create_job_for_current_step(world_state: WorldState, character: Variant) -> Dictionary:
+	var decision: Variant = character.decision_state
+	var step: Variant = _current_ready_step(decision)
+	if step == null:
+		return {"created": false, "errors": []}
+	var job_type: StringName = &""
+	var workload := 0
+	var target_location_runtime_id := 0
+	var route_runtime_id := 0
+	var target_character_runtime_id := 0
+	var is_fallback := false
+	var fallback_reason_code: StringName = &""
+	match step.step_kind:
+		&"cultivate":
+			job_type = &"cultivate"
+			workload = CULTIVATION_WORKLOAD
+		&"move_explore":
+			var movement: Dictionary = _select_movement_target(world_state, character)
+			if movement.is_empty():
+				return {"created": false, "errors": []}
+			job_type = &"move"
+			target_location_runtime_id = int(movement["target_location_runtime_id"])
+			route_runtime_id = int(movement["route_runtime_id"])
+			workload = maxi(1, ceili(
+				float(movement["distance"]) * MOVEMENT_WORKLOAD_PER_DISTANCE_UNIT / MOVEMENT_DISTANCE_UNIT
+			))
+		&"move_resource":
+			var resource_movement: Dictionary = _select_resource_movement(world_state, character)
+			if resource_movement.is_empty():
+				job_type = &"routine"
+				workload = ROUTINE_WORKLOAD
+				is_fallback = true
+				fallback_reason_code = &"no_known_resource_path"
+			else:
+				job_type = &"move"
+				target_location_runtime_id = int(resource_movement["target_location_runtime_id"])
+				route_runtime_id = int(resource_movement["route_runtime_id"])
+				workload = maxi(1, ceili(float(resource_movement["distance"]) * MOVEMENT_WORKLOAD_PER_DISTANCE_UNIT / MOVEMENT_DISTANCE_UNIT))
+		&"recover":
+			job_type = &"recover"
+			workload = maxi(MINUTES_PER_STANDARD_DAY, character.vital_state.injury_severity * MINUTES_PER_STANDARD_DAY)
+		&"gather_resource":
+			var current_location: Variant = world_state.map_state.get_location(character.location_runtime_id)
+			if current_location == null or current_location.location_type != &"resource_site":
+				job_type = &"routine"
+				workload = ROUTINE_WORKLOAD
+				is_fallback = true
+				fallback_reason_code = &"resource_site_unavailable"
+			else:
+				job_type = &"gather_resource"
+				workload = RESOURCE_WORKLOAD
+		&"mentor":
+			target_character_runtime_id = _select_colocated_character(character, world_state)
+			if target_character_runtime_id <= 0:
+				job_type = &"routine"
+				workload = ROUTINE_WORKLOAD
+				is_fallback = true
+				fallback_reason_code = &"no_colocated_social_target"
+			else:
+				job_type = &"socialize"
+				workload = SOCIAL_WORKLOAD
+		&"study":
+			job_type = &"information"
+			workload = INFORMATION_WORKLOAD
+			target_character_runtime_id = _select_colocated_character(character, world_state)
+		&"maintain":
+			job_type = &"routine"
+			workload = ROUTINE_WORKLOAD
+		&"organization_support":
+			job_type = &"routine"
+			workload = ROUTINE_WORKLOAD
+			is_fallback = true
+			fallback_reason_code = &"organization_job_not_implemented"
+		&"attempt_challenge":
+			var location: Variant = world_state.map_state.get_location(character.location_runtime_id)
+			var challenge: Dictionary = {} if location == null else _challenge_by_location_id.get(location.definition_id, {})
+			if challenge.is_empty():
+				job_type = &"routine"
+				workload = ROUTINE_WORKLOAD
+				is_fallback = true
+				fallback_reason_code = &"challenge_no_longer_available"
+			else:
+				job_type = &"wilderness_challenge"
+				workload = int(challenge["workload_days"]) * MINUTES_PER_STANDARD_DAY
+		_:
+			return {"created": false, "errors": []}
+	var job := JOB_STATE_SCRIPT.new()
+	job.runtime_id = world_state.allocate_runtime_id()
+	job.job_type = job_type
+	job.source_strategy_runtime_id = step.strategy_runtime_id
+	job.source_plan_step_runtime_id = step.runtime_id
+	job.status = &"running"
+	job.workload = workload
+	job.created_sim_tick = world_state.absolute_sim_tick
+	job.started_sim_tick = world_state.absolute_sim_tick
+	job.last_update_sim_tick = world_state.absolute_sim_tick
+	job.expected_completion_sim_tick = world_state.absolute_sim_tick + workload
+	job.origin_location_runtime_id = character.location_runtime_id
+	job.target_location_runtime_id = target_location_runtime_id
+	job.route_runtime_id = route_runtime_id
+	job.target_character_runtime_id = target_character_runtime_id
+	job.is_fallback = is_fallback
+	job.fallback_reason_code = fallback_reason_code
+	if job_type == &"wilderness_challenge":
+		var challenge: Dictionary = _challenge_by_location_id.get(world_state.map_state.get_location(character.location_runtime_id).definition_id, {})
+		job.challenge_definition_id = StringName(challenge.get("challenge_id", ""))
+	decision.jobs.append(job)
+	decision.foreground_job_runtime_id = job.runtime_id
+	step.status = &"in_progress"
+	step.revision += 1
+	decision.decision_state_version += 1
+	return {"created": true, "errors": [], "job": job}
+
+
+func _select_movement_target(world_state: WorldState, character: Variant) -> Dictionary:
+	var location: Variant = world_state.map_state.get_location(character.location_runtime_id)
+	if location == null:
+		return {}
+	var route_ids: Array[int] = location.route_runtime_ids.duplicate()
+	route_ids.sort()
+	var candidates: Array[Dictionary] = []
+	for route_runtime_id: int in route_ids:
+		if not character.decision_state.cognition.known_route_runtime_ids.has(route_runtime_id):
+			continue
+		var route: Variant = world_state.map_state.get_route(route_runtime_id)
+		var target_id: int = route.to_location_runtime_id if route.from_location_runtime_id == character.location_runtime_id else route.from_location_runtime_id
+		if character.decision_state.cognition.known_location_runtime_ids.has(target_id):
+			candidates.append({"distance": route.distance, "route_runtime_id": route.runtime_id, "target_location_runtime_id": target_id})
+	if candidates.is_empty():
+		return {}
+	var visited_locations: Dictionary = {character.location_runtime_id: true}
+	var previous_location_runtime_id := 0
+	for previous_job: Variant in character.decision_state.jobs:
+		if previous_job.job_type != &"move" or previous_job.status != &"succeeded":
+			continue
+		visited_locations[previous_job.origin_location_runtime_id] = true
+		visited_locations[previous_job.target_location_runtime_id] = true
+		previous_location_runtime_id = previous_job.origin_location_runtime_id
+	for candidate: Dictionary in candidates:
+		if not visited_locations.has(int(candidate["target_location_runtime_id"])):
+			return candidate
+	for candidate: Dictionary in candidates:
+		if int(candidate["target_location_runtime_id"]) != previous_location_runtime_id:
+			return candidate
+	return candidates[0]
+
+
+func _learn_arrival_surroundings(world_state: WorldState, character: Variant) -> void:
+	var cognition: Variant = character.decision_state.cognition
+	var location: Variant = world_state.map_state.get_location(character.location_runtime_id)
+	if location == null:
+		return
+	var before: String = JSON.stringify(cognition.to_canonical_dict())
+	cognition.add_known_location(location.runtime_id)
+	cognition.add_known_cell(location.cell_runtime_id)
+	for colocated_id: int in world_state.characters.get_runtime_ids_at_location(location.runtime_id):
+		cognition.add_known_character(colocated_id)
+	for route_runtime_id: int in location.route_runtime_ids:
+		var route: Variant = world_state.map_state.get_route(route_runtime_id)
+		if route == null:
+			continue
+		cognition.add_known_route(route.runtime_id)
+		var other_location_id: int = route.to_location_runtime_id if route.from_location_runtime_id == location.runtime_id else route.from_location_runtime_id
+		cognition.add_known_location(other_location_id)
+		var other_location: Variant = world_state.map_state.get_location(other_location_id)
+		if other_location != null:
+			cognition.add_known_cell(other_location.cell_runtime_id)
+	if JSON.stringify(cognition.to_canonical_dict()) != before:
+		cognition.version += 1
+
+
+func _select_resource_movement(world_state: WorldState, character: Variant) -> Dictionary:
+	var cognition: Variant = character.decision_state.cognition
+	var resource_targets: Dictionary = {}
+	for location_runtime_id: int in cognition.known_location_runtime_ids:
+		var location: Variant = world_state.map_state.get_location(location_runtime_id)
+		if location != null and location.location_type == &"resource_site":
+			resource_targets[location_runtime_id] = true
+	if resource_targets.has(character.location_runtime_id):
+		return {}
+	var pending: Array[Dictionary] = [{"first_route": 0, "location": character.location_runtime_id}]
+	var visited: Dictionary = {character.location_runtime_id: true}
+	while not pending.is_empty():
+		var entry: Dictionary = pending.pop_front()
+		var location: Variant = world_state.map_state.get_location(int(entry["location"]))
+		if location == null:
+			continue
+		var route_ids: Array[int] = location.route_runtime_ids.duplicate()
+		route_ids.sort()
+		for route_runtime_id: int in route_ids:
+			if not cognition.known_route_runtime_ids.has(route_runtime_id):
+				continue
+			var route: Variant = world_state.map_state.get_route(route_runtime_id)
+			var neighbor: int = route.to_location_runtime_id if route.from_location_runtime_id == location.runtime_id else route.from_location_runtime_id
+			if visited.has(neighbor) or not cognition.known_location_runtime_ids.has(neighbor):
+				continue
+			visited[neighbor] = true
+			var first_route: int = route_runtime_id if int(entry["first_route"]) == 0 else int(entry["first_route"])
+			if resource_targets.has(neighbor):
+				var first: Variant = world_state.map_state.get_route(first_route)
+				var next_location: int = first.to_location_runtime_id if first.from_location_runtime_id == character.location_runtime_id else first.from_location_runtime_id
+				return {"distance": first.distance, "route_runtime_id": first.runtime_id, "target_location_runtime_id": next_location}
+			pending.append({"first_route": first_route, "location": neighbor})
+	return {}
+
+
+func _select_colocated_character(character: Variant, world_state: WorldState) -> int:
+	for runtime_id: int in world_state.characters.get_runtime_ids_at_location(character.location_runtime_id):
+		if runtime_id != character.runtime_id and character.decision_state.cognition.known_character_runtime_ids.has(runtime_id):
+			return runtime_id
+	return 0
+
+
+func _apply_social_result(world_state: WorldState, character: Variant, target_runtime_id: int) -> void:
+	var relationship: Variant = null
+	for existing: Variant in character.decision_state.relationships:
+		if existing.target_kind == &"character" and existing.target_runtime_id == target_runtime_id:
+			relationship = existing
+			break
+	if relationship == null:
+		relationship = RELATIONSHIP_STATE_SCRIPT.new()
+		relationship.runtime_id = world_state.allocate_runtime_id()
+		relationship.target_kind = &"character"
+		relationship.target_runtime_id = target_runtime_id
+		character.decision_state.relationships.append(relationship)
+	relationship.trust = mini(100, relationship.trust + 1)
+	relationship.closeness = mini(100, relationship.closeness + 1)
+	character.livelihood_state.social_interaction_count += 1
+	character.livelihood_state.last_result_code = &"social_interaction_completed"
+	character.livelihood_state.version += 1
+
+
+func _apply_information_result(world_state: WorldState, character: Variant, target_runtime_id: int) -> void:
+	var cognition: Variant = character.decision_state.cognition
+	var target: Variant = world_state.characters.get_character(target_runtime_id)
+	if target != null:
+		var route_ids: Array[int] = target.decision_state.cognition.known_route_runtime_ids.duplicate()
+		route_ids.sort()
+		for route_runtime_id: int in route_ids:
+			if cognition.known_route_runtime_ids.has(route_runtime_id):
+				continue
+			var route: Variant = world_state.map_state.get_route(route_runtime_id)
+			if route == null:
+				continue
+			cognition.add_known_route(route_runtime_id)
+			for location_runtime_id: int in [route.from_location_runtime_id, route.to_location_runtime_id]:
+				cognition.add_known_location(location_runtime_id)
+				var location: Variant = world_state.map_state.get_location(location_runtime_id)
+				if location != null:
+					cognition.add_known_cell(location.cell_runtime_id)
+			cognition.version += 1
+			break
+	character.livelihood_state.information_action_count += 1
+	character.livelihood_state.last_result_code = &"information_action_completed"
+	character.livelihood_state.version += 1
+
+
+func _resolve_resource_issues(decision: Variant) -> void:
+	for issue: Variant in decision.issues:
+		if issue.issue_type_id == &"issue_resource_bottleneck" and issue.is_active():
+			issue.status = &"resolved"
+			issue.close_reason_code = &"resource_target_reached"
+
+
+func _resolve_wilderness_challenge(world_state: WorldState, character: Variant, job: Variant) -> Dictionary:
+	var challenge: Dictionary = _challenge_by_id.get(job.challenge_definition_id, {})
+	if challenge.is_empty():
+		job.resolution_audit = {"error": "challenge_definition_missing"}
+		return {"job_succeeded": false, "result_code": &"challenge_definition_missing"}
+	var rank: int = int(_realm_rank.get(character.realm_definition_id, 1))
+	var power: int = rank * 15 + int(character.vital_state.health / 5) - int(character.vital_state.injury_severity / 5) + character.livelihood_state.basic_resource_units * 2
+	var difficulty: int = int(challenge["difficulty"])
+	var risk_taking: int = int(character.decision_state.personality.get_effective_values()["risk_taking"])
+	var input_health: int = character.vital_state.health
+	var input_injury_severity: int = character.vital_state.injury_severity
+	var draw_before: int = world_state.random_streams.get_draw_count(&"wilderness_challenge")
+	var raw_roll := -1
+	var result_code: StringName
+	var created_item_ids: Array[int] = []
+	var dropped_item_ids: Array[int] = []
+	if power < difficulty and risk_taking < int(challenge["retreat_threshold"]):
+		result_code = &"challenge_retreated"
+	else:
+		raw_roll = int(world_state.draw_random_u32(&"wilderness_challenge") % 100)
+		if power + int(raw_roll / 2) >= difficulty + 25:
+			result_code = &"challenge_victory"
+			var item := ITEM_STATE_SCRIPT.new()
+			item.runtime_id = world_state.allocate_runtime_id()
+			item.definition_id = StringName(challenge["reward_item_id"])
+			item.quantity = int(challenge["reward_quantity"])
+			item.owner_character_runtime_id = character.runtime_id
+			item.source_challenge_definition_id = job.challenge_definition_id
+			item.created_sim_tick = world_state.absolute_sim_tick
+			world_state.items.add(item)
+			created_item_ids.append(item.runtime_id)
+		elif raw_roll < int(challenge["min_fatal_roll"]):
+			result_code = &"challenge_failed_dead"
+			character.vital_state.health = 0
+			character.vital_state.injury_severity = 100
+			character.vital_state.state_version += 1
+			character.life_state = &"dead"
+			dropped_item_ids = world_state.items.drop_owned_items(character.runtime_id, character.location_runtime_id)
+			_cancel_character_plans_after_death(character.decision_state, job.runtime_id)
+		else:
+			result_code = &"challenge_failed_injured"
+			var severity: int = int(challenge["injury_severity"])
+			character.vital_state.health = maxi(1, character.vital_state.health - severity)
+			character.vital_state.injury_severity = maxi(character.vital_state.injury_severity, severity)
+			character.vital_state.state_version += 1
+	_resolve_challenge_issues(character.decision_state)
+	var audit := {
+		"challenge_definition_id": String(job.challenge_definition_id),
+		"created_item_runtime_ids": created_item_ids,
+		"difficulty": difficulty,
+		"draw_count_after": world_state.random_streams.get_draw_count(&"wilderness_challenge"),
+		"draw_count_before": draw_before,
+		"dropped_item_runtime_ids": dropped_item_ids,
+		"input_health": input_health,
+		"input_injury_severity": input_injury_severity,
+		"output_health": character.vital_state.health,
+		"output_injury_severity": character.vital_state.injury_severity,
+		"power": power,
+		"raw_roll": raw_roll,
+		"result_code": String(result_code),
+		"risk_taking": risk_taking,
+	}
+	job.resolution_audit = audit
+	_event_specs.append({
+		"actor_ids": [character.runtime_id],
+		"event_type": &"wilderness_challenge_resolved",
+		"payload": audit,
+		"priority": 43,
+		"result_code": result_code,
+		"target_ids": created_item_ids,
+	})
+	return {"job_succeeded": result_code in [&"challenge_victory", &"challenge_retreated"], "result_code": result_code}
+
+
+func _resolve_challenge_issues(decision: Variant) -> void:
+	for issue: Variant in decision.issues:
+		if issue.issue_type_id == &"issue_wilderness_challenge" and issue.is_active():
+			issue.status = &"resolved"
+			issue.close_reason_code = &"challenge_attempt_finished"
+
+
+func _cancel_character_plans_after_death(decision: Variant, resolving_job_runtime_id: int) -> void:
+	for other_job: Variant in decision.jobs:
+		if other_job.runtime_id != resolving_job_runtime_id and other_job.status in [&"scheduled", &"running"]:
+			other_job.status = &"cancelled"
+			other_job.result_code = &"owner_died"
+	for step: Variant in decision.rolling_plan_steps:
+		if step.status in [&"planned", &"ready", &"in_progress", &"blocked"]:
+			step.status = &"cancelled"
+	for commitment: Variant in decision.commitments:
+		if commitment.status == &"active":
+			commitment.status = &"released"
+
+
+func _foreground_job(decision: Variant) -> Variant:
+	if decision.foreground_job_runtime_id <= 0:
+		return null
+	for job: Variant in decision.jobs:
+		if job.runtime_id == decision.foreground_job_runtime_id:
+			return job
+	return null
+
+
+func _current_ready_step(decision: Variant) -> Variant:
+	for step: Variant in decision.rolling_plan_steps:
+		if step.status == &"ready":
+			return step
+	return null
+
+
+func _is_job_for_current_plan(decision: Variant, job: Variant) -> bool:
+	var step: Variant = _find_step(decision, job.source_plan_step_runtime_id)
+	return step != null and step.status == &"in_progress" and step.strategy_runtime_id == decision.current_strategy_runtime_id
+
+
+func _find_step(decision: Variant, runtime_id: int) -> Variant:
+	for step: Variant in decision.rolling_plan_steps:
+		if step.runtime_id == runtime_id:
+			return step
+	return null
+
+
+func _resolve_injury_issues(decision: Variant) -> void:
+	for issue: Variant in decision.issues:
+		if issue.issue_type_id == &"issue_injury_recovery" and issue.is_active():
+			issue.status = &"resolved"
+			issue.close_reason_code = &"recovery_completed"
+
+
+func _job_explanation(decision: Variant) -> Dictionary:
+	var job: Variant = _foreground_job(decision)
+	if job != null:
+		return {
+			"foreground_job_runtime_id": job.runtime_id,
+			"job_type": String(job.job_type),
+			"progress": job.progress,
+			"status": String(job.status),
+			"workload": job.workload,
+		}
+	var step: Variant = _current_ready_step(decision)
+	if step != null:
+		return {"reason_code": "unsupported_step_kind_in_m2_4", "step_kind": String(step.step_kind)}
+	return {"reason_code": "no_ready_plan_step"}

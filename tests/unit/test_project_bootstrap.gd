@@ -16,9 +16,9 @@ func run() -> Array[String]:
 		failures.append("World overview status should be READY.")
 	if snapshot.world_seed != 12345:
 		failures.append("World overview should expose the configured seed.")
-	if snapshot.project_version != "0.1.0-m0":
+	if snapshot.project_version != "0.3.0-m2":
 		failures.append("World overview should expose the project version.")
-	if snapshot.rules_version != "0.1.0":
+	if snapshot.rules_version != "0.3.0":
 		failures.append("World overview should expose the rules version.")
 	if snapshot.absolute_sim_tick != 0:
 		failures.append("A new world should start at SimTick zero.")
@@ -26,7 +26,7 @@ func run() -> Array[String]:
 		failures.append("Bootstrap snapshot should expose a lunar date.")
 	if not snapshot.calendar_display.contains("甲子年 正月初一"):
 		failures.append("Bootstrap date should be Jia-Zi year, first month, first day.")
-	if snapshot.data_version != "m0.1.0":
+	if snapshot.data_version != "m2.3.0":
 		failures.append("Bootstrap snapshot should expose the loaded data version.")
 	if snapshot.data_manifest_hash.length() != 64:
 		failures.append("Bootstrap snapshot should expose a SHA-256 manifest hash.")

@@ -1,0 +1,385 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/app/m1_workbench.gd" id="1_workbench"]
+
+[node name="M1Workbench" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_workbench")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.025, 0.032, 0.045, 1)
+mouse_filter = 2
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = 8.0
+offset_right = -10.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Page" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="Header" type="HBoxContainer" parent="Margin/Page"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Margin/Page/Header"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.92, 0.98, 1)
+theme_override_font_sizes/font_size = 22
+text = "God's Whisper · M2 人物规划观察台"
+
+[node name="HeaderSpacer" type="Control" parent="Margin/Page/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="CalendarSummary" type="Label" parent="Margin/Page/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.66, 0.78, 0.9, 1)
+theme_override_font_sizes/font_size = 15
+text = "-"
+
+[node name="Controls" type="HBoxContainer" parent="Margin/Page"]
+layout_mode = 2
+theme_override_constants/separation = 7
+
+[node name="SeedLabel" type="Label" parent="Margin/Page/Controls"]
+layout_mode = 2
+text = "种子"
+
+[node name="SeedInput" type="LineEdit" parent="Margin/Page/Controls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(125, 0)
+layout_mode = 2
+
+[node name="InitializeButton" type="Button" parent="Margin/Page/Controls"]
+layout_mode = 2
+text = "初始化"
+
+[node name="ResetButton" type="Button" parent="Margin/Page/Controls"]
+layout_mode = 2
+text = "同种子重置"
+
+[node name="SaveButton" type="Button" parent="Margin/Page/Controls"]
+layout_mode = 2
+text = "快速存档"
+
+[node name="LoadButton" type="Button" parent="Margin/Page/Controls"]
+layout_mode = 2
+text = "读取存档"
+
+[node name="SeparatorA" type="VSeparator" parent="Margin/Page/Controls"]
+layout_mode = 2
+
+[node name="RunButton" type="Button" parent="Margin/Page/Controls"]
+layout_mode = 2
+text = "连续运行"
+
+[node name="PauseButton" type="Button" parent="Margin/Page/Controls"]
+layout_mode = 2
+text = "暂停"
+
+[node name="StepButton" type="Button" parent="Margin/Page/Controls"]
+layout_mode = 2
+text = "单步阶段"
+
+[node name="MonthButton" type="Button" parent="Margin/Page/Controls"]
+layout_mode = 2
+text = "运行一月"
+
+[node name="SpeedLabel" type="Label" parent="Margin/Page/Controls"]
+layout_mode = 2
+text = "速度"
+
+[node name="SpeedSelect" type="OptionButton" parent="Margin/Page/Controls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(105, 0)
+layout_mode = 2
+
+[node name="ControlsSpacer" type="Control" parent="Margin/Page/Controls"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ControlStatus" type="Label" parent="Margin/Page/Controls"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "人工暂停"
+
+[node name="StatusStrip" type="HBoxContainer" parent="Margin/Page"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="FlowSummary" type="Label" parent="Margin/Page/StatusStrip"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "流程 -"
+
+[node name="NextMomentSummary" type="Label" parent="Margin/Page/StatusStrip"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "下一步 -"
+
+[node name="StatusSpacer" type="Control" parent="Margin/Page/StatusStrip"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="VersionSummary" type="Label" parent="Margin/Page/StatusStrip"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.52, 0.6, 0.7, 1)
+text = "-"
+
+[node name="MainContent" type="HBoxContainer" parent="Margin/Page"]
+custom_minimum_size = Vector2(0, 335)
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="MapPanel" type="PanelContainer" parent="Margin/Page/MainContent"]
+custom_minimum_size = Vector2(435, 0)
+layout_mode = 2
+
+[node name="MapMargin" type="MarginContainer" parent="Margin/Page/MainContent/MapPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 8
+
+[node name="MapColumn" type="VBoxContainer" parent="Margin/Page/MainContent/MapPanel/MapMargin"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="MapTitle" type="Label" parent="Margin/Page/MainContent/MapPanel/MapMargin/MapColumn"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "8×8 仙尺地图"
+
+[node name="MapLegend" type="Label" parent="Margin/Page/MainContent/MapPanel/MapMargin/MapColumn"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.58, 0.67, 0.76, 1)
+text = "贫=贫瘠  常=普通  富=富饶 · 第二行显示归属简称"
+
+[node name="MapGrid" type="GridContainer" parent="Margin/Page/MainContent/MapPanel/MapMargin/MapColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+columns = 8
+theme_override_constants/h_separation = 3
+theme_override_constants/v_separation = 3
+
+[node name="ListPanel" type="PanelContainer" parent="Margin/Page/MainContent"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+
+[node name="ListMargin" type="MarginContainer" parent="Margin/Page/MainContent/ListPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="DataTabs" type="TabContainer" parent="Margin/Page/MainContent/ListPanel/ListMargin"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="人物" type="ItemList" parent="Margin/Page/MainContent/ListPanel/ListMargin/DataTabs"]
+unique_name_in_owner = true
+layout_mode = 2
+allow_reselect = true
+
+[node name="宗门" type="ItemList" parent="Margin/Page/MainContent/ListPanel/ListMargin/DataTabs"]
+unique_name_in_owner = true
+layout_mode = 2
+allow_reselect = true
+
+[node name="当前格" type="VBoxContainer" parent="Margin/Page/MainContent/ListPanel/ListMargin/DataTabs"]
+layout_mode = 2
+
+[node name="LocationLabel" type="Label" parent="Margin/Page/MainContent/ListPanel/ListMargin/DataTabs/当前格"]
+layout_mode = 2
+text = "地点"
+
+[node name="地点列表" type="ItemList" parent="Margin/Page/MainContent/ListPanel/ListMargin/DataTabs/当前格"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+allow_reselect = true
+
+[node name="CharacterLabel" type="Label" parent="Margin/Page/MainContent/ListPanel/ListMargin/DataTabs/当前格"]
+layout_mode = 2
+text = "人物"
+
+[node name="格内人物" type="ItemList" parent="Margin/Page/MainContent/ListPanel/ListMargin/DataTabs/当前格"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+allow_reselect = true
+
+[node name="DetailPanel" type="PanelContainer" parent="Margin/Page/MainContent"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="DetailMargin" type="MarginContainer" parent="Margin/Page/MainContent/DetailPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 10
+
+[node name="ObservationTabs" type="TabContainer" parent="Margin/Page/MainContent/DetailPanel/DetailMargin"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="DetailView" type="RichTextLabel" parent="Margin/Page/MainContent/DetailPanel/DetailMargin/ObservationTabs"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+bbcode_enabled = true
+fit_content = false
+scroll_active = true
+text = "[font_size=18]选择地图格、地点、人物或宗门查看详情[/font_size]"
+
+[node name="WorldEventsPage" type="VBoxContainer" parent="Margin/Page/MainContent/DetailPanel/DetailMargin/ObservationTabs"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="WorldEventControls" type="HBoxContainer" parent="Margin/Page/MainContent/DetailPanel/DetailMargin/ObservationTabs/WorldEventsPage"]
+layout_mode = 2
+
+[node name="WorldEventRangeLabel" type="Label" parent="Margin/Page/MainContent/DetailPanel/DetailMargin/ObservationTabs/WorldEventsPage/WorldEventControls"]
+layout_mode = 2
+text = "过去"
+
+[node name="WorldEventMonths" type="SpinBox" parent="Margin/Page/MainContent/DetailPanel/DetailMargin/ObservationTabs/WorldEventsPage/WorldEventControls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(78, 0)
+layout_mode = 2
+min_value = 1.0
+max_value = 120.0
+value = 12.0
+allow_greater = false
+allow_lesser = false
+
+[node name="WorldEventRangeSuffix" type="Label" parent="Margin/Page/MainContent/DetailPanel/DetailMargin/ObservationTabs/WorldEventsPage/WorldEventControls"]
+layout_mode = 2
+text = "个月 · 重点角色全部行为 / 普通角色仅重要行为"
+
+[node name="WorldEventView" type="RichTextLabel" parent="Margin/Page/MainContent/DetailPanel/DetailMargin/ObservationTabs/WorldEventsPage"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+bbcode_enabled = true
+scroll_active = true
+text = "尚无世界要闻"
+
+[node name="CharacterHistoryPage" type="VBoxContainer" parent="Margin/Page/MainContent/DetailPanel/DetailMargin/ObservationTabs"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="CharacterHistoryControls" type="HBoxContainer" parent="Margin/Page/MainContent/DetailPanel/DetailMargin/ObservationTabs/CharacterHistoryPage"]
+layout_mode = 2
+
+[node name="CharacterHistoryLabel" type="Label" parent="Margin/Page/MainContent/DetailPanel/DetailMargin/ObservationTabs/CharacterHistoryPage/CharacterHistoryControls"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "请先选择人物"
+
+[node name="CharacterHistoryRangeLabel" type="Label" parent="Margin/Page/MainContent/DetailPanel/DetailMargin/ObservationTabs/CharacterHistoryPage/CharacterHistoryControls"]
+layout_mode = 2
+text = "过去"
+
+[node name="CharacterHistoryMonths" type="SpinBox" parent="Margin/Page/MainContent/DetailPanel/DetailMargin/ObservationTabs/CharacterHistoryPage/CharacterHistoryControls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(78, 0)
+layout_mode = 2
+min_value = 1.0
+max_value = 120.0
+value = 12.0
+allow_greater = false
+allow_lesser = false
+
+[node name="CharacterHistoryRangeSuffix" type="Label" parent="Margin/Page/MainContent/DetailPanel/DetailMargin/ObservationTabs/CharacterHistoryPage/CharacterHistoryControls"]
+layout_mode = 2
+text = "个月"
+
+[node name="CharacterHistoryView" type="RichTextLabel" parent="Margin/Page/MainContent/DetailPanel/DetailMargin/ObservationTabs/CharacterHistoryPage"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+bbcode_enabled = true
+scroll_active = true
+text = "选择人物后查看行动履历"
+
+[node name="Bottom" type="HBoxContainer" parent="Margin/Page"]
+custom_minimum_size = Vector2(0, 85)
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="LogPanel" type="PanelContainer" parent="Margin/Page/Bottom"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="LogView" type="RichTextLabel" parent="Margin/Page/Bottom/LogPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/default_color = Color(0.7, 0.78, 0.87, 1)
+text = "等待初始化……"
+scroll_active = true
+
+[node name="MonthPanel" type="PanelContainer" parent="Margin/Page/Bottom"]
+custom_minimum_size = Vector2(275, 0)
+layout_mode = 2
+
+[node name="MonthSummary" type="RichTextLabel" parent="Margin/Page/Bottom/MonthPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+bbcode_enabled = true
+text = "[b]月份摘要[/b]\n尚未完成月份"
+
+[node name="ErrorMessage" type="Label" parent="Margin/Page"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.48, 0.42, 1)
+text = ""
+
+[connection signal="pressed" from="Margin/Page/Controls/InitializeButton" to="." method="_on_initialize_pressed"]
+[connection signal="pressed" from="Margin/Page/Controls/ResetButton" to="." method="_on_reset_pressed"]
+[connection signal="pressed" from="Margin/Page/Controls/SaveButton" to="." method="_on_save_pressed"]
+[connection signal="pressed" from="Margin/Page/Controls/LoadButton" to="." method="_on_load_pressed"]
+[connection signal="pressed" from="Margin/Page/Controls/RunButton" to="." method="_on_run_pressed"]
+[connection signal="pressed" from="Margin/Page/Controls/PauseButton" to="." method="_on_pause_pressed"]
+[connection signal="pressed" from="Margin/Page/Controls/StepButton" to="." method="_on_step_pressed"]
+[connection signal="pressed" from="Margin/Page/Controls/MonthButton" to="." method="_on_month_pressed"]
+[connection signal="item_selected" from="Margin/Page/Controls/SpeedSelect" to="." method="_on_speed_selected"]
+[connection signal="item_selected" from="Margin/Page/MainContent/ListPanel/ListMargin/DataTabs/人物" to="." method="_on_character_selected"]
+[connection signal="item_selected" from="Margin/Page/MainContent/ListPanel/ListMargin/DataTabs/宗门" to="." method="_on_organization_selected"]
+[connection signal="item_selected" from="Margin/Page/MainContent/ListPanel/ListMargin/DataTabs/当前格/地点列表" to="." method="_on_location_selected"]
+[connection signal="item_selected" from="Margin/Page/MainContent/ListPanel/ListMargin/DataTabs/当前格/格内人物" to="." method="_on_cell_character_selected"]
+[connection signal="value_changed" from="Margin/Page/MainContent/DetailPanel/DetailMargin/ObservationTabs/WorldEventsPage/WorldEventControls/WorldEventMonths" to="." method="_on_world_event_months_changed"]
+[connection signal="meta_clicked" from="Margin/Page/MainContent/DetailPanel/DetailMargin/ObservationTabs/WorldEventsPage/WorldEventView" to="." method="_on_world_event_meta_clicked"]
+[connection signal="value_changed" from="Margin/Page/MainContent/DetailPanel/DetailMargin/ObservationTabs/CharacterHistoryPage/CharacterHistoryControls/CharacterHistoryMonths" to="." method="_on_character_history_months_changed"]
+[connection signal="tab_changed" from="Margin/Page/MainContent/DetailPanel/DetailMargin/ObservationTabs" to="." method="_on_observation_tab_changed"]

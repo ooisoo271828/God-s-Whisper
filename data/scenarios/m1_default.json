@@ -1,0 +1,3278 @@
+{
+  "scenario_schema_version": 2,
+  "scenario_id": "scenario_m1_default",
+  "display_name": "首张可见模拟地图",
+  "map": {
+    "width": 8,
+    "height": 8
+  },
+  "cells": [
+    {
+      "cell_id": "cell_x0_y0",
+      "x": 0,
+      "y": 0,
+      "display_name": "(0,0)仙尺格",
+      "abundance_tier": "normal",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x1_y0",
+      "x": 1,
+      "y": 0,
+      "display_name": "(1,0)仙尺格",
+      "abundance_tier": "normal",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x2_y0",
+      "x": 2,
+      "y": 0,
+      "display_name": "(2,0)仙尺格",
+      "abundance_tier": "poor",
+      "owner_organization_id": "organization_taiheng"
+    },
+    {
+      "cell_id": "cell_x3_y0",
+      "x": 3,
+      "y": 0,
+      "display_name": "(3,0)仙尺格",
+      "abundance_tier": "normal",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x4_y0",
+      "x": 4,
+      "y": 0,
+      "display_name": "(4,0)仙尺格",
+      "abundance_tier": "normal",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x5_y0",
+      "x": 5,
+      "y": 0,
+      "display_name": "(5,0)仙尺格",
+      "abundance_tier": "normal",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x6_y0",
+      "x": 6,
+      "y": 0,
+      "display_name": "(6,0)仙尺格",
+      "abundance_tier": "normal",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x7_y0",
+      "x": 7,
+      "y": 0,
+      "display_name": "(7,0)仙尺格",
+      "abundance_tier": "normal",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x0_y1",
+      "x": 0,
+      "y": 1,
+      "display_name": "(0,1)仙尺格",
+      "abundance_tier": "normal",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x1_y1",
+      "x": 1,
+      "y": 1,
+      "display_name": "(1,1)仙尺格",
+      "abundance_tier": "normal",
+      "owner_organization_id": "organization_taiheng"
+    },
+    {
+      "cell_id": "cell_x2_y1",
+      "x": 2,
+      "y": 1,
+      "display_name": "(2,1)仙尺格",
+      "abundance_tier": "rich",
+      "owner_organization_id": "organization_taiheng"
+    },
+    {
+      "cell_id": "cell_x3_y1",
+      "x": 3,
+      "y": 1,
+      "display_name": "(3,1)仙尺格",
+      "abundance_tier": "rich",
+      "owner_organization_id": "organization_taiheng"
+    },
+    {
+      "cell_id": "cell_x4_y1",
+      "x": 4,
+      "y": 1,
+      "display_name": "(4,1)仙尺格",
+      "abundance_tier": "normal",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x5_y1",
+      "x": 5,
+      "y": 1,
+      "display_name": "(5,1)仙尺格",
+      "abundance_tier": "normal",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x6_y1",
+      "x": 6,
+      "y": 1,
+      "display_name": "(6,1)仙尺格",
+      "abundance_tier": "normal",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x7_y1",
+      "x": 7,
+      "y": 1,
+      "display_name": "(7,1)仙尺格",
+      "abundance_tier": "poor",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x0_y2",
+      "x": 0,
+      "y": 2,
+      "display_name": "(0,2)仙尺格",
+      "abundance_tier": "rich",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x1_y2",
+      "x": 1,
+      "y": 2,
+      "display_name": "(1,2)仙尺格",
+      "abundance_tier": "poor",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x2_y2",
+      "x": 2,
+      "y": 2,
+      "display_name": "(2,2)仙尺格",
+      "abundance_tier": "normal",
+      "owner_organization_id": "organization_taiheng"
+    },
+    {
+      "cell_id": "cell_x3_y2",
+      "x": 3,
+      "y": 2,
+      "display_name": "(3,2)仙尺格",
+      "abundance_tier": "poor",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x4_y2",
+      "x": 4,
+      "y": 2,
+      "display_name": "(4,2)仙尺格",
+      "abundance_tier": "normal",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x5_y2",
+      "x": 5,
+      "y": 2,
+      "display_name": "(5,2)仙尺格",
+      "abundance_tier": "rich",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x6_y2",
+      "x": 6,
+      "y": 2,
+      "display_name": "(6,2)仙尺格",
+      "abundance_tier": "poor",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x7_y2",
+      "x": 7,
+      "y": 2,
+      "display_name": "(7,2)仙尺格",
+      "abundance_tier": "poor",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x0_y3",
+      "x": 0,
+      "y": 3,
+      "display_name": "(0,3)仙尺格",
+      "abundance_tier": "poor",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x1_y3",
+      "x": 1,
+      "y": 3,
+      "display_name": "(1,3)仙尺格",
+      "abundance_tier": "poor",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x2_y3",
+      "x": 2,
+      "y": 3,
+      "display_name": "(2,3)仙尺格",
+      "abundance_tier": "poor",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x3_y3",
+      "x": 3,
+      "y": 3,
+      "display_name": "(3,3)仙尺格",
+      "abundance_tier": "normal",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x4_y3",
+      "x": 4,
+      "y": 3,
+      "display_name": "(4,3)仙尺格",
+      "abundance_tier": "poor",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x5_y3",
+      "x": 5,
+      "y": 3,
+      "display_name": "(5,3)仙尺格",
+      "abundance_tier": "poor",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x6_y3",
+      "x": 6,
+      "y": 3,
+      "display_name": "(6,3)仙尺格",
+      "abundance_tier": "poor",
+      "owner_organization_id": "organization_chixiao"
+    },
+    {
+      "cell_id": "cell_x7_y3",
+      "x": 7,
+      "y": 3,
+      "display_name": "(7,3)仙尺格",
+      "abundance_tier": "poor",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x0_y4",
+      "x": 0,
+      "y": 4,
+      "display_name": "(0,4)仙尺格",
+      "abundance_tier": "poor",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x1_y4",
+      "x": 1,
+      "y": 4,
+      "display_name": "(1,4)仙尺格",
+      "abundance_tier": "poor",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x2_y4",
+      "x": 2,
+      "y": 4,
+      "display_name": "(2,4)仙尺格",
+      "abundance_tier": "poor",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x3_y4",
+      "x": 3,
+      "y": 4,
+      "display_name": "(3,4)仙尺格",
+      "abundance_tier": "rich",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x4_y4",
+      "x": 4,
+      "y": 4,
+      "display_name": "(4,4)仙尺格",
+      "abundance_tier": "rich",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x5_y4",
+      "x": 5,
+      "y": 4,
+      "display_name": "(5,4)仙尺格",
+      "abundance_tier": "normal",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x6_y4",
+      "x": 6,
+      "y": 4,
+      "display_name": "(6,4)仙尺格",
+      "abundance_tier": "rich",
+      "owner_organization_id": "organization_chixiao"
+    },
+    {
+      "cell_id": "cell_x7_y4",
+      "x": 7,
+      "y": 4,
+      "display_name": "(7,4)仙尺格",
+      "abundance_tier": "normal",
+      "owner_organization_id": "organization_chixiao"
+    },
+    {
+      "cell_id": "cell_x0_y5",
+      "x": 0,
+      "y": 5,
+      "display_name": "(0,5)仙尺格",
+      "abundance_tier": "poor",
+      "owner_organization_id": "organization_qinglan"
+    },
+    {
+      "cell_id": "cell_x1_y5",
+      "x": 1,
+      "y": 5,
+      "display_name": "(1,5)仙尺格",
+      "abundance_tier": "rich",
+      "owner_organization_id": "organization_qinglan"
+    },
+    {
+      "cell_id": "cell_x2_y5",
+      "x": 2,
+      "y": 5,
+      "display_name": "(2,5)仙尺格",
+      "abundance_tier": "poor",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x3_y5",
+      "x": 3,
+      "y": 5,
+      "display_name": "(3,5)仙尺格",
+      "abundance_tier": "poor",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x4_y5",
+      "x": 4,
+      "y": 5,
+      "display_name": "(4,5)仙尺格",
+      "abundance_tier": "poor",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x5_y5",
+      "x": 5,
+      "y": 5,
+      "display_name": "(5,5)仙尺格",
+      "abundance_tier": "poor",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x6_y5",
+      "x": 6,
+      "y": 5,
+      "display_name": "(6,5)仙尺格",
+      "abundance_tier": "poor",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x7_y5",
+      "x": 7,
+      "y": 5,
+      "display_name": "(7,5)仙尺格",
+      "abundance_tier": "poor",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x0_y6",
+      "x": 0,
+      "y": 6,
+      "display_name": "(0,6)仙尺格",
+      "abundance_tier": "poor",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x1_y6",
+      "x": 1,
+      "y": 6,
+      "display_name": "(1,6)仙尺格",
+      "abundance_tier": "normal",
+      "owner_organization_id": "organization_qinglan"
+    },
+    {
+      "cell_id": "cell_x2_y6",
+      "x": 2,
+      "y": 6,
+      "display_name": "(2,6)仙尺格",
+      "abundance_tier": "poor",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x3_y6",
+      "x": 3,
+      "y": 6,
+      "display_name": "(3,6)仙尺格",
+      "abundance_tier": "normal",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x4_y6",
+      "x": 4,
+      "y": 6,
+      "display_name": "(4,6)仙尺格",
+      "abundance_tier": "rich",
+      "owner_organization_id": "organization_liuyun"
+    },
+    {
+      "cell_id": "cell_x5_y6",
+      "x": 5,
+      "y": 6,
+      "display_name": "(5,6)仙尺格",
+      "abundance_tier": "rich",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x6_y6",
+      "x": 6,
+      "y": 6,
+      "display_name": "(6,6)仙尺格",
+      "abundance_tier": "rich",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x7_y6",
+      "x": 7,
+      "y": 6,
+      "display_name": "(7,6)仙尺格",
+      "abundance_tier": "poor",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x0_y7",
+      "x": 0,
+      "y": 7,
+      "display_name": "(0,7)仙尺格",
+      "abundance_tier": "poor",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x1_y7",
+      "x": 1,
+      "y": 7,
+      "display_name": "(1,7)仙尺格",
+      "abundance_tier": "poor",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x2_y7",
+      "x": 2,
+      "y": 7,
+      "display_name": "(2,7)仙尺格",
+      "abundance_tier": "rich",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x3_y7",
+      "x": 3,
+      "y": 7,
+      "display_name": "(3,7)仙尺格",
+      "abundance_tier": "poor",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x4_y7",
+      "x": 4,
+      "y": 7,
+      "display_name": "(4,7)仙尺格",
+      "abundance_tier": "poor",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x5_y7",
+      "x": 5,
+      "y": 7,
+      "display_name": "(5,7)仙尺格",
+      "abundance_tier": "poor",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x6_y7",
+      "x": 6,
+      "y": 7,
+      "display_name": "(6,7)仙尺格",
+      "abundance_tier": "poor",
+      "owner_organization_id": null
+    },
+    {
+      "cell_id": "cell_x7_y7",
+      "x": 7,
+      "y": 7,
+      "display_name": "(7,7)仙尺格",
+      "abundance_tier": "rich",
+      "owner_organization_id": null
+    }
+  ],
+  "locations": [
+    {
+      "location_id": "location_cell_x0_y0_anchor",
+      "cell_id": "cell_x0_y0",
+      "location_type": "travel_anchor",
+      "display_name": "(0,0)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x1_y0_anchor",
+      "cell_id": "cell_x1_y0",
+      "location_type": "travel_anchor",
+      "display_name": "(1,0)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x2_y0_anchor",
+      "cell_id": "cell_x2_y0",
+      "location_type": "travel_anchor",
+      "display_name": "(2,0)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x3_y0_anchor",
+      "cell_id": "cell_x3_y0",
+      "location_type": "travel_anchor",
+      "display_name": "(3,0)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x4_y0_anchor",
+      "cell_id": "cell_x4_y0",
+      "location_type": "travel_anchor",
+      "display_name": "(4,0)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x5_y0_anchor",
+      "cell_id": "cell_x5_y0",
+      "location_type": "travel_anchor",
+      "display_name": "(5,0)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x6_y0_anchor",
+      "cell_id": "cell_x6_y0",
+      "location_type": "travel_anchor",
+      "display_name": "(6,0)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x7_y0_anchor",
+      "cell_id": "cell_x7_y0",
+      "location_type": "travel_anchor",
+      "display_name": "(7,0)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x0_y1_anchor",
+      "cell_id": "cell_x0_y1",
+      "location_type": "travel_anchor",
+      "display_name": "(0,1)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x1_y1_anchor",
+      "cell_id": "cell_x1_y1",
+      "location_type": "travel_anchor",
+      "display_name": "(1,1)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x2_y1_anchor",
+      "cell_id": "cell_x2_y1",
+      "location_type": "travel_anchor",
+      "display_name": "(2,1)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x3_y1_anchor",
+      "cell_id": "cell_x3_y1",
+      "location_type": "travel_anchor",
+      "display_name": "(3,1)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x4_y1_anchor",
+      "cell_id": "cell_x4_y1",
+      "location_type": "travel_anchor",
+      "display_name": "(4,1)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x5_y1_anchor",
+      "cell_id": "cell_x5_y1",
+      "location_type": "travel_anchor",
+      "display_name": "(5,1)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x6_y1_anchor",
+      "cell_id": "cell_x6_y1",
+      "location_type": "travel_anchor",
+      "display_name": "(6,1)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x7_y1_anchor",
+      "cell_id": "cell_x7_y1",
+      "location_type": "travel_anchor",
+      "display_name": "(7,1)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x0_y2_anchor",
+      "cell_id": "cell_x0_y2",
+      "location_type": "travel_anchor",
+      "display_name": "(0,2)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x1_y2_anchor",
+      "cell_id": "cell_x1_y2",
+      "location_type": "travel_anchor",
+      "display_name": "(1,2)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x2_y2_anchor",
+      "cell_id": "cell_x2_y2",
+      "location_type": "travel_anchor",
+      "display_name": "(2,2)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x3_y2_anchor",
+      "cell_id": "cell_x3_y2",
+      "location_type": "travel_anchor",
+      "display_name": "(3,2)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x4_y2_anchor",
+      "cell_id": "cell_x4_y2",
+      "location_type": "travel_anchor",
+      "display_name": "(4,2)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x5_y2_anchor",
+      "cell_id": "cell_x5_y2",
+      "location_type": "travel_anchor",
+      "display_name": "(5,2)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x6_y2_anchor",
+      "cell_id": "cell_x6_y2",
+      "location_type": "travel_anchor",
+      "display_name": "(6,2)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x7_y2_anchor",
+      "cell_id": "cell_x7_y2",
+      "location_type": "travel_anchor",
+      "display_name": "(7,2)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x0_y3_anchor",
+      "cell_id": "cell_x0_y3",
+      "location_type": "travel_anchor",
+      "display_name": "(0,3)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x1_y3_anchor",
+      "cell_id": "cell_x1_y3",
+      "location_type": "travel_anchor",
+      "display_name": "(1,3)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x2_y3_anchor",
+      "cell_id": "cell_x2_y3",
+      "location_type": "travel_anchor",
+      "display_name": "(2,3)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x3_y3_anchor",
+      "cell_id": "cell_x3_y3",
+      "location_type": "travel_anchor",
+      "display_name": "(3,3)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x4_y3_anchor",
+      "cell_id": "cell_x4_y3",
+      "location_type": "travel_anchor",
+      "display_name": "(4,3)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x5_y3_anchor",
+      "cell_id": "cell_x5_y3",
+      "location_type": "travel_anchor",
+      "display_name": "(5,3)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x6_y3_anchor",
+      "cell_id": "cell_x6_y3",
+      "location_type": "travel_anchor",
+      "display_name": "(6,3)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x7_y3_anchor",
+      "cell_id": "cell_x7_y3",
+      "location_type": "travel_anchor",
+      "display_name": "(7,3)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x0_y4_anchor",
+      "cell_id": "cell_x0_y4",
+      "location_type": "travel_anchor",
+      "display_name": "(0,4)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x1_y4_anchor",
+      "cell_id": "cell_x1_y4",
+      "location_type": "travel_anchor",
+      "display_name": "(1,4)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x2_y4_anchor",
+      "cell_id": "cell_x2_y4",
+      "location_type": "travel_anchor",
+      "display_name": "(2,4)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x3_y4_anchor",
+      "cell_id": "cell_x3_y4",
+      "location_type": "travel_anchor",
+      "display_name": "(3,4)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x4_y4_anchor",
+      "cell_id": "cell_x4_y4",
+      "location_type": "travel_anchor",
+      "display_name": "(4,4)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x5_y4_anchor",
+      "cell_id": "cell_x5_y4",
+      "location_type": "travel_anchor",
+      "display_name": "(5,4)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x6_y4_anchor",
+      "cell_id": "cell_x6_y4",
+      "location_type": "travel_anchor",
+      "display_name": "(6,4)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x7_y4_anchor",
+      "cell_id": "cell_x7_y4",
+      "location_type": "travel_anchor",
+      "display_name": "(7,4)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x0_y5_anchor",
+      "cell_id": "cell_x0_y5",
+      "location_type": "travel_anchor",
+      "display_name": "(0,5)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x1_y5_anchor",
+      "cell_id": "cell_x1_y5",
+      "location_type": "travel_anchor",
+      "display_name": "(1,5)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x2_y5_anchor",
+      "cell_id": "cell_x2_y5",
+      "location_type": "travel_anchor",
+      "display_name": "(2,5)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x3_y5_anchor",
+      "cell_id": "cell_x3_y5",
+      "location_type": "travel_anchor",
+      "display_name": "(3,5)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x4_y5_anchor",
+      "cell_id": "cell_x4_y5",
+      "location_type": "travel_anchor",
+      "display_name": "(4,5)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x5_y5_anchor",
+      "cell_id": "cell_x5_y5",
+      "location_type": "travel_anchor",
+      "display_name": "(5,5)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x6_y5_anchor",
+      "cell_id": "cell_x6_y5",
+      "location_type": "travel_anchor",
+      "display_name": "(6,5)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x7_y5_anchor",
+      "cell_id": "cell_x7_y5",
+      "location_type": "travel_anchor",
+      "display_name": "(7,5)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x0_y6_anchor",
+      "cell_id": "cell_x0_y6",
+      "location_type": "travel_anchor",
+      "display_name": "(0,6)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x1_y6_anchor",
+      "cell_id": "cell_x1_y6",
+      "location_type": "travel_anchor",
+      "display_name": "(1,6)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x2_y6_anchor",
+      "cell_id": "cell_x2_y6",
+      "location_type": "travel_anchor",
+      "display_name": "(2,6)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x3_y6_anchor",
+      "cell_id": "cell_x3_y6",
+      "location_type": "travel_anchor",
+      "display_name": "(3,6)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x4_y6_anchor",
+      "cell_id": "cell_x4_y6",
+      "location_type": "travel_anchor",
+      "display_name": "(4,6)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x5_y6_anchor",
+      "cell_id": "cell_x5_y6",
+      "location_type": "travel_anchor",
+      "display_name": "(5,6)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x6_y6_anchor",
+      "cell_id": "cell_x6_y6",
+      "location_type": "travel_anchor",
+      "display_name": "(6,6)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x7_y6_anchor",
+      "cell_id": "cell_x7_y6",
+      "location_type": "travel_anchor",
+      "display_name": "(7,6)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x0_y7_anchor",
+      "cell_id": "cell_x0_y7",
+      "location_type": "travel_anchor",
+      "display_name": "(0,7)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x1_y7_anchor",
+      "cell_id": "cell_x1_y7",
+      "location_type": "travel_anchor",
+      "display_name": "(1,7)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x2_y7_anchor",
+      "cell_id": "cell_x2_y7",
+      "location_type": "travel_anchor",
+      "display_name": "(2,7)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x3_y7_anchor",
+      "cell_id": "cell_x3_y7",
+      "location_type": "travel_anchor",
+      "display_name": "(3,7)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x4_y7_anchor",
+      "cell_id": "cell_x4_y7",
+      "location_type": "travel_anchor",
+      "display_name": "(4,7)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x5_y7_anchor",
+      "cell_id": "cell_x5_y7",
+      "location_type": "travel_anchor",
+      "display_name": "(5,7)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x6_y7_anchor",
+      "cell_id": "cell_x6_y7",
+      "location_type": "travel_anchor",
+      "display_name": "(6,7)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_cell_x7_y7_anchor",
+      "cell_id": "cell_x7_y7",
+      "location_type": "travel_anchor",
+      "display_name": "(7,7)旅行锚点",
+      "is_primary": true,
+      "content_tags": []
+    },
+    {
+      "location_id": "location_taiheng_gate",
+      "cell_id": "cell_x2_y1",
+      "location_type": "organization_base",
+      "display_name": "天衡山门",
+      "is_primary": false,
+      "content_tags": [
+        "organization_taiheng"
+      ]
+    },
+    {
+      "location_id": "location_qinglan_valley",
+      "cell_id": "cell_x1_y5",
+      "location_type": "organization_base",
+      "display_name": "青岚药谷",
+      "is_primary": false,
+      "content_tags": [
+        "organization_qinglan"
+      ]
+    },
+    {
+      "location_id": "location_chixiao_fort",
+      "cell_id": "cell_x6_y4",
+      "location_type": "organization_base",
+      "display_name": "赤炉城寨",
+      "is_primary": false,
+      "content_tags": [
+        "organization_chixiao"
+      ]
+    },
+    {
+      "location_id": "location_liuyun_temple",
+      "cell_id": "cell_x4_y6",
+      "location_type": "organization_base",
+      "display_name": "栖云旧观",
+      "is_primary": false,
+      "content_tags": [
+        "organization_liuyun"
+      ]
+    },
+    {
+      "location_id": "location_four_way_post",
+      "cell_id": "cell_x3_y3",
+      "location_type": "neutral_hub",
+      "display_name": "四方驿",
+      "is_primary": false,
+      "content_tags": [
+        "neutral_hub"
+      ]
+    },
+    {
+      "location_id": "location_cloudbreak_pass",
+      "cell_id": "cell_x4_y2",
+      "location_type": "neutral_hub",
+      "display_name": "断云关",
+      "is_primary": false,
+      "content_tags": [
+        "neutral_hub"
+      ]
+    },
+    {
+      "location_id": "location_south_marsh_market",
+      "cell_id": "cell_x3_y6",
+      "location_type": "neutral_hub",
+      "display_name": "南泽集",
+      "is_primary": false,
+      "content_tags": [
+        "neutral_hub"
+      ]
+    },
+    {
+      "location_id": "location_mirror_river_ferry",
+      "cell_id": "cell_x5_y4",
+      "location_type": "neutral_hub",
+      "display_name": "镜河渡",
+      "is_primary": false,
+      "content_tags": [
+        "neutral_hub"
+      ]
+    },
+    {
+      "location_id": "location_sunken_wood_ruin",
+      "cell_id": "cell_x4_y4",
+      "location_type": "ruin",
+      "display_name": "沉木遗府",
+      "is_primary": false,
+      "content_tags": [
+        "future_qingmu_zifu"
+      ]
+    },
+    {
+      "location_id": "location_xuansha_mine",
+      "cell_id": "cell_x0_y2",
+      "location_type": "resource_site",
+      "display_name": "玄砂矿窟",
+      "is_primary": false,
+      "content_tags": [
+        "future_resource",
+        "future_challenge"
+      ]
+    },
+    {
+      "location_id": "location_burning_wind_platform",
+      "cell_id": "cell_x7_y1",
+      "location_type": "challenge_site",
+      "display_name": "焚风台",
+      "is_primary": false,
+      "content_tags": [
+        "future_challenge"
+      ]
+    },
+    {
+      "location_id": "location_hanyuan_pool",
+      "cell_id": "cell_x2_y7",
+      "location_type": "resource_site",
+      "display_name": "寒渊潭",
+      "is_primary": false,
+      "content_tags": [
+        "future_hanyuan_path"
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "route_id": "route_cell_x0_y0_to_cell_x1_y0",
+      "from_location_id": "location_cell_x0_y0_anchor",
+      "to_location_id": "location_cell_x1_y0_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x0_y0_to_cell_x0_y1",
+      "from_location_id": "location_cell_x0_y0_anchor",
+      "to_location_id": "location_cell_x0_y1_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x1_y0_to_cell_x2_y0",
+      "from_location_id": "location_cell_x1_y0_anchor",
+      "to_location_id": "location_cell_x2_y0_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x1_y0_to_cell_x1_y1",
+      "from_location_id": "location_cell_x1_y0_anchor",
+      "to_location_id": "location_cell_x1_y1_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x2_y0_to_cell_x3_y0",
+      "from_location_id": "location_cell_x2_y0_anchor",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x2_y0_to_cell_x2_y1",
+      "from_location_id": "location_cell_x2_y0_anchor",
+      "to_location_id": "location_cell_x2_y1_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x3_y0_to_cell_x4_y0",
+      "from_location_id": "location_cell_x3_y0_anchor",
+      "to_location_id": "location_cell_x4_y0_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x3_y0_to_cell_x3_y1",
+      "from_location_id": "location_cell_x3_y0_anchor",
+      "to_location_id": "location_cell_x3_y1_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x4_y0_to_cell_x5_y0",
+      "from_location_id": "location_cell_x4_y0_anchor",
+      "to_location_id": "location_cell_x5_y0_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x4_y0_to_cell_x4_y1",
+      "from_location_id": "location_cell_x4_y0_anchor",
+      "to_location_id": "location_cell_x4_y1_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x5_y0_to_cell_x6_y0",
+      "from_location_id": "location_cell_x5_y0_anchor",
+      "to_location_id": "location_cell_x6_y0_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x5_y0_to_cell_x5_y1",
+      "from_location_id": "location_cell_x5_y0_anchor",
+      "to_location_id": "location_cell_x5_y1_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x6_y0_to_cell_x7_y0",
+      "from_location_id": "location_cell_x6_y0_anchor",
+      "to_location_id": "location_cell_x7_y0_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x6_y0_to_cell_x6_y1",
+      "from_location_id": "location_cell_x6_y0_anchor",
+      "to_location_id": "location_cell_x6_y1_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x7_y0_to_cell_x7_y1",
+      "from_location_id": "location_cell_x7_y0_anchor",
+      "to_location_id": "location_cell_x7_y1_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x0_y1_to_cell_x1_y1",
+      "from_location_id": "location_cell_x0_y1_anchor",
+      "to_location_id": "location_cell_x1_y1_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x0_y1_to_cell_x0_y2",
+      "from_location_id": "location_cell_x0_y1_anchor",
+      "to_location_id": "location_cell_x0_y2_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x1_y1_to_cell_x2_y1",
+      "from_location_id": "location_cell_x1_y1_anchor",
+      "to_location_id": "location_cell_x2_y1_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x1_y1_to_cell_x1_y2",
+      "from_location_id": "location_cell_x1_y1_anchor",
+      "to_location_id": "location_cell_x1_y2_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x2_y1_to_cell_x3_y1",
+      "from_location_id": "location_cell_x2_y1_anchor",
+      "to_location_id": "location_cell_x3_y1_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x2_y1_to_cell_x2_y2",
+      "from_location_id": "location_cell_x2_y1_anchor",
+      "to_location_id": "location_cell_x2_y2_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x3_y1_to_cell_x4_y1",
+      "from_location_id": "location_cell_x3_y1_anchor",
+      "to_location_id": "location_cell_x4_y1_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x3_y1_to_cell_x3_y2",
+      "from_location_id": "location_cell_x3_y1_anchor",
+      "to_location_id": "location_cell_x3_y2_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x4_y1_to_cell_x5_y1",
+      "from_location_id": "location_cell_x4_y1_anchor",
+      "to_location_id": "location_cell_x5_y1_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x4_y1_to_cell_x4_y2",
+      "from_location_id": "location_cell_x4_y1_anchor",
+      "to_location_id": "location_cell_x4_y2_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x5_y1_to_cell_x6_y1",
+      "from_location_id": "location_cell_x5_y1_anchor",
+      "to_location_id": "location_cell_x6_y1_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x5_y1_to_cell_x5_y2",
+      "from_location_id": "location_cell_x5_y1_anchor",
+      "to_location_id": "location_cell_x5_y2_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x6_y1_to_cell_x7_y1",
+      "from_location_id": "location_cell_x6_y1_anchor",
+      "to_location_id": "location_cell_x7_y1_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x6_y1_to_cell_x6_y2",
+      "from_location_id": "location_cell_x6_y1_anchor",
+      "to_location_id": "location_cell_x6_y2_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x7_y1_to_cell_x7_y2",
+      "from_location_id": "location_cell_x7_y1_anchor",
+      "to_location_id": "location_cell_x7_y2_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x0_y2_to_cell_x1_y2",
+      "from_location_id": "location_cell_x0_y2_anchor",
+      "to_location_id": "location_cell_x1_y2_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x0_y2_to_cell_x0_y3",
+      "from_location_id": "location_cell_x0_y2_anchor",
+      "to_location_id": "location_cell_x0_y3_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x1_y2_to_cell_x2_y2",
+      "from_location_id": "location_cell_x1_y2_anchor",
+      "to_location_id": "location_cell_x2_y2_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x1_y2_to_cell_x1_y3",
+      "from_location_id": "location_cell_x1_y2_anchor",
+      "to_location_id": "location_cell_x1_y3_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x2_y2_to_cell_x3_y2",
+      "from_location_id": "location_cell_x2_y2_anchor",
+      "to_location_id": "location_cell_x3_y2_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x2_y2_to_cell_x2_y3",
+      "from_location_id": "location_cell_x2_y2_anchor",
+      "to_location_id": "location_cell_x2_y3_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x3_y2_to_cell_x4_y2",
+      "from_location_id": "location_cell_x3_y2_anchor",
+      "to_location_id": "location_cell_x4_y2_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x3_y2_to_cell_x3_y3",
+      "from_location_id": "location_cell_x3_y2_anchor",
+      "to_location_id": "location_cell_x3_y3_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x4_y2_to_cell_x5_y2",
+      "from_location_id": "location_cell_x4_y2_anchor",
+      "to_location_id": "location_cell_x5_y2_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x4_y2_to_cell_x4_y3",
+      "from_location_id": "location_cell_x4_y2_anchor",
+      "to_location_id": "location_cell_x4_y3_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x5_y2_to_cell_x6_y2",
+      "from_location_id": "location_cell_x5_y2_anchor",
+      "to_location_id": "location_cell_x6_y2_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x5_y2_to_cell_x5_y3",
+      "from_location_id": "location_cell_x5_y2_anchor",
+      "to_location_id": "location_cell_x5_y3_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x6_y2_to_cell_x7_y2",
+      "from_location_id": "location_cell_x6_y2_anchor",
+      "to_location_id": "location_cell_x7_y2_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x6_y2_to_cell_x6_y3",
+      "from_location_id": "location_cell_x6_y2_anchor",
+      "to_location_id": "location_cell_x6_y3_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x7_y2_to_cell_x7_y3",
+      "from_location_id": "location_cell_x7_y2_anchor",
+      "to_location_id": "location_cell_x7_y3_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x0_y3_to_cell_x1_y3",
+      "from_location_id": "location_cell_x0_y3_anchor",
+      "to_location_id": "location_cell_x1_y3_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x0_y3_to_cell_x0_y4",
+      "from_location_id": "location_cell_x0_y3_anchor",
+      "to_location_id": "location_cell_x0_y4_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x1_y3_to_cell_x2_y3",
+      "from_location_id": "location_cell_x1_y3_anchor",
+      "to_location_id": "location_cell_x2_y3_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x1_y3_to_cell_x1_y4",
+      "from_location_id": "location_cell_x1_y3_anchor",
+      "to_location_id": "location_cell_x1_y4_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x2_y3_to_cell_x3_y3",
+      "from_location_id": "location_cell_x2_y3_anchor",
+      "to_location_id": "location_cell_x3_y3_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x2_y3_to_cell_x2_y4",
+      "from_location_id": "location_cell_x2_y3_anchor",
+      "to_location_id": "location_cell_x2_y4_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x3_y3_to_cell_x4_y3",
+      "from_location_id": "location_cell_x3_y3_anchor",
+      "to_location_id": "location_cell_x4_y3_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x3_y3_to_cell_x3_y4",
+      "from_location_id": "location_cell_x3_y3_anchor",
+      "to_location_id": "location_cell_x3_y4_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x4_y3_to_cell_x5_y3",
+      "from_location_id": "location_cell_x4_y3_anchor",
+      "to_location_id": "location_cell_x5_y3_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x4_y3_to_cell_x4_y4",
+      "from_location_id": "location_cell_x4_y3_anchor",
+      "to_location_id": "location_cell_x4_y4_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x5_y3_to_cell_x6_y3",
+      "from_location_id": "location_cell_x5_y3_anchor",
+      "to_location_id": "location_cell_x6_y3_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x5_y3_to_cell_x5_y4",
+      "from_location_id": "location_cell_x5_y3_anchor",
+      "to_location_id": "location_cell_x5_y4_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x6_y3_to_cell_x7_y3",
+      "from_location_id": "location_cell_x6_y3_anchor",
+      "to_location_id": "location_cell_x7_y3_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x6_y3_to_cell_x6_y4",
+      "from_location_id": "location_cell_x6_y3_anchor",
+      "to_location_id": "location_cell_x6_y4_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x7_y3_to_cell_x7_y4",
+      "from_location_id": "location_cell_x7_y3_anchor",
+      "to_location_id": "location_cell_x7_y4_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x0_y4_to_cell_x1_y4",
+      "from_location_id": "location_cell_x0_y4_anchor",
+      "to_location_id": "location_cell_x1_y4_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x0_y4_to_cell_x0_y5",
+      "from_location_id": "location_cell_x0_y4_anchor",
+      "to_location_id": "location_cell_x0_y5_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x1_y4_to_cell_x2_y4",
+      "from_location_id": "location_cell_x1_y4_anchor",
+      "to_location_id": "location_cell_x2_y4_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x1_y4_to_cell_x1_y5",
+      "from_location_id": "location_cell_x1_y4_anchor",
+      "to_location_id": "location_cell_x1_y5_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x2_y4_to_cell_x3_y4",
+      "from_location_id": "location_cell_x2_y4_anchor",
+      "to_location_id": "location_cell_x3_y4_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x2_y4_to_cell_x2_y5",
+      "from_location_id": "location_cell_x2_y4_anchor",
+      "to_location_id": "location_cell_x2_y5_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x3_y4_to_cell_x4_y4",
+      "from_location_id": "location_cell_x3_y4_anchor",
+      "to_location_id": "location_cell_x4_y4_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x3_y4_to_cell_x3_y5",
+      "from_location_id": "location_cell_x3_y4_anchor",
+      "to_location_id": "location_cell_x3_y5_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x4_y4_to_cell_x5_y4",
+      "from_location_id": "location_cell_x4_y4_anchor",
+      "to_location_id": "location_cell_x5_y4_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x4_y4_to_cell_x4_y5",
+      "from_location_id": "location_cell_x4_y4_anchor",
+      "to_location_id": "location_cell_x4_y5_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x5_y4_to_cell_x6_y4",
+      "from_location_id": "location_cell_x5_y4_anchor",
+      "to_location_id": "location_cell_x6_y4_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x5_y4_to_cell_x5_y5",
+      "from_location_id": "location_cell_x5_y4_anchor",
+      "to_location_id": "location_cell_x5_y5_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x6_y4_to_cell_x7_y4",
+      "from_location_id": "location_cell_x6_y4_anchor",
+      "to_location_id": "location_cell_x7_y4_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x6_y4_to_cell_x6_y5",
+      "from_location_id": "location_cell_x6_y4_anchor",
+      "to_location_id": "location_cell_x6_y5_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x7_y4_to_cell_x7_y5",
+      "from_location_id": "location_cell_x7_y4_anchor",
+      "to_location_id": "location_cell_x7_y5_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x0_y5_to_cell_x1_y5",
+      "from_location_id": "location_cell_x0_y5_anchor",
+      "to_location_id": "location_cell_x1_y5_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x0_y5_to_cell_x0_y6",
+      "from_location_id": "location_cell_x0_y5_anchor",
+      "to_location_id": "location_cell_x0_y6_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x1_y5_to_cell_x2_y5",
+      "from_location_id": "location_cell_x1_y5_anchor",
+      "to_location_id": "location_cell_x2_y5_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x1_y5_to_cell_x1_y6",
+      "from_location_id": "location_cell_x1_y5_anchor",
+      "to_location_id": "location_cell_x1_y6_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x2_y5_to_cell_x3_y5",
+      "from_location_id": "location_cell_x2_y5_anchor",
+      "to_location_id": "location_cell_x3_y5_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x2_y5_to_cell_x2_y6",
+      "from_location_id": "location_cell_x2_y5_anchor",
+      "to_location_id": "location_cell_x2_y6_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x3_y5_to_cell_x4_y5",
+      "from_location_id": "location_cell_x3_y5_anchor",
+      "to_location_id": "location_cell_x4_y5_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x3_y5_to_cell_x3_y6",
+      "from_location_id": "location_cell_x3_y5_anchor",
+      "to_location_id": "location_cell_x3_y6_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x4_y5_to_cell_x5_y5",
+      "from_location_id": "location_cell_x4_y5_anchor",
+      "to_location_id": "location_cell_x5_y5_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x4_y5_to_cell_x4_y6",
+      "from_location_id": "location_cell_x4_y5_anchor",
+      "to_location_id": "location_cell_x4_y6_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x5_y5_to_cell_x6_y5",
+      "from_location_id": "location_cell_x5_y5_anchor",
+      "to_location_id": "location_cell_x6_y5_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x5_y5_to_cell_x5_y6",
+      "from_location_id": "location_cell_x5_y5_anchor",
+      "to_location_id": "location_cell_x5_y6_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x6_y5_to_cell_x7_y5",
+      "from_location_id": "location_cell_x6_y5_anchor",
+      "to_location_id": "location_cell_x7_y5_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x6_y5_to_cell_x6_y6",
+      "from_location_id": "location_cell_x6_y5_anchor",
+      "to_location_id": "location_cell_x6_y6_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x7_y5_to_cell_x7_y6",
+      "from_location_id": "location_cell_x7_y5_anchor",
+      "to_location_id": "location_cell_x7_y6_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x0_y6_to_cell_x1_y6",
+      "from_location_id": "location_cell_x0_y6_anchor",
+      "to_location_id": "location_cell_x1_y6_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x0_y6_to_cell_x0_y7",
+      "from_location_id": "location_cell_x0_y6_anchor",
+      "to_location_id": "location_cell_x0_y7_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x1_y6_to_cell_x2_y6",
+      "from_location_id": "location_cell_x1_y6_anchor",
+      "to_location_id": "location_cell_x2_y6_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x1_y6_to_cell_x1_y7",
+      "from_location_id": "location_cell_x1_y6_anchor",
+      "to_location_id": "location_cell_x1_y7_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x2_y6_to_cell_x3_y6",
+      "from_location_id": "location_cell_x2_y6_anchor",
+      "to_location_id": "location_cell_x3_y6_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x2_y6_to_cell_x2_y7",
+      "from_location_id": "location_cell_x2_y6_anchor",
+      "to_location_id": "location_cell_x2_y7_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x3_y6_to_cell_x4_y6",
+      "from_location_id": "location_cell_x3_y6_anchor",
+      "to_location_id": "location_cell_x4_y6_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x3_y6_to_cell_x3_y7",
+      "from_location_id": "location_cell_x3_y6_anchor",
+      "to_location_id": "location_cell_x3_y7_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x4_y6_to_cell_x5_y6",
+      "from_location_id": "location_cell_x4_y6_anchor",
+      "to_location_id": "location_cell_x5_y6_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x4_y6_to_cell_x4_y7",
+      "from_location_id": "location_cell_x4_y6_anchor",
+      "to_location_id": "location_cell_x4_y7_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x5_y6_to_cell_x6_y6",
+      "from_location_id": "location_cell_x5_y6_anchor",
+      "to_location_id": "location_cell_x6_y6_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x5_y6_to_cell_x5_y7",
+      "from_location_id": "location_cell_x5_y6_anchor",
+      "to_location_id": "location_cell_x5_y7_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x6_y6_to_cell_x7_y6",
+      "from_location_id": "location_cell_x6_y6_anchor",
+      "to_location_id": "location_cell_x7_y6_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x6_y6_to_cell_x6_y7",
+      "from_location_id": "location_cell_x6_y6_anchor",
+      "to_location_id": "location_cell_x6_y7_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x7_y6_to_cell_x7_y7",
+      "from_location_id": "location_cell_x7_y6_anchor",
+      "to_location_id": "location_cell_x7_y7_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x0_y7_to_cell_x1_y7",
+      "from_location_id": "location_cell_x0_y7_anchor",
+      "to_location_id": "location_cell_x1_y7_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x1_y7_to_cell_x2_y7",
+      "from_location_id": "location_cell_x1_y7_anchor",
+      "to_location_id": "location_cell_x2_y7_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x2_y7_to_cell_x3_y7",
+      "from_location_id": "location_cell_x2_y7_anchor",
+      "to_location_id": "location_cell_x3_y7_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x3_y7_to_cell_x4_y7",
+      "from_location_id": "location_cell_x3_y7_anchor",
+      "to_location_id": "location_cell_x4_y7_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x4_y7_to_cell_x5_y7",
+      "from_location_id": "location_cell_x4_y7_anchor",
+      "to_location_id": "location_cell_x5_y7_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x5_y7_to_cell_x6_y7",
+      "from_location_id": "location_cell_x5_y7_anchor",
+      "to_location_id": "location_cell_x6_y7_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_cell_x6_y7_to_cell_x7_y7",
+      "from_location_id": "location_cell_x6_y7_anchor",
+      "to_location_id": "location_cell_x7_y7_anchor",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_taiheng_gate_to_anchor",
+      "from_location_id": "location_cell_x2_y1_anchor",
+      "to_location_id": "location_taiheng_gate",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_qinglan_valley_to_anchor",
+      "from_location_id": "location_cell_x1_y5_anchor",
+      "to_location_id": "location_qinglan_valley",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_chixiao_fort_to_anchor",
+      "from_location_id": "location_cell_x6_y4_anchor",
+      "to_location_id": "location_chixiao_fort",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_liuyun_temple_to_anchor",
+      "from_location_id": "location_cell_x4_y6_anchor",
+      "to_location_id": "location_liuyun_temple",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_four_way_post_to_anchor",
+      "from_location_id": "location_cell_x3_y3_anchor",
+      "to_location_id": "location_four_way_post",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_cloudbreak_pass_to_anchor",
+      "from_location_id": "location_cell_x4_y2_anchor",
+      "to_location_id": "location_cloudbreak_pass",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_south_marsh_market_to_anchor",
+      "from_location_id": "location_cell_x3_y6_anchor",
+      "to_location_id": "location_south_marsh_market",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_mirror_river_ferry_to_anchor",
+      "from_location_id": "location_cell_x5_y4_anchor",
+      "to_location_id": "location_mirror_river_ferry",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_sunken_wood_ruin_to_anchor",
+      "from_location_id": "location_cell_x4_y4_anchor",
+      "to_location_id": "location_sunken_wood_ruin",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_xuansha_mine_to_anchor",
+      "from_location_id": "location_cell_x0_y2_anchor",
+      "to_location_id": "location_xuansha_mine",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_burning_wind_platform_to_anchor",
+      "from_location_id": "location_cell_x7_y1_anchor",
+      "to_location_id": "location_burning_wind_platform",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_hanyuan_pool_to_anchor",
+      "from_location_id": "location_cell_x2_y7_anchor",
+      "to_location_id": "location_hanyuan_pool",
+      "distance_units": 100,
+      "bidirectional": true
+    }
+  ],
+  "organizations": [
+    {
+      "organization_id": "organization_taiheng",
+      "display_name": "太衡宗",
+      "manager_character_id": "character_shen_hengyue",
+      "base_location_id": "location_taiheng_gate",
+      "territory_cell_ids": [
+        "cell_x2_y0",
+        "cell_x1_y1",
+        "cell_x2_y1",
+        "cell_x3_y1",
+        "cell_x2_y2"
+      ],
+      "member_character_ids": [
+        "character_shen_hengyue",
+        "character_gu_changfeng",
+        "character_pei_zhaochuan",
+        "character_luo_jingchen",
+        "character_han_song",
+        "character_zhao_yanshi",
+        "character_lin_qingya",
+        "character_qin_muyan",
+        "character_xie_gang",
+        "character_duan_feihe",
+        "character_ye_zhiming",
+        "character_tang_an"
+      ],
+      "resource_placeholder": 0
+    },
+    {
+      "organization_id": "organization_qinglan",
+      "display_name": "青岚谷",
+      "manager_character_id": "character_liu_hanzhang",
+      "base_location_id": "location_qinglan_valley",
+      "territory_cell_ids": [
+        "cell_x0_y5",
+        "cell_x1_y5",
+        "cell_x1_y6"
+      ],
+      "member_character_ids": [
+        "character_liu_hanzhang",
+        "character_su_wanqing",
+        "character_mu_lingzhi",
+        "character_wen_sucheng",
+        "character_ning_caowei",
+        "character_bai_xiaoman",
+        "character_he_yuan"
+      ],
+      "resource_placeholder": 0
+    },
+    {
+      "organization_id": "organization_chixiao",
+      "display_name": "赤霄门",
+      "manager_character_id": "character_huo_xuanlie",
+      "base_location_id": "location_chixiao_fort",
+      "territory_cell_ids": [
+        "cell_x6_y3",
+        "cell_x6_y4",
+        "cell_x7_y4"
+      ],
+      "member_character_ids": [
+        "character_huo_xuanlie",
+        "character_fang_chilie",
+        "character_zhu_mingsha",
+        "character_lu_yan",
+        "character_shi_zheng",
+        "character_gao_huo",
+        "character_meng_lian"
+      ],
+      "resource_placeholder": 0
+    },
+    {
+      "organization_id": "organization_liuyun",
+      "display_name": "流云观",
+      "manager_character_id": "character_yun_zhiwei",
+      "base_location_id": "location_liuyun_temple",
+      "territory_cell_ids": [
+        "cell_x4_y6"
+      ],
+      "member_character_ids": [
+        "character_yun_zhiwei",
+        "character_ji_qinghe",
+        "character_tao_xiaofu",
+        "character_lin_azhi"
+      ],
+      "resource_placeholder": 0
+    }
+  ],
+  "characters": [
+    {
+      "character_id": "character_shen_hengyue",
+      "display_name": "沈衡岳",
+      "birth_year_offset": -186,
+      "birth_lunar_month": 1,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 8,
+      "path_id": "path_taixu_sword",
+      "realm_id": "realm_zifu",
+      "life_state": "alive",
+      "cell_id": "cell_x2_y1",
+      "location_id": "location_taiheng_gate",
+      "organization_id": "organization_taiheng",
+      "is_focus_character": true,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 47,
+          "ambition": 78,
+          "time_preference": 65,
+          "promise_keeping": 32,
+          "harm_attitude": 53,
+          "suspicion": 47
+        },
+        "life_axis_id": "life_axis_strengthen_organization",
+        "initial_goal_type_id": "goal_type_strengthen_organization",
+        "next_life_review_year_index": 4,
+        "next_life_review_month_sequence": 7
+      }
+    },
+    {
+      "character_id": "character_gu_changfeng",
+      "display_name": "顾长风",
+      "birth_year_offset": -163,
+      "birth_lunar_month": 7,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 12,
+      "path_id": "path_taixu_sword",
+      "realm_id": "realm_zifu",
+      "life_state": "alive",
+      "cell_id": "cell_x2_y1",
+      "location_id": "location_taiheng_gate",
+      "organization_id": "organization_taiheng",
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 28,
+          "ambition": 63,
+          "time_preference": 78,
+          "promise_keeping": 65,
+          "harm_attitude": 52,
+          "suspicion": 50
+        },
+        "life_axis_id": "life_axis_support_juniors",
+        "initial_goal_type_id": "goal_type_support_juniors",
+        "next_life_review_year_index": 2,
+        "next_life_review_month_sequence": 5
+      }
+    },
+    {
+      "character_id": "character_pei_zhaochuan",
+      "display_name": "裴照川",
+      "birth_year_offset": -104,
+      "birth_lunar_month": 3,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 18,
+      "path_id": "path_xuanyue_body",
+      "realm_id": "realm_foundation",
+      "life_state": "alive",
+      "cell_id": "cell_x2_y1",
+      "location_id": "location_taiheng_gate",
+      "organization_id": "organization_taiheng",
+      "is_focus_character": true,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 62,
+          "ambition": 39,
+          "time_preference": 64,
+          "promise_keeping": 29,
+          "harm_attitude": 39,
+          "suspicion": 29
+        },
+        "life_axis_id": "life_axis_self_ascension",
+        "initial_goal_type_id": "goal_type_advance_cultivation",
+        "next_life_review_year_index": 6,
+        "next_life_review_month_sequence": 6
+      }
+    },
+    {
+      "character_id": "character_luo_jingchen",
+      "display_name": "罗景辰",
+      "birth_year_offset": -48,
+      "birth_lunar_month": 9,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 6,
+      "path_id": "path_taixu_sword",
+      "realm_id": "realm_qi_refining",
+      "life_state": "alive",
+      "cell_id": "cell_x2_y1",
+      "location_id": "location_taiheng_gate",
+      "organization_id": "organization_taiheng",
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 27,
+          "ambition": 45,
+          "time_preference": 56,
+          "promise_keeping": 26,
+          "harm_attitude": 65,
+          "suspicion": 52
+        },
+        "life_axis_id": "life_axis_self_ascension",
+        "initial_goal_type_id": "goal_type_advance_cultivation",
+        "next_life_review_year_index": 1,
+        "next_life_review_month_sequence": 11
+      }
+    },
+    {
+      "character_id": "character_han_song",
+      "display_name": "韩嵩",
+      "birth_year_offset": -91,
+      "birth_lunar_month": 5,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 20,
+      "path_id": "path_taixu_sword",
+      "realm_id": "realm_foundation",
+      "life_state": "alive",
+      "cell_id": "cell_x2_y0",
+      "location_id": "location_cell_x2_y0_anchor",
+      "organization_id": "organization_taiheng",
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 48,
+          "ambition": 27,
+          "time_preference": 73,
+          "promise_keeping": 48,
+          "harm_attitude": 76,
+          "suspicion": 76
+        },
+        "life_axis_id": "life_axis_preserve_stability",
+        "initial_goal_type_id": "goal_type_preserve_stable_life",
+        "next_life_review_year_index": 7,
+        "next_life_review_month_sequence": 12
+      }
+    },
+    {
+      "character_id": "character_zhao_yanshi",
+      "display_name": "赵岩石",
+      "birth_year_offset": -87,
+      "birth_lunar_month": 11,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 3,
+      "path_id": "path_xuanyue_body",
+      "realm_id": "realm_foundation",
+      "life_state": "alive",
+      "cell_id": "cell_x2_y0",
+      "location_id": "location_cell_x2_y0_anchor",
+      "organization_id": "organization_taiheng",
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 25,
+          "ambition": 25,
+          "time_preference": 31,
+          "promise_keeping": 25,
+          "harm_attitude": 72,
+          "suspicion": 36
+        },
+        "life_axis_id": "life_axis_preserve_stability",
+        "initial_goal_type_id": "goal_type_preserve_stable_life",
+        "next_life_review_year_index": 2,
+        "next_life_review_month_sequence": 8
+      }
+    },
+    {
+      "character_id": "character_lin_qingya",
+      "display_name": "林清崖",
+      "birth_year_offset": -43,
+      "birth_lunar_month": 2,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 15,
+      "path_id": "path_taixu_sword",
+      "realm_id": "realm_qi_refining",
+      "life_state": "alive",
+      "cell_id": "cell_x1_y1",
+      "location_id": "location_cell_x1_y1_anchor",
+      "organization_id": "organization_taiheng",
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 60,
+          "ambition": 55,
+          "time_preference": 37,
+          "promise_keeping": 79,
+          "harm_attitude": 41,
+          "suspicion": 54
+        },
+        "life_axis_id": "life_axis_self_ascension",
+        "initial_goal_type_id": "goal_type_advance_cultivation",
+        "next_life_review_year_index": 2,
+        "next_life_review_month_sequence": 9
+      }
+    },
+    {
+      "character_id": "character_qin_muyan",
+      "display_name": "秦暮岩",
+      "birth_year_offset": -39,
+      "birth_lunar_month": 8,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 22,
+      "path_id": "path_taixu_sword",
+      "realm_id": "realm_qi_refining",
+      "life_state": "alive",
+      "cell_id": "cell_x1_y1",
+      "location_id": "location_cell_x1_y1_anchor",
+      "organization_id": "organization_taiheng",
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 25,
+          "ambition": 56,
+          "time_preference": 27,
+          "promise_keeping": 74,
+          "harm_attitude": 27,
+          "suspicion": 76
+        },
+        "life_axis_id": "life_axis_self_ascension",
+        "initial_goal_type_id": "goal_type_advance_cultivation",
+        "next_life_review_year_index": 5,
+        "next_life_review_month_sequence": 11
+      }
+    },
+    {
+      "character_id": "character_xie_gang",
+      "display_name": "谢罡",
+      "birth_year_offset": -52,
+      "birth_lunar_month": 4,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 9,
+      "path_id": "path_xuanyue_body",
+      "realm_id": "realm_qi_refining",
+      "life_state": "alive",
+      "cell_id": "cell_x3_y1",
+      "location_id": "location_cell_x3_y1_anchor",
+      "organization_id": "organization_taiheng",
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 50,
+          "ambition": 69,
+          "time_preference": 42,
+          "promise_keeping": 25,
+          "harm_attitude": 32,
+          "suspicion": 32
+        },
+        "life_axis_id": "life_axis_self_ascension",
+        "initial_goal_type_id": "goal_type_advance_cultivation",
+        "next_life_review_year_index": 8,
+        "next_life_review_month_sequence": 8
+      }
+    },
+    {
+      "character_id": "character_duan_feihe",
+      "display_name": "段飞鹤",
+      "birth_year_offset": -35,
+      "birth_lunar_month": 10,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 17,
+      "path_id": "path_xuanyue_body",
+      "realm_id": "realm_qi_refining",
+      "life_state": "alive",
+      "cell_id": "cell_x3_y1",
+      "location_id": "location_cell_x3_y1_anchor",
+      "organization_id": "organization_taiheng",
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 41,
+          "ambition": 44,
+          "time_preference": 28,
+          "promise_keeping": 55,
+          "harm_attitude": 32,
+          "suspicion": 37
+        },
+        "life_axis_id": "life_axis_self_ascension",
+        "initial_goal_type_id": "goal_type_advance_cultivation",
+        "next_life_review_year_index": 8,
+        "next_life_review_month_sequence": 9
+      }
+    },
+    {
+      "character_id": "character_ye_zhiming",
+      "display_name": "叶知明",
+      "birth_year_offset": -22,
+      "birth_lunar_month": 6,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 11,
+      "path_id": "path_taixu_sword",
+      "realm_id": "realm_fetal_breath",
+      "life_state": "alive",
+      "cell_id": "cell_x2_y2",
+      "location_id": "location_cell_x2_y2_anchor",
+      "organization_id": "organization_taiheng",
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 77,
+          "ambition": 80,
+          "time_preference": 48,
+          "promise_keeping": 55,
+          "harm_attitude": 23,
+          "suspicion": 35
+        },
+        "life_axis_id": "life_axis_self_ascension",
+        "initial_goal_type_id": "goal_type_advance_cultivation",
+        "next_life_review_year_index": 6,
+        "next_life_review_month_sequence": 12
+      }
+    },
+    {
+      "character_id": "character_tang_an",
+      "display_name": "唐安",
+      "birth_year_offset": -18,
+      "birth_lunar_month": 12,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 5,
+      "path_id": "path_xuanyue_body",
+      "realm_id": "realm_fetal_breath",
+      "life_state": "alive",
+      "cell_id": "cell_x2_y2",
+      "location_id": "location_cell_x2_y2_anchor",
+      "organization_id": "organization_taiheng",
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 22,
+          "ambition": 33,
+          "time_preference": 31,
+          "promise_keeping": 41,
+          "harm_attitude": 57,
+          "suspicion": 50
+        },
+        "life_axis_id": "life_axis_self_ascension",
+        "initial_goal_type_id": "goal_type_advance_cultivation",
+        "next_life_review_year_index": 8,
+        "next_life_review_month_sequence": 6
+      }
+    },
+    {
+      "character_id": "character_liu_hanzhang",
+      "display_name": "柳含章",
+      "birth_year_offset": -171,
+      "birth_lunar_month": 2,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 9,
+      "path_id": "path_qingmu_vitality",
+      "realm_id": "realm_zifu",
+      "life_state": "alive",
+      "cell_id": "cell_x1_y5",
+      "location_id": "location_qinglan_valley",
+      "organization_id": "organization_qinglan",
+      "is_focus_character": true,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 39,
+          "ambition": 38,
+          "time_preference": 55,
+          "promise_keeping": 62,
+          "harm_attitude": 79,
+          "suspicion": 77
+        },
+        "life_axis_id": "life_axis_strengthen_organization",
+        "initial_goal_type_id": "goal_type_strengthen_organization",
+        "next_life_review_year_index": 4,
+        "next_life_review_month_sequence": 10
+      }
+    },
+    {
+      "character_id": "character_su_wanqing",
+      "display_name": "苏晚青",
+      "birth_year_offset": -96,
+      "birth_lunar_month": 8,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 14,
+      "path_id": "path_qingmu_vitality",
+      "realm_id": "realm_foundation",
+      "life_state": "alive",
+      "cell_id": "cell_x1_y5",
+      "location_id": "location_qinglan_valley",
+      "organization_id": "organization_qinglan",
+      "is_focus_character": true,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 26,
+          "ambition": 28,
+          "time_preference": 71,
+          "promise_keeping": 62,
+          "harm_attitude": 25,
+          "suspicion": 29
+        },
+        "life_axis_id": "life_axis_preserve_stability",
+        "initial_goal_type_id": "goal_type_preserve_stable_life",
+        "next_life_review_year_index": 5,
+        "next_life_review_month_sequence": 11
+      }
+    },
+    {
+      "character_id": "character_mu_lingzhi",
+      "display_name": "穆灵芝",
+      "birth_year_offset": -46,
+      "birth_lunar_month": 4,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 21,
+      "path_id": "path_qingmu_vitality",
+      "realm_id": "realm_qi_refining",
+      "life_state": "alive",
+      "cell_id": "cell_x1_y5",
+      "location_id": "location_qinglan_valley",
+      "organization_id": "organization_qinglan",
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 48,
+          "ambition": 71,
+          "time_preference": 51,
+          "promise_keeping": 44,
+          "harm_attitude": 58,
+          "suspicion": 39
+        },
+        "life_axis_id": "life_axis_self_ascension",
+        "initial_goal_type_id": "goal_type_advance_cultivation",
+        "next_life_review_year_index": 8,
+        "next_life_review_month_sequence": 3
+      }
+    },
+    {
+      "character_id": "character_wen_sucheng",
+      "display_name": "温素成",
+      "birth_year_offset": -41,
+      "birth_lunar_month": 10,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 7,
+      "path_id": "path_qingmu_vitality",
+      "realm_id": "realm_qi_refining",
+      "life_state": "alive",
+      "cell_id": "cell_x0_y5",
+      "location_id": "location_cell_x0_y5_anchor",
+      "organization_id": "organization_qinglan",
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 36,
+          "ambition": 39,
+          "time_preference": 45,
+          "promise_keeping": 78,
+          "harm_attitude": 34,
+          "suspicion": 42
+        },
+        "life_axis_id": "life_axis_self_ascension",
+        "initial_goal_type_id": "goal_type_advance_cultivation",
+        "next_life_review_year_index": 6,
+        "next_life_review_month_sequence": 9
+      }
+    },
+    {
+      "character_id": "character_ning_caowei",
+      "display_name": "宁草微",
+      "birth_year_offset": -33,
+      "birth_lunar_month": 1,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 25,
+      "path_id": "path_qingmu_vitality",
+      "realm_id": "realm_qi_refining",
+      "life_state": "alive",
+      "cell_id": "cell_x0_y5",
+      "location_id": "location_cell_x0_y5_anchor",
+      "organization_id": "organization_qinglan",
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 54,
+          "ambition": 23,
+          "time_preference": 45,
+          "promise_keeping": 43,
+          "harm_attitude": 67,
+          "suspicion": 27
+        },
+        "life_axis_id": "life_axis_preserve_stability",
+        "initial_goal_type_id": "goal_type_preserve_stable_life",
+        "next_life_review_year_index": 4,
+        "next_life_review_month_sequence": 9
+      }
+    },
+    {
+      "character_id": "character_bai_xiaoman",
+      "display_name": "白小满",
+      "birth_year_offset": -20,
+      "birth_lunar_month": 7,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 16,
+      "path_id": "path_qingmu_vitality",
+      "realm_id": "realm_fetal_breath",
+      "life_state": "alive",
+      "cell_id": "cell_x1_y6",
+      "location_id": "location_cell_x1_y6_anchor",
+      "organization_id": "organization_qinglan",
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 36,
+          "ambition": 34,
+          "time_preference": 45,
+          "promise_keeping": 31,
+          "harm_attitude": 78,
+          "suspicion": 36
+        },
+        "life_axis_id": "life_axis_self_ascension",
+        "initial_goal_type_id": "goal_type_advance_cultivation",
+        "next_life_review_year_index": 7,
+        "next_life_review_month_sequence": 10
+      }
+    },
+    {
+      "character_id": "character_he_yuan",
+      "display_name": "何远",
+      "birth_year_offset": -17,
+      "birth_lunar_month": 11,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 8,
+      "path_id": "path_qingmu_vitality",
+      "realm_id": "realm_fetal_breath",
+      "life_state": "alive",
+      "cell_id": "cell_x1_y6",
+      "location_id": "location_cell_x1_y6_anchor",
+      "organization_id": "organization_qinglan",
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 24,
+          "ambition": 50,
+          "time_preference": 74,
+          "promise_keeping": 28,
+          "harm_attitude": 60,
+          "suspicion": 26
+        },
+        "life_axis_id": "life_axis_self_ascension",
+        "initial_goal_type_id": "goal_type_advance_cultivation",
+        "next_life_review_year_index": 7,
+        "next_life_review_month_sequence": 12
+      }
+    },
+    {
+      "character_id": "character_huo_xuanlie",
+      "display_name": "霍玄烈",
+      "birth_year_offset": -109,
+      "birth_lunar_month": 6,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 4,
+      "path_id": "path_chixiao_fire",
+      "realm_id": "realm_foundation",
+      "life_state": "alive",
+      "cell_id": "cell_x6_y4",
+      "location_id": "location_chixiao_fort",
+      "organization_id": "organization_chixiao",
+      "is_focus_character": true,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 25,
+          "ambition": 31,
+          "time_preference": 32,
+          "promise_keeping": 57,
+          "harm_attitude": 26,
+          "suspicion": 72
+        },
+        "life_axis_id": "life_axis_strengthen_organization",
+        "initial_goal_type_id": "goal_type_strengthen_organization",
+        "next_life_review_year_index": 7,
+        "next_life_review_month_sequence": 6
+      }
+    },
+    {
+      "character_id": "character_fang_chilie",
+      "display_name": "方赤烈",
+      "birth_year_offset": -82,
+      "birth_lunar_month": 12,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 19,
+      "path_id": "path_chixiao_fire",
+      "realm_id": "realm_foundation",
+      "life_state": "alive",
+      "cell_id": "cell_x6_y4",
+      "location_id": "location_chixiao_fort",
+      "organization_id": "organization_chixiao",
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 27,
+          "ambition": 44,
+          "time_preference": 33,
+          "promise_keeping": 73,
+          "harm_attitude": 21,
+          "suspicion": 51
+        },
+        "life_axis_id": "life_axis_self_ascension",
+        "initial_goal_type_id": "goal_type_advance_cultivation",
+        "next_life_review_year_index": 4,
+        "next_life_review_month_sequence": 3
+      }
+    },
+    {
+      "character_id": "character_zhu_mingsha",
+      "display_name": "祝明砂",
+      "birth_year_offset": -37,
+      "birth_lunar_month": 3,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 13,
+      "path_id": "path_chixiao_fire",
+      "realm_id": "realm_qi_refining",
+      "life_state": "alive",
+      "cell_id": "cell_x6_y4",
+      "location_id": "location_chixiao_fort",
+      "organization_id": "organization_chixiao",
+      "is_focus_character": true,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 62,
+          "ambition": 61,
+          "time_preference": 27,
+          "promise_keeping": 50,
+          "harm_attitude": 32,
+          "suspicion": 30
+        },
+        "life_axis_id": "life_axis_self_ascension",
+        "initial_goal_type_id": "goal_type_advance_cultivation",
+        "next_life_review_year_index": 8,
+        "next_life_review_month_sequence": 12
+      }
+    },
+    {
+      "character_id": "character_lu_yan",
+      "display_name": "陆焰",
+      "birth_year_offset": -44,
+      "birth_lunar_month": 9,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 23,
+      "path_id": "path_chixiao_fire",
+      "realm_id": "realm_qi_refining",
+      "life_state": "alive",
+      "cell_id": "cell_x6_y3",
+      "location_id": "location_cell_x6_y3_anchor",
+      "organization_id": "organization_chixiao",
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 27,
+          "ambition": 42,
+          "time_preference": 45,
+          "promise_keeping": 34,
+          "harm_attitude": 58,
+          "suspicion": 68
+        },
+        "life_axis_id": "life_axis_self_ascension",
+        "initial_goal_type_id": "goal_type_advance_cultivation",
+        "next_life_review_year_index": 2,
+        "next_life_review_month_sequence": 11
+      }
+    },
+    {
+      "character_id": "character_shi_zheng",
+      "display_name": "石铮",
+      "birth_year_offset": -31,
+      "birth_lunar_month": 5,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 10,
+      "path_id": "path_chixiao_fire",
+      "realm_id": "realm_qi_refining",
+      "life_state": "alive",
+      "cell_id": "cell_x6_y3",
+      "location_id": "location_cell_x6_y3_anchor",
+      "organization_id": "organization_chixiao",
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 80,
+          "ambition": 22,
+          "time_preference": 40,
+          "promise_keeping": 40,
+          "harm_attitude": 79,
+          "suspicion": 25
+        },
+        "life_axis_id": "life_axis_preserve_stability",
+        "initial_goal_type_id": "goal_type_preserve_stable_life",
+        "next_life_review_year_index": 9,
+        "next_life_review_month_sequence": 7
+      }
+    },
+    {
+      "character_id": "character_gao_huo",
+      "display_name": "高火",
+      "birth_year_offset": -19,
+      "birth_lunar_month": 1,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 17,
+      "path_id": "path_chixiao_fire",
+      "realm_id": "realm_fetal_breath",
+      "life_state": "alive",
+      "cell_id": "cell_x7_y4",
+      "location_id": "location_cell_x7_y4_anchor",
+      "organization_id": "organization_chixiao",
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 49,
+          "ambition": 69,
+          "time_preference": 32,
+          "promise_keeping": 21,
+          "harm_attitude": 54,
+          "suspicion": 78
+        },
+        "life_axis_id": "life_axis_self_ascension",
+        "initial_goal_type_id": "goal_type_advance_cultivation",
+        "next_life_review_year_index": 5,
+        "next_life_review_month_sequence": 11
+      }
+    },
+    {
+      "character_id": "character_meng_lian",
+      "display_name": "孟炼",
+      "birth_year_offset": -16,
+      "birth_lunar_month": 8,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 3,
+      "path_id": "path_chixiao_fire",
+      "realm_id": "realm_fetal_breath",
+      "life_state": "alive",
+      "cell_id": "cell_x7_y4",
+      "location_id": "location_cell_x7_y4_anchor",
+      "organization_id": "organization_chixiao",
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 37,
+          "ambition": 74,
+          "time_preference": 50,
+          "promise_keeping": 72,
+          "harm_attitude": 55,
+          "suspicion": 29
+        },
+        "life_axis_id": "life_axis_self_ascension",
+        "initial_goal_type_id": "goal_type_advance_cultivation",
+        "next_life_review_year_index": 6,
+        "next_life_review_month_sequence": 4
+      }
+    },
+    {
+      "character_id": "character_yun_zhiwei",
+      "display_name": "云知微",
+      "birth_year_offset": -54,
+      "birth_lunar_month": 4,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 12,
+      "path_id": "path_liuyun_talisman",
+      "realm_id": "realm_qi_refining",
+      "life_state": "alive",
+      "cell_id": "cell_x4_y6",
+      "location_id": "location_liuyun_temple",
+      "organization_id": "organization_liuyun",
+      "is_focus_character": true,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 56,
+          "ambition": 41,
+          "time_preference": 21,
+          "promise_keeping": 26,
+          "harm_attitude": 31,
+          "suspicion": 23
+        },
+        "life_axis_id": "life_axis_strengthen_organization",
+        "initial_goal_type_id": "goal_type_strengthen_organization",
+        "next_life_review_year_index": 4,
+        "next_life_review_month_sequence": 11
+      }
+    },
+    {
+      "character_id": "character_ji_qinghe",
+      "display_name": "纪轻鹤",
+      "birth_year_offset": -29,
+      "birth_lunar_month": 10,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 20,
+      "path_id": "path_liuyun_talisman",
+      "realm_id": "realm_qi_refining",
+      "life_state": "alive",
+      "cell_id": "cell_x4_y6",
+      "location_id": "location_liuyun_temple",
+      "organization_id": "organization_liuyun",
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 29,
+          "ambition": 27,
+          "time_preference": 69,
+          "promise_keeping": 60,
+          "harm_attitude": 24,
+          "suspicion": 70
+        },
+        "life_axis_id": "life_axis_pursue_knowledge",
+        "initial_goal_type_id": "goal_type_accumulate_knowledge",
+        "next_life_review_year_index": 8,
+        "next_life_review_month_sequence": 4
+      }
+    },
+    {
+      "character_id": "character_tao_xiaofu",
+      "display_name": "陶小符",
+      "birth_year_offset": -18,
+      "birth_lunar_month": 2,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 7,
+      "path_id": "path_liuyun_talisman",
+      "realm_id": "realm_fetal_breath",
+      "life_state": "alive",
+      "cell_id": "cell_x4_y6",
+      "location_id": "location_liuyun_temple",
+      "organization_id": "organization_liuyun",
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 43,
+          "ambition": 21,
+          "time_preference": 39,
+          "promise_keeping": 24,
+          "harm_attitude": 54,
+          "suspicion": 36
+        },
+        "life_axis_id": "life_axis_pursue_knowledge",
+        "initial_goal_type_id": "goal_type_accumulate_knowledge",
+        "next_life_review_year_index": 2,
+        "next_life_review_month_sequence": 10
+      }
+    },
+    {
+      "character_id": "character_lin_azhi",
+      "display_name": "林阿枝",
+      "birth_year_offset": -15,
+      "birth_lunar_month": 6,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 24,
+      "path_id": "path_liuyun_talisman",
+      "realm_id": "realm_fetal_breath",
+      "life_state": "alive",
+      "cell_id": "cell_x4_y6",
+      "location_id": "location_liuyun_temple",
+      "organization_id": "organization_liuyun",
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 78,
+          "ambition": 68,
+          "time_preference": 67,
+          "promise_keeping": 79,
+          "harm_attitude": 75,
+          "suspicion": 42
+        },
+        "life_axis_id": "life_axis_pursue_knowledge",
+        "initial_goal_type_id": "goal_type_accumulate_knowledge",
+        "next_life_review_year_index": 1,
+        "next_life_review_month_sequence": 2
+      }
+    },
+    {
+      "character_id": "character_jiang_hanting",
+      "display_name": "江寒汀",
+      "birth_year_offset": -113,
+      "birth_lunar_month": 11,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 9,
+      "path_id": "path_hanyuan_water",
+      "realm_id": "realm_foundation",
+      "life_state": "alive",
+      "cell_id": "cell_x2_y7",
+      "location_id": "location_hanyuan_pool",
+      "organization_id": null,
+      "is_focus_character": true,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 27,
+          "ambition": 57,
+          "time_preference": 61,
+          "promise_keeping": 62,
+          "harm_attitude": 29,
+          "suspicion": 28
+        },
+        "life_axis_id": "life_axis_seek_freedom",
+        "initial_goal_type_id": "goal_type_explore_world",
+        "next_life_review_year_index": 4,
+        "next_life_review_month_sequence": 10
+      }
+    },
+    {
+      "character_id": "character_xia_zhou",
+      "display_name": "夏舟",
+      "birth_year_offset": -47,
+      "birth_lunar_month": 5,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 18,
+      "path_id": "path_hanyuan_water",
+      "realm_id": "realm_qi_refining",
+      "life_state": "alive",
+      "cell_id": "cell_x3_y3",
+      "location_id": "location_four_way_post",
+      "organization_id": null,
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 77,
+          "ambition": 79,
+          "time_preference": 28,
+          "promise_keeping": 71,
+          "harm_attitude": 28,
+          "suspicion": 65
+        },
+        "life_axis_id": "life_axis_seek_freedom",
+        "initial_goal_type_id": "goal_type_explore_world",
+        "next_life_review_year_index": 6,
+        "next_life_review_month_sequence": 10
+      }
+    },
+    {
+      "character_id": "character_mo_qing",
+      "display_name": "莫青",
+      "birth_year_offset": -36,
+      "birth_lunar_month": 9,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 2,
+      "path_id": "path_qingmu_vitality",
+      "realm_id": "realm_qi_refining",
+      "life_state": "alive",
+      "cell_id": "cell_x4_y4",
+      "location_id": "location_sunken_wood_ruin",
+      "organization_id": null,
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 64,
+          "ambition": 20,
+          "time_preference": 67,
+          "promise_keeping": 40,
+          "harm_attitude": 51,
+          "suspicion": 65
+        },
+        "life_axis_id": "life_axis_seek_freedom",
+        "initial_goal_type_id": "goal_type_explore_world",
+        "next_life_review_year_index": 3,
+        "next_life_review_month_sequence": 12
+      }
+    },
+    {
+      "character_id": "character_yan_wuji",
+      "display_name": "燕无羁",
+      "birth_year_offset": -42,
+      "birth_lunar_month": 1,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 14,
+      "path_id": "path_taixu_sword",
+      "realm_id": "realm_qi_refining",
+      "life_state": "alive",
+      "cell_id": "cell_x4_y2",
+      "location_id": "location_cloudbreak_pass",
+      "organization_id": null,
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 42,
+          "ambition": 57,
+          "time_preference": 52,
+          "promise_keeping": 68,
+          "harm_attitude": 67,
+          "suspicion": 24
+        },
+        "life_axis_id": "life_axis_seek_freedom",
+        "initial_goal_type_id": "goal_type_explore_world",
+        "next_life_review_year_index": 4,
+        "next_life_review_month_sequence": 10
+      }
+    },
+    {
+      "character_id": "character_han_xiaoyu",
+      "display_name": "韩小雨",
+      "birth_year_offset": -21,
+      "birth_lunar_month": 7,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 5,
+      "path_id": "path_hanyuan_water",
+      "realm_id": "realm_fetal_breath",
+      "life_state": "alive",
+      "cell_id": "cell_x3_y6",
+      "location_id": "location_south_marsh_market",
+      "organization_id": null,
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 54,
+          "ambition": 23,
+          "time_preference": 56,
+          "promise_keeping": 22,
+          "harm_attitude": 75,
+          "suspicion": 25
+        },
+        "life_axis_id": "life_axis_seek_freedom",
+        "initial_goal_type_id": "goal_type_explore_world",
+        "next_life_review_year_index": 8,
+        "next_life_review_month_sequence": 6
+      }
+    },
+    {
+      "character_id": "character_yu_shuang",
+      "display_name": "俞霜",
+      "birth_year_offset": -19,
+      "birth_lunar_month": 12,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 11,
+      "path_id": "path_hanyuan_water",
+      "realm_id": "realm_fetal_breath",
+      "life_state": "alive",
+      "cell_id": "cell_x5_y4",
+      "location_id": "location_mirror_river_ferry",
+      "organization_id": null,
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 53,
+          "ambition": 60,
+          "time_preference": 73,
+          "promise_keeping": 59,
+          "harm_attitude": 47,
+          "suspicion": 51
+        },
+        "life_axis_id": "life_axis_seek_freedom",
+        "initial_goal_type_id": "goal_type_explore_world",
+        "next_life_review_year_index": 7,
+        "next_life_review_month_sequence": 8
+      }
+    },
+    {
+      "character_id": "character_chen_lu",
+      "display_name": "陈露",
+      "birth_year_offset": -17,
+      "birth_lunar_month": 3,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 26,
+      "path_id": "path_hanyuan_water",
+      "realm_id": "realm_fetal_breath",
+      "life_state": "alive",
+      "cell_id": "cell_x6_y0",
+      "location_id": "location_cell_x6_y0_anchor",
+      "organization_id": null,
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 33,
+          "ambition": 42,
+          "time_preference": 75,
+          "promise_keeping": 70,
+          "harm_attitude": 41,
+          "suspicion": 48
+        },
+        "life_axis_id": "life_axis_seek_freedom",
+        "initial_goal_type_id": "goal_type_explore_world",
+        "next_life_review_year_index": 2,
+        "next_life_review_month_sequence": 3
+      }
+    },
+    {
+      "character_id": "character_pang_shan",
+      "display_name": "庞山",
+      "birth_year_offset": -24,
+      "birth_lunar_month": 8,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 8,
+      "path_id": "path_xuanyue_body",
+      "realm_id": "realm_fetal_breath",
+      "life_state": "alive",
+      "cell_id": "cell_x0_y2",
+      "location_id": "location_xuansha_mine",
+      "organization_id": null,
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 66,
+          "ambition": 49,
+          "time_preference": 69,
+          "promise_keeping": 33,
+          "harm_attitude": 38,
+          "suspicion": 59
+        },
+        "life_axis_id": "life_axis_seek_freedom",
+        "initial_goal_type_id": "goal_type_explore_world",
+        "next_life_review_year_index": 4,
+        "next_life_review_month_sequence": 11
+      }
+    },
+    {
+      "character_id": "character_luo_hong",
+      "display_name": "罗红",
+      "birth_year_offset": -20,
+      "birth_lunar_month": 4,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 16,
+      "path_id": "path_chixiao_fire",
+      "realm_id": "realm_fetal_breath",
+      "life_state": "alive",
+      "cell_id": "cell_x3_y3",
+      "location_id": "location_four_way_post",
+      "organization_id": null,
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 33,
+          "ambition": 27,
+          "time_preference": 23,
+          "promise_keeping": 67,
+          "harm_attitude": 54,
+          "suspicion": 46
+        },
+        "life_axis_id": "life_axis_seek_freedom",
+        "initial_goal_type_id": "goal_type_explore_world",
+        "next_life_review_year_index": 3,
+        "next_life_review_month_sequence": 11
+      }
+    },
+    {
+      "character_id": "character_wen_yun",
+      "display_name": "闻云",
+      "birth_year_offset": -16,
+      "birth_lunar_month": 10,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 6,
+      "path_id": "path_liuyun_talisman",
+      "realm_id": "realm_fetal_breath",
+      "life_state": "alive",
+      "cell_id": "cell_x3_y6",
+      "location_id": "location_south_marsh_market",
+      "organization_id": null,
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 74,
+          "ambition": 55,
+          "time_preference": 52,
+          "promise_keeping": 72,
+          "harm_attitude": 35,
+          "suspicion": 59
+        },
+        "life_axis_id": "life_axis_seek_freedom",
+        "initial_goal_type_id": "goal_type_explore_world",
+        "next_life_review_year_index": 10,
+        "next_life_review_month_sequence": 3
+      }
+    }
+  ]
+}

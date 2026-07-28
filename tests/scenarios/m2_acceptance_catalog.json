@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "scenarios": [
+    {
+      "id": "A",
+      "display_name": "长期修炼连续性",
+      "test_suite": "res://tests/unit/test_m24_job_state_machine.gd",
+      "evidence": "跨月保持同一修炼Job、策略与累计进度"
+    },
+    {
+      "id": "B",
+      "display_name": "受伤打断与恢复",
+      "test_suite": "res://tests/unit/test_m24_job_state_machine.gd",
+      "evidence": "紧急伤势议题中断普通Job并完成恢复"
+    },
+    {
+      "id": "C",
+      "display_name": "资源瓶颈闭环",
+      "test_suite": "res://tests/unit/test_m25_livelihood_jobs.gd",
+      "evidence": "识别缺口、移动、获取资源并返回发展计划"
+    },
+    {
+      "id": "D",
+      "display_name": "人格差异决策",
+      "test_suite": "res://tests/unit/test_m23_strategy_planning.gd",
+      "evidence": "相同领域候选下形成稳定且可解释的不同策略"
+    },
+    {
+      "id": "E",
+      "display_name": "优势挑战胜利",
+      "test_suite": "res://tests/unit/test_m26_wilderness_challenges.gd",
+      "evidence": "高能力人物胜利并创建真实奖励物品"
+    },
+    {
+      "id": "F",
+      "display_name": "劣势主动撤退",
+      "test_suite": "res://tests/unit/test_m26_wilderness_challenges.gd",
+      "evidence": "谨慎人物主动撤退且不消耗挑战随机流"
+    },
+    {
+      "id": "G",
+      "display_name": "挑战失败恢复闭环",
+      "test_suite": "res://tests/unit/test_m26_wilderness_challenges.gd",
+      "evidence": "失败受伤、紧急恢复并恢复健康"
+    },
+    {
+      "id": "H",
+      "display_name": "死亡退出与地点掉落",
+      "test_suite": "res://tests/unit/test_m26_wilderness_challenges.gd",
+      "evidence": "死亡退出规划、持有物转为地点归属"
+    }
+  ]
+}

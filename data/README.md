@@ -14,6 +14,18 @@
 
 运行时不访问网络，也不使用公历年作为世界显示；只读取已纳入版本控制的 CSV。
 
+## M1—M2 批量定义
+
+- `tables/realms.csv`：胎息、练气、筑基、紫府四个境界；
+- `tables/paths.csv`：六条道途及其在当前场景中的最高开放境界；
+- `tables/life_axes.csv`：M2 人生主轴定义；
+- `tables/long_term_goal_types.csv`：M2 长期目标类型；
+- `tables/planning_strategies.csv`：M2.3—M2.5 有界候选策略、目标/议题领域、瓶颈、近期步骤类型及人格评分权重，包含伤势恢复和资源缺口策略；
+- `tables/wilderness_challenges.csv`：M2.6 野外挑战地点、难度、撤退/伤势/致死门槛、工作量和奖励引用；
+- `tables/item_definitions.csv`：M2.6 首批真实挑战掉落物定义；
+- 后续技能、道具物品、Job、伤势、野外挑战和掉落表继续使用 CSV；
+- 地图、地点、路线、人物、人格基底、宗门与领地组合关系统一进入 `scenarios/*.json`。
+
 ## 配置启动规则
 
 所有清单内文件必须先通过 SHA-256、字段 schema、类型、主键和引用校验，然后才能创建 `WorldState`。数据错误时必须整体失败，不使用默认值或忽略错误行。

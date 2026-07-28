@@ -17,9 +17,9 @@ func execute(command: SimulationCommand) -> CommandExecutionResult:
 	result.command = command
 	result.validation = _validate(command)
 	if result.validation.is_accepted:
-		result.event = _apply_advance_time(command)
+		result.add_event(_apply_advance_time(command))
 	else:
-		result.event = _create_rejection_event(command, result.validation)
+		result.add_event(_create_rejection_event(command, result.validation))
 	if result.event != null:
 		_world_state.event_store.append(result.event)
 	return result

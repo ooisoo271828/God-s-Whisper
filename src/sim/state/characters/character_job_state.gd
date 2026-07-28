@@ -1,0 +1,79 @@
+class_name CharacterJobState
+extends RefCounted
+
+const ALLOWED_TYPES: Array[StringName] = [&"cultivate", &"move", &"recover", &"gather_resource", &"socialize", &"information", &"routine", &"wilderness_challenge"]
+const ALLOWED_STATUSES: Array[StringName] = [&"scheduled", &"running", &"interrupted", &"succeeded", &"failed", &"cancelled"]
+const ALLOWED_INTERRUPT_POLICIES: Array[StringName] = [&"immediate", &"checkpoint", &"locked"]
+
+var runtime_id: int = 0
+var job_type: StringName = &""
+var source_strategy_runtime_id: int = 0
+var source_plan_step_runtime_id: int = 0
+var status: StringName = &"scheduled"
+var workload: int = 0
+var progress: int = 0
+var effective_speed: int = 1
+var created_sim_tick: int = 0
+var started_sim_tick: int = -1
+var last_update_sim_tick: int = 0
+var expected_completion_sim_tick: int = -1
+var interrupt_policy: StringName = &"immediate"
+var progress_retention_percent: int = 100
+var origin_location_runtime_id: int = 0
+var target_location_runtime_id: int = 0
+var route_runtime_id: int = 0
+var target_character_runtime_id: int = 0
+var is_fallback: bool = false
+var fallback_reason_code: StringName = &""
+var challenge_definition_id: StringName = &""
+var resolution_audit: Dictionary = {}
+var result_code: StringName = &""
+var interrupt_reason_code: StringName = &""
+var revision: int = 1
+
+
+func validate(context: String) -> Array[String]:
+	var errors: Array[String] = []
+	if runtime_id <= 0 or not ALLOWED_TYPES.has(job_type):
+		errors.append("%s Job 必须有运行ID和合法类型。" % context)
+	if source_strategy_runtime_id <= 0 or source_plan_step_runtime_id <= 0:
+		errors.append("%s Job 必须引用策略和计划步骤。" % context)
+	if not ALLOWED_STATUSES.has(status) or not ALLOWED_INTERRUPT_POLICIES.has(interrupt_policy):
+		errors.append("%s Job 状态或中断策略非法。" % context)
+	if workload <= 0 or progress < 0 or progress > workload or effective_speed <= 0:
+		errors.append("%s Job 工作量、进度或速度非法。" % context)
+	if created_sim_tick < 0 or last_update_sim_tick < created_sim_tick or revision <= 0:
+		errors.append("%s Job 时刻或修订号非法。" % context)
+	if progress_retention_percent < 0 or progress_retention_percent > 100:
+		errors.append("%s Job 进度保留率非法。" % context)
+	return errors
+
+
+func to_canonical_dict() -> Dictionary:
+	return {
+		"created_sim_tick": created_sim_tick,
+		"challenge_definition_id": String(challenge_definition_id),
+		"effective_speed": effective_speed,
+		"expected_completion_sim_tick": expected_completion_sim_tick,
+		"interrupt_policy": String(interrupt_policy),
+		"interrupt_reason_code": String(interrupt_reason_code),
+		"is_fallback": is_fallback,
+		"fallback_reason_code": String(fallback_reason_code),
+		"job_type": String(job_type),
+		"last_update_sim_tick": last_update_sim_tick,
+		"origin_location_runtime_id": origin_location_runtime_id,
+		"progress": progress,
+		"progress_retention_percent": progress_retention_percent,
+		"result_code": String(result_code),
+		"revision": revision,
+		"resolution_audit": resolution_audit.duplicate(true),
+		"route_runtime_id": route_runtime_id,
+		"runtime_id": runtime_id,
+		"source_plan_step_runtime_id": source_plan_step_runtime_id,
+		"source_strategy_runtime_id": source_strategy_runtime_id,
+		"started_sim_tick": started_sim_tick,
+		"status": String(status),
+		"target_location_runtime_id": target_location_runtime_id,
+		"target_character_runtime_id": target_character_runtime_id,
+		"workload": workload,
+	}
