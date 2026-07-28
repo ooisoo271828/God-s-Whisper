@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://bba5kasfoalm4"
+
+[deps]
+
+files=["res://data/tables/calendar_years.heavenly.translation", "res://data/tables/calendar_years.earthly.translation", "res://data/tables/calendar_years.ganzhi.translation", "res://data/tables/calendar_years.month.translation"]
+
+source_file="res://data/tables/calendar_years.csv"
+dest_files=["res://data/tables/calendar_years.heavenly.translation", "res://data/tables/calendar_years.earthly.translation", "res://data/tables/calendar_years.ganzhi.translation", "res://data/tables/calendar_years.month.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

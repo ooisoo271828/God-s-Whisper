@@ -1,0 +1,29 @@
+{
+  "manifest_schema_version": 1,
+  "data_version": "test-bad-hash-1",
+  "minimum_rules_version": "0.1.0",
+  "maximum_rules_version_exclusive": "0.2.0",
+  "calendar_profile": {
+    "id": "test_calendar",
+    "version": 1
+  },
+  "files": [
+    {
+      "id": "calendar_years",
+      "path": "res://data/tables/calendar_years.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 10,
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "columns": [
+        {"name": "year_index", "type": "int", "min": 0, "max": 59},
+        {"name": "heavenly_stem", "type": "string", "allow_empty": false},
+        {"name": "earthly_branch", "type": "string", "allow_empty": false},
+        {"name": "ganzhi", "type": "string", "allow_empty": false},
+        {"name": "month_count", "type": "int", "min": 12, "max": 13}
+      ],
+      "primary_key": ["year_index"],
+      "references": []
+    }
+  ]
+}

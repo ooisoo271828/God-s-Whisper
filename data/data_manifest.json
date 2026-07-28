@@ -1,0 +1,52 @@
+{
+  "manifest_schema_version": 1,
+  "data_version": "m0.1.0",
+  "minimum_rules_version": "0.1.0",
+  "maximum_rules_version_exclusive": "0.2.0",
+  "calendar_profile": {
+    "id": "hko_1984_2043_jiazi_v1",
+    "version": 1
+  },
+  "files": [
+    {
+      "id": "calendar_years",
+      "path": "res://data/tables/calendar_years.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 10,
+      "sha256": "52bec27e2718504b81ddc67a640c9008dea85498ffd7acb73ec6937cb49b2bd9",
+      "columns": [
+        {"name": "year_index", "type": "int", "min": 0, "max": 59},
+        {"name": "heavenly_stem", "type": "string", "allow_empty": false},
+        {"name": "earthly_branch", "type": "string", "allow_empty": false},
+        {"name": "ganzhi", "type": "string", "allow_empty": false},
+        {"name": "month_count", "type": "int", "min": 12, "max": 13}
+      ],
+      "primary_key": ["year_index"],
+      "references": []
+    },
+    {
+      "id": "calendar_months",
+      "path": "res://data/tables/calendar_months.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 20,
+      "sha256": "c35a0465ace845adee155ff9107d2317e9b7cff95661ce48aeddce700205dc97",
+      "columns": [
+        {"name": "year_index", "type": "int", "min": 0, "max": 59},
+        {"name": "month_sequence", "type": "int", "min": 1, "max": 13},
+        {"name": "lunar_month", "type": "int", "min": 1, "max": 12},
+        {"name": "is_leap", "type": "bool"},
+        {"name": "day_count", "type": "int", "min": 29, "max": 30}
+      ],
+      "primary_key": ["year_index", "month_sequence"],
+      "references": [
+        {
+          "source_columns": ["year_index"],
+          "target_file_id": "calendar_years",
+          "target_columns": ["year_index"]
+        }
+      ]
+    }
+  ]
+}

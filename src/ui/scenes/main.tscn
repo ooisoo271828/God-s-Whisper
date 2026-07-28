@@ -1,0 +1,233 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/app/app_root.gd" id="1_app"]
+
+[node name="Main" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_app")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.035, 0.045, 0.06, 1)
+mouse_filter = 2
+
+[node name="PageMargin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 32.0
+offset_top = 24.0
+offset_right = -32.0
+offset_bottom = -24.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Page" type="VBoxContainer" parent="PageMargin"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Title" type="Label" parent="PageMargin/Page"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.87, 0.91, 0.98, 1)
+theme_override_font_sizes/font_size = 30
+text = "God's Whisper"
+
+[node name="Subtitle" type="Label" parent="PageMargin/Page"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.64, 0.75, 1)
+theme_override_font_sizes/font_size = 16
+text = "M0 模拟核心启动台"
+
+[node name="StatusPanel" type="PanelContainer" parent="PageMargin/Page"]
+layout_mode = 2
+
+[node name="StatusMargin" type="MarginContainer" parent="PageMargin/Page/StatusPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 16
+
+[node name="StatusGrid" type="GridContainer" parent="PageMargin/Page/StatusPanel/StatusMargin"]
+layout_mode = 2
+columns = 2
+theme_override_constants/h_separation = 24
+theme_override_constants/v_separation = 10
+
+[node name="EngineLabel" type="Label" parent="PageMargin/Page/StatusPanel/StatusMargin/StatusGrid"]
+layout_mode = 2
+text = "Godot 版本"
+
+[node name="EngineValue" type="Label" parent="PageMargin/Page/StatusPanel/StatusMargin/StatusGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "-"
+
+[node name="ProjectVersionLabel" type="Label" parent="PageMargin/Page/StatusPanel/StatusMargin/StatusGrid"]
+layout_mode = 2
+text = "项目版本"
+
+[node name="ProjectVersionValue" type="Label" parent="PageMargin/Page/StatusPanel/StatusMargin/StatusGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "-"
+
+[node name="RulesVersionLabel" type="Label" parent="PageMargin/Page/StatusPanel/StatusMargin/StatusGrid"]
+layout_mode = 2
+text = "规则版本"
+
+[node name="RulesVersionValue" type="Label" parent="PageMargin/Page/StatusPanel/StatusMargin/StatusGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "-"
+
+[node name="StatusLabel" type="Label" parent="PageMargin/Page/StatusPanel/StatusMargin/StatusGrid"]
+layout_mode = 2
+text = "模拟状态"
+
+[node name="StatusValue" type="Label" parent="PageMargin/Page/StatusPanel/StatusMargin/StatusGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "-"
+
+[node name="SeedLabel" type="Label" parent="PageMargin/Page/StatusPanel/StatusMargin/StatusGrid"]
+layout_mode = 2
+text = "世界种子"
+
+[node name="SeedValue" type="Label" parent="PageMargin/Page/StatusPanel/StatusMargin/StatusGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "-"
+
+[node name="TickLabel" type="Label" parent="PageMargin/Page/StatusPanel/StatusMargin/StatusGrid"]
+layout_mode = 2
+text = "绝对 SimTick"
+
+[node name="TickValue" type="Label" parent="PageMargin/Page/StatusPanel/StatusMargin/StatusGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "-"
+
+[node name="CalendarLabel" type="Label" parent="PageMargin/Page/StatusPanel/StatusMargin/StatusGrid"]
+layout_mode = 2
+text = "世界历法"
+
+[node name="CalendarValue" type="Label" parent="PageMargin/Page/StatusPanel/StatusMargin/StatusGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "-"
+
+[node name="DataVersionLabel" type="Label" parent="PageMargin/Page/StatusPanel/StatusMargin/StatusGrid"]
+layout_mode = 2
+text = "数据版本"
+
+[node name="DataVersionValue" type="Label" parent="PageMargin/Page/StatusPanel/StatusMargin/StatusGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "-"
+
+[node name="ManifestHashLabel" type="Label" parent="PageMargin/Page/StatusPanel/StatusMargin/StatusGrid"]
+layout_mode = 2
+text = "清单哈希"
+
+[node name="ManifestHashValue" type="Label" parent="PageMargin/Page/StatusPanel/StatusMargin/StatusGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "-"
+
+[node name="NextIdLabel" type="Label" parent="PageMargin/Page/StatusPanel/StatusMargin/StatusGrid"]
+layout_mode = 2
+text = "下一运行 ID"
+
+[node name="NextIdValue" type="Label" parent="PageMargin/Page/StatusPanel/StatusMargin/StatusGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "-"
+
+[node name="RandomLabel" type="Label" parent="PageMargin/Page/StatusPanel/StatusMargin/StatusGrid"]
+layout_mode = 2
+text = "随机服务"
+
+[node name="RandomValue" type="Label" parent="PageMargin/Page/StatusPanel/StatusMargin/StatusGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "-"
+
+[node name="EventCountLabel" type="Label" parent="PageMargin/Page/StatusPanel/StatusMargin/StatusGrid"]
+layout_mode = 2
+text = "领域事件数"
+
+[node name="EventCountValue" type="Label" parent="PageMargin/Page/StatusPanel/StatusMargin/StatusGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "-"
+
+[node name="StateHashLabel" type="Label" parent="PageMargin/Page/StatusPanel/StatusMargin/StatusGrid"]
+layout_mode = 2
+text = "权威状态哈希"
+
+[node name="StateHashValue" type="Label" parent="PageMargin/Page/StatusPanel/StatusMargin/StatusGrid"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "-"
+
+[node name="DebugControls" type="HBoxContainer" parent="PageMargin/Page"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="SeedLabel" type="Label" parent="PageMargin/Page/DebugControls"]
+layout_mode = 2
+text = "调试种子"
+
+[node name="SeedInput" type="LineEdit" parent="PageMargin/Page/DebugControls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+placeholder_text = "输入int64整数"
+
+[node name="InitializeButton" type="Button" parent="PageMargin/Page/DebugControls"]
+layout_mode = 2
+text = "初始化世界"
+
+[node name="ResetButton" type="Button" parent="PageMargin/Page/DebugControls"]
+layout_mode = 2
+text = "重置同种子"
+
+[node name="TestAdvanceButton" type="Button" parent="PageMargin/Page/DebugControls"]
+layout_mode = 2
+text = "测试推进一日"
+
+[node name="LogTitle" type="Label" parent="PageMargin/Page"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "系统日志"
+
+[node name="LogView" type="RichTextLabel" parent="PageMargin/Page"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 260)
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/default_color = Color(0.72, 0.79, 0.87, 1)
+text = "等待模拟会话初始化……"
+fit_content = true
+scroll_active = true
+
+[node name="Footer" type="Label" parent="PageMargin/Page"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.46, 0.52, 0.61, 1)
+text = "当前已接入命令验证、结构化事件、稳定排序、状态哈希、稳定ID、具名随机流与真实农历循环。"
+
+[connection signal="pressed" from="PageMargin/Page/DebugControls/InitializeButton" to="." method="_on_initialize_pressed"]
+[connection signal="pressed" from="PageMargin/Page/DebugControls/ResetButton" to="." method="_on_reset_pressed"]
+[connection signal="pressed" from="PageMargin/Page/DebugControls/TestAdvanceButton" to="." method="_on_test_advance_pressed"]

@@ -1,0 +1,26 @@
+{
+  "manifest_schema_version": 1,
+  "data_version": "test-duplicate-key-1",
+  "minimum_rules_version": "0.1.0",
+  "maximum_rules_version_exclusive": "0.2.0",
+  "calendar_profile": {
+    "id": "test_calendar",
+    "version": 1
+  },
+  "files": [
+    {
+      "id": "duplicate_definitions",
+      "path": "res://tests/fixtures/config_duplicate_ids.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 10,
+      "sha256": "c49f99e7465be433035fc568c522983b2f762b1995ee87d4abff297bef363a05",
+      "columns": [
+        {"name": "definition_id", "type": "definition_id"},
+        {"name": "value", "type": "int", "min": 0, "max": 100}
+      ],
+      "primary_key": ["definition_id"],
+      "references": []
+    }
+  ]
+}

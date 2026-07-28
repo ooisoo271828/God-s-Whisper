@@ -4,9 +4,10 @@
 .idea/
 .vscode/
 
-# Godot generated cache
+# Godot generated cache and platform builds
 .godot/
 .import/
+/android/
 
 # Local environment and logs
 .env

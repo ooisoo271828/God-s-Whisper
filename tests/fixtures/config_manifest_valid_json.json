@@ -1,0 +1,21 @@
+{
+  "manifest_schema_version": 1,
+  "data_version": "test-json-1",
+  "minimum_rules_version": "0.1.0",
+  "maximum_rules_version_exclusive": "0.2.0",
+  "calendar_profile": {
+    "id": "test_calendar",
+    "version": 1
+  },
+  "files": [
+    {
+      "id": "json_document",
+      "path": "res://tests/fixtures/config_valid_document.json",
+      "format": "json",
+      "schema_version": 1,
+      "load_order": 10,
+      "sha256": "6e450d235686996a35f2d6301e14c7a5e789268f64e1ad2b5199909dedaa1b33",
+      "root_type": "dictionary"
+    }
+  ]
+}

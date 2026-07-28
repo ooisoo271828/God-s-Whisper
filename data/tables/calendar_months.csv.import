@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://bw8e6esft0rcm"
+
+[deps]
+
+files=["res://data/tables/calendar_months.month.translation", "res://data/tables/calendar_months.lunar.translation", "res://data/tables/calendar_months.is.translation", "res://data/tables/calendar_months.day.translation"]
+
+source_file="res://data/tables/calendar_months.csv"
+dest_files=["res://data/tables/calendar_months.month.translation", "res://data/tables/calendar_months.lunar.translation", "res://data/tables/calendar_months.is.translation", "res://data/tables/calendar_months.day.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true
