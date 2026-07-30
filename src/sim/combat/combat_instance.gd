@@ -3,23 +3,37 @@ extends RefCounted
 
 # Combat state machine
 enum State { PENDING, ACTIVE, FINISHED }
-enum Action { NONE, ATTACK, DEFEND, RETREAT, SURRENDER }
+enum Skill {
+	NONE,
+	LIGHT_ATTACK,    # 80% ATK, fast
+	HEAVY_ATTACK,    # 150% ATK, slow
+	PRECISE_STRIKE,  # 120% ATK, ignores defense bonus
+	DEFENSIVE_STANCE # 60% ATK, +30% defense
+}
 
 # Formula: damage = max(1, attacker_attack * skill_mult - defender_defense * reduction)
-const BASE_SKILL_MULT: int = 100  # 100% = 1.0x in fixed-point
-const BASE_DEFENSE_REDUCTION: int = 50  # 50% = 0.5x in fixed-point
+const FIXED_POINT_SCALE: int = 100
 const RETREAT_HP_THRESHOLD: int = 30  # 30% max_hp
 const SURRENDER_HP_THRESHOLD: int = 20  # 20% max_hp
-const FIXED_POINT_SCALE: int = 100
+const LOOT_ITEM_COUNT: int = 2  # Max items looted after combat
+
+# Skill definitions: {mult, defense_penalty_pct, speed_mod, cooldown}
+const SKILL_DEFS: Dictionary = {
+	Skill.LIGHT_ATTACK: {"mult": 80, "def_penalty": 0, "speed_mod": 0, "name": "轻击"},
+	Skill.HEAVY_ATTACK: {"mult": 150, "def_penalty": 0, "speed_mod": -20, "name": "重击"},
+	Skill.PRECISE_STRIKE: {"mult": 120, "def_penalty": 50, "speed_mod": 10, "name": "精准打击"},
+	Skill.DEFENSIVE_STANCE: {"mult": 60, "def_penalty": 0, "speed_mod": 0, "name": "防御姿态"},
+}
 
 var runtime_id: int = 0
 var state: State = State.PENDING
-var participants: Array[Dictionary] = []  # [{runtime_id, name, hp, atk, def, spd, action, action_target}]
+var participants: Array[Dictionary] = []
 var tick_count: int = 0
-var combat_log: Array[Dictionary] = []  # [{tick, actor_id, action, damage, target_id, hp_after, msg}]
+var combat_log: Array[Dictionary] = []
 var initiator_runtime_id: int = 0
 var target_runtime_id: int = 0
-var world_state: Variant  # weak reference
+var world_state: Variant
+var loot_results: Array[Dictionary] = []
 
 
 func _init(combat_runtime_id: int, initiator_id: int, target_id: int, ws: Variant) -> void:
@@ -44,9 +58,11 @@ func _get_character_dict(character_runtime_id: int) -> Dictionary:
 	if world_state == null:
 		return {}
 	var char_state: Variant = world_state.characters.get_character(character_runtime_id)
-	if char_state == null:
+	if char_state == null or char_state.decision_state == null or char_state.decision_state.personality == null:
 		return {}
-	var vital: Dictionary = char_state.vital_state
+	var vital = char_state.vital_state
+	var effective: Dictionary = char_state.decision_state.personality.get_effective_values()
+	var risk: int = int(effective.get("risk_taking", 50))
 	return {
 		"runtime_id": character_runtime_id,
 		"name": char_state.display_name,
@@ -55,11 +71,22 @@ func _get_character_dict(character_runtime_id: int) -> Dictionary:
 		"attack": vital.attack,
 		"defense": vital.defense,
 		"speed": vital.speed,
-		"action": Action.NONE,
-		"action_target": 0,
+		"skill": Skill.NONE,
+		"skill_cooldown": 0,
+		"skill_target": 0,
 		"is_defending": false,
 		"is_incapacitated": false,
+		"risk_taking": risk,
 	}
+
+
+func _apply_combat_attributes(char_state: Variant, vital: Variant) -> void:
+	var realm_rank: int = char_state.cultivation_state.realm_rank if char_state.has("cultivation_state") else 0
+	vital.max_hp = 80 + realm_rank * 20
+	vital.current_hp = vital.max_hp
+	vital.attack = 8 + realm_rank * 4
+	vital.defense = 5 + realm_rank * 3
+	vital.speed = 8 + realm_rank * 2
 
 
 func start() -> bool:
@@ -67,7 +94,6 @@ func start() -> bool:
 		return false
 	state = State.ACTIVE
 	tick_count = 0
-	# Sort by speed descending for initial action order
 	participants.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return int(a["speed"]) > int(b["speed"])
 	)
@@ -87,33 +113,34 @@ func process_tick() -> bool:
 		_finish(&"last_man_standing")
 		return true
 
-	# Each alive participant auto-selects action
-	for p: Dictionary in alive:
-		_select_action(p)
+	# Reduce cooldowns
+	for p: Dictionary in participants:
+		p["skill_cooldown"] = maxi(0, int(p["skill_cooldown"]) - 1)
 
-	# Resolve actions in speed order
+	# Select and resolve actions
+	for p: Dictionary in alive:
+		_select_skill(p)
 	alive.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return int(a["speed"]) > int(b["speed"])
+		var a_spd: int = int(a["speed"]) + SKILL_DEFS.get(int(a["skill"]), {}).get("speed_mod", 0)
+		var b_spd: int = int(b["speed"]) + SKILL_DEFS.get(int(b["skill"]), {}).get("speed_mod", 0)
+		if a_spd != b_spd: return a_spd > b_spd
+		return int(a["runtime_id"]) < int(b["runtime_id"])
 	)
 	for attacker: Dictionary in alive:
-		var action: int = int(attacker["action"])
-		if action == Action.NONE:
+		var skill: int = int(attacker["skill"])
+		if skill == Skill.NONE:
 			continue
 		var target: Dictionary = _find_target(attacker)
 		if target.is_empty():
 			continue
-		match action:
-			Action.ATTACK:
-				_resolve_attack(attacker, target)
-			Action.DEFEND:
+		match skill:
+			Skill.LIGHT_ATTACK, Skill.HEAVY_ATTACK, Skill.PRECISE_STRIKE:
+				_resolve_skill(attacker, target, skill)
+			Skill.DEFENSIVE_STANCE:
 				attacker["is_defending"] = true
-				combat_log.append({"tick": tick_count, "actor_id": attacker["runtime_id"], "msg": "%s 进入防御" % attacker["name"]})
-			Action.RETREAT:
-				_resolve_retreat(attacker)
-			Action.SURRENDER:
-				_resolve_surrender(attacker)
+				combat_log.append({"tick": tick_count, "actor_id": attacker["runtime_id"], "skill": skill, "msg": "%s 进入防御姿态" % attacker["name"]})
+		attacker["skill_cooldown"] = 2
 
-	# Recheck: only one side alive?
 	var still_alive: Array[Dictionary] = []
 	for p: Dictionary in participants:
 		if not bool(p["is_incapacitated"]):
@@ -123,19 +150,31 @@ func process_tick() -> bool:
 	return true
 
 
-func _select_action(p: Dictionary) -> void:
+func _select_skill(p: Dictionary) -> void:
 	var hp_pct: int = int(p["current_hp"]) * FIXED_POINT_SCALE / maxi(1, int(p["max_hp"]))
-	if bool(p["is_defending"]):
-		p["is_defending"] = false
+	p["is_defending"] = false
 	if hp_pct <= SURRENDER_HP_THRESHOLD:
-		p["action"] = Action.SURRENDER
-		p["action_target"] = 0
-	elif hp_pct <= RETREAT_HP_THRESHOLD:
-		p["action"] = Action.RETREAT
-		p["action_target"] = 0
+		p["skill"] = Skill.NONE
+		_resolve_surrender(p)
+		return
+	if hp_pct <= RETREAT_HP_THRESHOLD:
+		_resolve_retreat(p)
+		return
+	if int(p["skill_cooldown"]) > 0:
+		p["skill"] = Skill.LIGHT_ATTACK
+		return
+	if bool(p.get("last_skill_was_heavy", false)):
+		p["skill"] = Skill.LIGHT_ATTACK
+		p["last_skill_was_heavy"] = false
 	else:
-		p["action"] = Action.ATTACK
-		p["action_target"] = 0
+		var risk: int = int(p["risk_taking"])
+		if risk >= 60:
+			p["skill"] = Skill.HEAVY_ATTACK
+			p["last_skill_was_heavy"] = true
+		elif risk >= 40:
+			p["skill"] = Skill.PRECISE_STRIKE if tick_count % 2 == 0 else Skill.LIGHT_ATTACK
+		else:
+			p["skill"] = Skill.DEFENSIVE_STANCE if int(p["current_hp"]) * 100 / maxi(1, int(p["max_hp"])) < 60 else Skill.LIGHT_ATTACK
 
 
 func _find_target(attacker: Dictionary) -> Dictionary:
@@ -145,30 +184,39 @@ func _find_target(attacker: Dictionary) -> Dictionary:
 	return {}
 
 
-func _resolve_attack(attacker: Dictionary, defender: Dictionary) -> void:
+func _resolve_skill(attacker: Dictionary, defender: Dictionary, skill: int) -> void:
+	var defs: Dictionary = SKILL_DEFS.get(skill, {})
+	var mult: int = defs.get("mult", 100)
+	var def_penalty: int = defs.get("def_penalty", 0)
+	var skill_name: String = defs.get("name", "攻击")
 	var atk: int = int(attacker["attack"])
 	var dfn: int = int(defender["defense"])
-	var reduction: int = BASE_DEFENSE_REDUCTION + (50 if bool(defender["is_defending"]) else 0)
-	var raw_damage: int = atk * BASE_SKILL_MULT / FIXED_POINT_SCALE - dfn * reduction / FIXED_POINT_SCALE
+	var def_bonus: int = 50 if bool(defender["is_defending"]) else 0
+	var effective_def: int = dfn * (FIXED_POINT_SCALE - def_penalty + def_bonus) / FIXED_POINT_SCALE
+	var raw_damage: int = atk * mult / FIXED_POINT_SCALE - effective_def
 	var damage: int = maxi(1, raw_damage)
 	defender["current_hp"] = maxi(0, int(defender["current_hp"]) - damage)
 	if int(defender["current_hp"]) <= 0:
 		defender["is_incapacitated"] = true
-	var msg: String = "%s 攻击 %s，造成 %d 伤害" % [attacker["name"], defender["name"], damage]
+	var msg: String = "%s 使用%s攻击 %s，造成 %d 伤害" % [attacker["name"], skill_name, defender["name"], damage]
 	if bool(defender["is_incapacitated"]):
 		msg += "，%s 失去战斗能力" % defender["name"]
-	combat_log.append({"tick": tick_count, "actor_id": attacker["runtime_id"], "action": "attack", "damage": damage, "target_id": defender["runtime_id"], "msg": msg})
+	combat_log.append({"tick": tick_count, "actor_id": attacker["runtime_id"], "skill": skill, "damage": damage, "target_id": defender["runtime_id"], "msg": msg})
 
 
 func _resolve_retreat(p: Dictionary) -> void:
-	var roll: int = randi() % 100
-	var success: bool = roll < 50 + int(p["speed"]) * 2
-	if success:
-		p["is_incapacitated"] = true
-		combat_log.append({"tick": tick_count, "actor_id": p["runtime_id"], "msg": "%s 成功撤退" % p["name"]})
+	var stream_name: StringName = &"combat"
+	if world_state != null:
+		var roll: int = world_state.draw_random_u32(stream_name) % 100
+		var success: bool = roll < 40 + int(p["speed"]) * 2
+		if success:
+			p["is_incapacitated"] = true
+			combat_log.append({"tick": tick_count, "actor_id": p["runtime_id"], "msg": "%s 成功撤退" % p["name"]})
+		else:
+			p["is_defending"] = true
+			combat_log.append({"tick": tick_count, "actor_id": p["runtime_id"], "msg": "%s 撤退失败" % p["name"]})
 	else:
 		p["is_defending"] = true
-		combat_log.append({"tick": tick_count, "actor_id": p["runtime_id"], "msg": "%s 撤退失败" % p["name"]})
 
 
 func _resolve_surrender(p: Dictionary) -> void:
@@ -178,15 +226,48 @@ func _resolve_surrender(p: Dictionary) -> void:
 
 func _finish(reason: StringName) -> void:
 	state = State.FINISHED
-	# Sync final HP back to world state
+	var winner: Dictionary = get_winner()
 	for p: Dictionary in participants:
 		var char_state: Variant = world_state.characters.get_character(int(p["runtime_id"])) if world_state != null else null
-		if char_state != null:
-			char_state.vital_state.current_hp = int(p["current_hp"])
-			if bool(p["is_incapacitated"]):
-				char_state.vital_state.health = maxi(0, char_state.vital_state.health - 30)
-				char_state.vital_state.injury_severity = mini(100, char_state.vital_state.injury_severity + 40)
+		if char_state == null:
+			continue
+		char_state.vital_state.current_hp = int(p["current_hp"])
+		if bool(p["is_incapacitated"]):
+			char_state.vital_state.health = maxi(0, char_state.vital_state.health - 30)
+			char_state.vital_state.injury_severity = mini(100, char_state.vital_state.injury_severity + 40)
+			# Loot items from losers
+			if not winner.is_empty() and int(winner["runtime_id"]) != int(p["runtime_id"]):
+				_loot_items(int(winner["runtime_id"]), int(p["runtime_id"]))
 	combat_log.append({"tick": tick_count, "msg": "战斗结束：%s" % reason})
+
+
+func _loot_items(winner_id: int, loser_id: int) -> void:
+	if world_state == null:
+		return
+	var gained: Array[int] = []
+	var dropped: Array[int] = []
+	var count := 0
+	for item: Variant in world_state.items.get_items_owned_by(loser_id):
+		if count >= LOOT_ITEM_COUNT:
+			break
+		item.owner_character_runtime_id = winner_id
+		item.claimant_kind = &"character"
+		item.claimant_runtime_id = winner_id
+		gained.append(item.runtime_id)
+		count += 1
+	# Remaining items drop to loser's location
+	var loser_char: Variant = world_state.characters.get_character(loser_id)
+	if loser_char != null:
+		for item: Variant in world_state.items.get_items_owned_by(loser_id):
+			if not gained.has(item.runtime_id):
+				dropped.append(item.runtime_id)
+				item.owner_character_runtime_id = 0
+				item.location_runtime_id = loser_char.location_runtime_id
+				item.claimant_kind = &"unowned"
+				item.claimant_runtime_id = 0
+	if not gained.is_empty():
+		combat_log.append({"tick": tick_count, "msg": "胜利者获得 %d 件物品" % gained.size()})
+		loot_results.append({"winner_id": winner_id, "loser_id": loser_id, "gained_ids": gained, "dropped_ids": dropped})
 
 
 func is_finished() -> bool:
@@ -217,4 +298,5 @@ func to_canonical_dict() -> Dictionary:
 		"tick_count": tick_count,
 		"participants": participants.duplicate(),
 		"combat_log": combat_log.duplicate(),
+		"loot_results": loot_results.duplicate(),
 	}

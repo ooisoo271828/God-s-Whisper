@@ -42,13 +42,13 @@ func run() -> Array[String]:
 	
 	# Verify save/load equivalence
 	var quick_path := "user://m5_combat_test.gwsave"
-	var save_errors: Array[String] = session.save_world(quick_path)
+	var save_errors: Array[String] = session.save_game(quick_path)
 	if not save_errors.is_empty():
 		failures.append("战斗世界存档失败：%s" % " | ".join(save_errors))
 		return failures
 	
 	var loaded := SimulationSession.new()
-	var load_errors: Array[String] = loaded.load_world(quick_path)
+	var load_errors: Array[String] = loaded.load_game(quick_path)
 	if not load_errors.is_empty():
 		failures.append("战斗世界读档失败：%s" % " | ".join(load_errors))
 		return failures

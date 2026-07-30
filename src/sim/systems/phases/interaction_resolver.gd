@@ -2,7 +2,7 @@ class_name InteractionResolver
 extends RefCounted
 
 const TRADE_SCRIPT := preload("res://src/sim/economy/trade_service.gd")
-const COMBAT_INITIATION_CHANCE: int = 5  # 5% per phase when conditions met
+const COMBAT_INITIATION_CHANCE: int = 0  # 0% - disabled by default, set >0 after M5 combat parameter tuning
 
 var _trades: RefCounted
 
@@ -38,7 +38,9 @@ func _attempt_combat_initiations(world_state: WorldState) -> void:
 			continue
 		# Sort by risk_taking descending - more aggressive characters act first
 		chars.sort_custom(func(a: Variant, b: Variant) -> bool:
-			return a.decision_state.personality.effective.get("risk_taking", 50) > b.decision_state.personality.effective.get("risk_taking", 50)
+			var a_eff: Dictionary = a.decision_state.personality.get_effective_values()
+			var b_eff: Dictionary = b.decision_state.personality.get_effective_values()
+			return int(a_eff.get("risk_taking", 50)) > int(b_eff.get("risk_taking", 50))
 		)
 		for i in range(chars.size()):
 			var attacker: Variant = chars[i]
@@ -48,8 +50,9 @@ func _attempt_combat_initiations(world_state: WorldState) -> void:
 				var target: Variant = chars[j]
 				if target.decision_state.foreground_job_runtime_id > 0:
 					continue
-				var risk: int = attacker.decision_state.personality.effective.get("risk_taking", 50)
-				var harm: int = attacker.decision_state.personality.effective.get("harm_attitude", 50)
+				var eff: Dictionary = attacker.decision_state.personality.get_effective_values()
+				var risk: int = int(eff.get("risk_taking", 50))
+				var harm: int = int(eff.get("harm_attitude", 50))
 				var chance: int = COMBAT_INITIATION_CHANCE * risk / 50
 				if harm < 30:
 					chance = chance * 2 / 3  # Less harmful characters less likely to attack
