@@ -8,6 +8,7 @@
 # Godot generated cache and platform builds
 .godot/
 .import/
+*.uid
 /android/
 data/tables/*.csv.import
 data/tables/*.translation
