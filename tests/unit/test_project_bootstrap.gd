@@ -16,9 +16,9 @@ func run() -> Array[String]:
 		failures.append("World overview status should be READY.")
 	if snapshot.world_seed != 12345:
 		failures.append("World overview should expose the configured seed.")
-	if snapshot.project_version != "0.5.9-m4":
+	if snapshot.project_version != "0.5.10-m4":
 		failures.append("World overview should expose the project version.")
-	if snapshot.rules_version != "0.5.9":
+	if snapshot.rules_version != "0.5.10":
 		failures.append("World overview should expose the rules version.")
 	if snapshot.absolute_sim_tick != 0:
 		failures.append("A new world should start at SimTick zero.")

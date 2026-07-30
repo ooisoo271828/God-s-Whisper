@@ -7,6 +7,8 @@ const ORGANIZATION_COLLECTION_SCRIPT := preload("res://src/sim/state/organizatio
 const FLOW_STATE_SCRIPT := preload("res://src/sim/state/flow/simulation_flow_state.gd")
 const ITEM_COLLECTION_SCRIPT := preload("res://src/sim/state/items/world_item_collection.gd")
 
+const COMBAT_SERVICE_SCRIPT := preload("res://src/sim/combat/combat_service.gd")
+
 var world_seed: int = 0
 var is_initialized: bool = false
 var sim_clock: SimClock
@@ -25,6 +27,7 @@ var creation_sequence: int = 0
 var scenario_definition_id: StringName = &""
 var last_recruitment_batch_absolute_year: int = 0
 var recruitment_batch_count: int = 0
+var combat_service: Variant  # CombatService
 
 var absolute_sim_tick: int:
 	get:
@@ -51,6 +54,7 @@ func initialize(seed: int, data_version: String = "", data_manifest_hash: String
 	scenario_definition_id = &""
 	last_recruitment_batch_absolute_year = 0
 	recruitment_batch_count = 0
+	combat_service = COMBAT_SERVICE_SCRIPT.new()
 	world_seed = seed
 	is_initialized = true
 	_record_world_initialized_event(data_version, data_manifest_hash)
