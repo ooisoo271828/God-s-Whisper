@@ -38,3 +38,12 @@ calendar_months.csv E336CA877CFCA347ABE36FE8C43357ABE07CAA21660B68392BD5D418EB30
 - `wilderness_challenges.csv` 与 `item_definitions.csv` 保存 M2.6 环境挑战参数及真实掉落定义，挑战奖励使用清单外键引用物品；
 - 三表均为可批量扩展的静态定义，运行中的人物主轴、目标、瓶颈、策略、计划步骤和承诺实例只保存在 `WorldState`；
 - 人物场景 JSON 只引用表内稳定 ID，不复制显示文本或规则逻辑。
+
+## M3 组织规划表
+
+- `organization_position_definitions.csv` 保存职位稳定 ID、显示名、按 ID 排序的权限集合、管理支持、代行能力和席位上限；
+- `organization_affair_domains.csv` 保存六类事务稳定 ID、显示名、读取权限和稳定顺序；
+- `organization_decision_definitions.csv` 保存决议候选、所需权限、预算额度、管理工期和预留期限；
+- `organization_task_templates.csv` 保存统一任务模板、默认发布方式、发布权限、参与席位、基础奖励和评价规则；
+- 运行中的真实任职、职位渠道报告、宗门议题、决议、四类预留、候选和解释只保存在 `WorldState` 与存档中；
+- 默认场景通过 `manager_position_id` 引用职位定义，并配置一本飞地功法书及对应资源物流报告，不复制权限或议题触发规则。

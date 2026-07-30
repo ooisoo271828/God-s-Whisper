@@ -52,7 +52,7 @@ func run() -> Array[String]:
 		_expect_true(failures, active_step_id == 0 or active_step_id == previous["step"], "%s未完成的计划步骤不得在月界被替换。" % summary.display_name)
 		_expect_true(failures, active_commitment_id == 0 or active_commitment_id == previous["commitment"], "%s未完成的预留不得在月界被替换。" % summary.display_name)
 	var second_pei := session.get_character_detail(pei.summary.runtime_id)
-	_expect_equal(failures, second_pei.last_strategy_planning.get("selected_score_factors", {}).get("continuity_bonus"), 12, "现有策略应获得明确连续性优势。")
+	_expect_equal(failures, second_pei.last_strategy_planning.get("selected_score_factors", {}).get("continuity_bonus"), 16, "现有策略应获得明确连续性优势。")
 
 	var filter_result: Dictionary = LEGALITY_FILTER_SCRIPT.new().filter(
 		{"organization_runtime_id": 0},

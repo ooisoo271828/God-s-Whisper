@@ -379,6 +379,7 @@ text = ""
 [connection signal="item_selected" from="Margin/Page/MainContent/ListPanel/ListMargin/DataTabs/宗门" to="." method="_on_organization_selected"]
 [connection signal="item_selected" from="Margin/Page/MainContent/ListPanel/ListMargin/DataTabs/当前格/地点列表" to="." method="_on_location_selected"]
 [connection signal="item_selected" from="Margin/Page/MainContent/ListPanel/ListMargin/DataTabs/当前格/格内人物" to="." method="_on_cell_character_selected"]
+[connection signal="meta_clicked" from="Margin/Page/MainContent/DetailPanel/DetailMargin/ObservationTabs/DetailView" to="." method="_on_detail_meta_clicked"]
 [connection signal="value_changed" from="Margin/Page/MainContent/DetailPanel/DetailMargin/ObservationTabs/WorldEventsPage/WorldEventControls/WorldEventMonths" to="." method="_on_world_event_months_changed"]
 [connection signal="meta_clicked" from="Margin/Page/MainContent/DetailPanel/DetailMargin/ObservationTabs/WorldEventsPage/WorldEventView" to="." method="_on_world_event_meta_clicked"]
 [connection signal="value_changed" from="Margin/Page/MainContent/DetailPanel/DetailMargin/ObservationTabs/CharacterHistoryPage/CharacterHistoryControls/CharacterHistoryMonths" to="." method="_on_character_history_months_changed"]

@@ -8,15 +8,20 @@ const CHARACTER_STATE_SCRIPT := preload("res://src/sim/state/characters/characte
 const CHARACTER_DECISION_STATE_SCRIPT := preload("res://src/sim/state/characters/character_decision_state.gd")
 const LONG_TERM_GOAL_STATE_SCRIPT := preload("res://src/sim/state/characters/long_term_goal_state.gd")
 const ORGANIZATION_STATE_SCRIPT := preload("res://src/sim/state/organizations/organization_state.gd")
+const ORGANIZATION_APPOINTMENT_SCRIPT := preload("res://src/sim/state/organizations/organization_position_appointment_state.gd")
+const ORGANIZATION_REPORT_SCRIPT := preload("res://src/sim/state/organizations/organization_report_state.gd")
+const ORGANIZATION_AUTHORITY_SCRIPT := preload("res://src/sim/organizations/organization_authority_service.gd")
+const ITEM_STATE_SCRIPT := preload("res://src/sim/state/items/world_item_state.gd")
 
 const DEFAULT_SCENARIO_FILE_ID: StringName = &"m1_default_scenario"
-const CATEGORY_ORDER: Array[String] = ["cells", "locations", "routes", "organizations", "characters"]
+const CATEGORY_ORDER: Array[String] = ["cells", "locations", "routes", "organizations", "characters", "initial_items"]
 const ID_FIELDS := {
 	"cells": "cell_id",
 	"locations": "location_id",
 	"routes": "route_id",
 	"characters": "character_id",
 	"organizations": "organization_id",
+	"initial_items": "item_instance_id",
 }
 
 
@@ -30,6 +35,8 @@ func bootstrap(world_state: WorldState, catalog: ConfigCatalog, scenario_file_id
 	if not raw_scenario is Dictionary:
 		return ["建局场景根节点必须是对象。"]
 	var scenario: Dictionary = raw_scenario
+	var authority_service: RefCounted = ORGANIZATION_AUTHORITY_SCRIPT.new(catalog)
+	errors.append_array(authority_service.get_errors())
 	var sorted_entries: Dictionary = {}
 	var runtime_ids: Dictionary = {}
 	for category: String in CATEGORY_ORDER:
@@ -47,7 +54,8 @@ func bootstrap(world_state: WorldState, catalog: ConfigCatalog, scenario_file_id
 	_build_locations(world_state, sorted_entries["locations"], runtime_ids, errors)
 	_build_routes(world_state, sorted_entries["routes"], runtime_ids, errors)
 	_build_characters(world_state, sorted_entries["characters"], runtime_ids, errors)
-	_build_organizations(world_state, sorted_entries["organizations"], runtime_ids, errors)
+	_build_initial_items(world_state, sorted_entries["initial_items"], runtime_ids, errors)
+	_build_organizations(world_state, sorted_entries["organizations"], runtime_ids, authority_service, errors)
 	_initialize_character_cognition(world_state)
 	if errors.is_empty():
 		errors.append_array(_validate_world(world_state))
@@ -167,7 +175,19 @@ func _build_characters(world_state: WorldState, entries: Array[Dictionary], runt
 			location.character_runtime_ids.append(character.runtime_id)
 
 
-func _build_organizations(world_state: WorldState, entries: Array[Dictionary], runtime_ids: Dictionary, errors: Array[String]) -> void:
+func _build_initial_items(world_state: WorldState, entries: Array[Dictionary], runtime_ids: Dictionary, errors: Array[String]) -> void:
+	for entry: Dictionary in entries:
+		var item := ITEM_STATE_SCRIPT.new()
+		item.runtime_id = int(runtime_ids[StringName(entry["item_instance_id"])])
+		item.definition_id = StringName(entry["item_definition_id"])
+		item.quantity = int(entry["quantity"])
+		item.location_runtime_id = _resolve(entry["location_id"], runtime_ids, "初始物品%s所在地" % entry["item_instance_id"], errors)
+		item.created_sim_tick = world_state.absolute_sim_tick
+		if not world_state.items.add(item):
+			errors.append("初始物品运行状态加入失败：%s。" % entry["item_instance_id"])
+
+
+func _build_organizations(world_state: WorldState, entries: Array[Dictionary], runtime_ids: Dictionary, authority_service: RefCounted, errors: Array[String]) -> void:
 	for entry: Dictionary in entries:
 		var organization := ORGANIZATION_STATE_SCRIPT.new()
 		organization.definition_id = StringName(entry["organization_id"])
@@ -179,7 +199,39 @@ func _build_organizations(world_state: WorldState, entries: Array[Dictionary], r
 			organization.territory_cell_runtime_ids.append(_resolve(raw_cell_id, runtime_ids, "宗门%s领地" % organization.definition_id, errors))
 		for raw_character_id: Variant in entry["member_character_ids"]:
 			organization.member_character_runtime_ids.append(_resolve(raw_character_id, runtime_ids, "宗门%s成员" % organization.definition_id, errors))
-		organization.resources = {"placeholder": int(entry["resource_placeholder"])}
+		organization.resources = {"management_budget_units": int(entry["management_budget_units"])}
+		var appointment := ORGANIZATION_APPOINTMENT_SCRIPT.new()
+		appointment.runtime_id = world_state.allocate_runtime_id()
+		appointment.organization_runtime_id = organization.runtime_id
+		appointment.position_definition_id = StringName(String(entry.get("manager_position_id", "")))
+		appointment.holder_character_runtime_id = organization.manager_character_runtime_id
+		appointment.started_sim_tick = world_state.absolute_sim_tick
+		if not authority_service.has_definition(appointment.position_definition_id):
+			errors.append("宗门%s引用未知管理职位：%s。" % [organization.definition_id, appointment.position_definition_id])
+		organization.position_appointments.append(appointment)
+		var initial_reports: Array[Dictionary] = []
+		for raw_report: Variant in entry.get("initial_reports", []):
+			if raw_report is Dictionary:
+				initial_reports.append(raw_report)
+		initial_reports.sort_custom(func(left: Dictionary, right: Dictionary) -> bool: return String(left.get("report_id", "")) < String(right.get("report_id", "")))
+		for report_entry: Dictionary in initial_reports:
+			var report := ORGANIZATION_REPORT_SCRIPT.new()
+			report.runtime_id = world_state.allocate_runtime_id()
+			report.definition_id = StringName(String(report_entry.get("report_id", "")))
+			report.organization_runtime_id = organization.runtime_id
+			report.domain_id = StringName(String(report_entry.get("domain_id", "")))
+			report.reporter_character_runtime_id = _resolve(report_entry.get("reporter_character_id"), runtime_ids, "报告%s报告人" % report.definition_id, errors)
+			report.recipient_appointment_runtime_id = appointment.runtime_id
+			report.subject_kind = StringName(String(report_entry.get("subject_kind", "")))
+			report.subject_runtime_id = _resolve(report_entry.get("subject_id"), runtime_ids, "报告%s主题" % report.definition_id, errors)
+			report.fact_summary_code = StringName(String(report_entry.get("fact_summary_code", "")))
+			report.created_sim_tick = int(report_entry.get("created_sim_tick", 0))
+			report.sent_sim_tick = report.created_sim_tick
+			report.delivered_sim_tick = int(report_entry.get("delivered_sim_tick", report.created_sim_tick))
+			report.expires_sim_tick = int(report_entry.get("expires_sim_tick", 0))
+			report.status = &"delivered"
+			organization.reports.append(report)
+		errors.append_array(authority_service.validate_organization_positions(organization))
 		if not world_state.organizations.add(organization):
 			errors.append("宗门运行状态加入失败：%s。" % organization.definition_id)
 
@@ -209,7 +261,7 @@ func _validate_world(world_state: WorldState) -> Array[String]:
 	var errors: Array[String] = []
 	errors.append_array(world_state.map_state.validate_invariants())
 	errors.append_array(world_state.characters.validate_references(world_state.map_state, world_state.organizations))
-	errors.append_array(world_state.organizations.validate_references(world_state.map_state, world_state.characters))
+	errors.append_array(world_state.organizations.validate_references(world_state.map_state, world_state.characters, world_state.items, world_state.event_store))
 	for cell_data: Dictionary in world_state.map_state.to_canonical_dict()["cells"]:
 		var cell_owner := int(cell_data["owner_organization_runtime_id"])
 		var indexed_owner: int = world_state.organizations.get_owner_runtime_id(int(cell_data["runtime_id"]))
@@ -243,6 +295,8 @@ func _record_bootstrapped_event(world_state: WorldState) -> void:
 		"character_count": world_state.characters.get_count(),
 		"location_count": world_state.map_state.get_location_count(),
 		"organization_count": world_state.organizations.get_count(),
+		"organization_position_count": world_state.organizations.get_appointment_count(),
+		"organization_report_count": world_state.organizations.get_report_count(),
 		"route_count": world_state.map_state.get_route_count(),
 		"scenario_definition_id": String(world_state.scenario_definition_id),
 	}

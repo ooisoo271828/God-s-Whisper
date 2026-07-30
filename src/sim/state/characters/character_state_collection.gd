@@ -101,6 +101,27 @@ func validate_references(map_state: Variant, organizations: Variant) -> Array[St
 		for known_organization_id: int in cognition.known_organization_runtime_ids:
 			if not organizations.has_organization(known_organization_id):
 				errors.append("人物%d认知引用了不存在的宗门%d。" % [character.runtime_id, known_organization_id])
+		for task_commitment: Variant in character.decision_state.organization_task_commitments:
+			var task: Variant = organizations.get_task(task_commitment.organization_task_runtime_id)
+			var slot: Variant = organizations.get_task_slot(task_commitment.participant_slot_runtime_id)
+			if task == null:
+				errors.append("人物%d任务承诺%d引用了不存在的宗门任务。" % [character.runtime_id, task_commitment.runtime_id])
+			if slot == null or slot.task_runtime_id != task_commitment.organization_task_runtime_id:
+				errors.append("人物%d任务承诺%d引用了不匹配的参与席位。" % [character.runtime_id, task_commitment.runtime_id])
+			if task_commitment.character_runtime_id != character.runtime_id:
+				errors.append("人物%d任务承诺%d的人物归属不一致。" % [character.runtime_id, task_commitment.runtime_id])
+		for job: Variant in character.decision_state.jobs:
+			if job.source_organization_task_runtime_id <= 0:
+				continue
+			if organizations.get_task(job.source_organization_task_runtime_id) == null:
+				errors.append("人物%d Job%d引用了不存在的宗门任务。" % [character.runtime_id, job.runtime_id])
+			var matching_commitment_found := false
+			for task_commitment: Variant in character.decision_state.organization_task_commitments:
+				if task_commitment.runtime_id == job.source_task_commitment_runtime_id:
+					matching_commitment_found = true
+					break
+			if not matching_commitment_found:
+				errors.append("人物%d Job%d引用了不存在的任务承诺。" % [character.runtime_id, job.runtime_id])
 	return errors
 
 

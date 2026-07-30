@@ -41,13 +41,13 @@ static func validate(document: Variant, catalog: ConfigCatalog) -> Array[String]
 		errors.append("M1默认场景根节点必须是JSON对象。")
 		return errors
 	var root: Dictionary = document
-	for key: String in ["scenario_schema_version", "scenario_id", "display_name", "map", "cells", "locations", "routes", "organizations", "characters"]:
+	for key: String in ["scenario_schema_version", "scenario_id", "display_name", "map", "cells", "locations", "routes", "initial_items", "organizations", "characters"]:
 		if not root.has(key):
 			errors.append("M1默认场景缺少字段：%s。" % key)
 	if not errors.is_empty():
 		return errors
-	if not _is_integer(root["scenario_schema_version"]) or int(root["scenario_schema_version"]) != 2:
-		errors.append("M2人物决策扩展场景仅支持scenario_schema_version=2。")
+	if not _is_integer(root["scenario_schema_version"]) or int(root["scenario_schema_version"]) != 5:
+		errors.append("M3决议预留扩展场景仅支持scenario_schema_version=5。")
 	if String(root["scenario_id"]) != "scenario_m1_default":
 		errors.append("M1默认场景scenario_id必须为scenario_m1_default。")
 	if not root["map"] is Dictionary:
@@ -62,6 +62,7 @@ static func validate(document: Variant, catalog: ConfigCatalog) -> Array[String]
 	var routes := _require_array(root, "routes", 124, errors)
 	var organizations := _require_array(root, "organizations", 4, errors)
 	var characters := _require_array(root, "characters", 40, errors)
+	var initial_items := _require_array(root, "initial_items", 1, errors)
 	if not errors.is_empty():
 		return errors
 
@@ -150,9 +151,27 @@ static func validate(document: Variant, catalog: ConfigCatalog) -> Array[String]
 		(adjacency[to_id] as Array[String]).append(from_id)
 	_validate_connected_graph(adjacency, errors)
 
+	var item_instance_ids: Dictionary = {}
+	for index: int in range(initial_items.size()):
+		var raw_item: Variant = initial_items[index]
+		if not raw_item is Dictionary:
+			errors.append("initial_items[%d]必须是对象。" % index)
+			continue
+		var item: Dictionary = raw_item
+		_read_definition_id(item, "item_instance_id", "initial_items[%d]" % index, item_instance_ids, errors)
+		var item_definition_id := String(item.get("item_definition_id", ""))
+		if not _catalog_has_definition(catalog, &"item_definitions", "item_id", item_definition_id):
+			errors.append("initial_items[%d]引用未知物品定义：%s。" % [index, item_definition_id])
+		if not location_ids.has(String(item.get("location_id", ""))):
+			errors.append("initial_items[%d]引用未知地点。" % index)
+		if not _is_integer(item.get("quantity")) or int(item.get("quantity", 0)) <= 0:
+			errors.append("initial_items[%d].quantity必须是正整数。" % index)
+
 	var organization_ids: Dictionary = {}
 	var organization_members: Dictionary = {}
 	var organization_managers: Dictionary = {}
+	var organization_initial_reporters: Dictionary = {}
+	var report_ids: Dictionary = {}
 	var total_territory := 0
 	for index: int in range(organizations.size()):
 		var raw_organization: Variant = organizations[index]
@@ -165,6 +184,39 @@ static func validate(document: Variant, catalog: ConfigCatalog) -> Array[String]
 		var territory_ids := _string_array(organization.get("territory_cell_ids"), "organizations[%d].territory_cell_ids" % index, errors)
 		organization_members[organization_id] = member_ids
 		organization_managers[organization_id] = String(organization.get("manager_character_id", ""))
+		var manager_position_id := String(organization.get("manager_position_id", ""))
+		if not _catalog_has_definition(catalog, &"organization_position_definitions", "position_id", manager_position_id):
+			errors.append("%s引用未知管理职位：%s。" % [organization_id, manager_position_id])
+		if not _is_integer(organization.get("management_budget_units")) or int(organization.get("management_budget_units", -1)) < 0:
+			errors.append("%s的management_budget_units必须是非负整数。" % organization_id)
+		var initial_reports := _require_array(organization, "initial_reports", 1, errors)
+		for report_index: int in range(initial_reports.size()):
+			var raw_report: Variant = initial_reports[report_index]
+			if not raw_report is Dictionary:
+				errors.append("organizations[%d].initial_reports[%d]必须是对象。" % [index, report_index])
+				continue
+			var report: Dictionary = raw_report
+			var report_id := _read_definition_id(report, "report_id", "organizations[%d].initial_reports[%d]" % [index, report_index], report_ids, errors)
+			if String(report.get("domain_id", "")).is_empty() or not DefinitionIdValidator.is_valid(String(report.get("domain_id", ""))):
+				errors.append("报告%s的domain_id非法。" % report_id)
+			var subject_kind := String(report.get("subject_kind", ""))
+			var subject_id := String(report.get("subject_id", ""))
+			if subject_kind == "organization" and subject_id != organization_id:
+				errors.append("报告%s引用了其他宗门主题。" % report_id)
+			elif subject_kind == "item" and not item_instance_ids.has(subject_id):
+				errors.append("报告%s引用未知初始物品主题。" % report_id)
+			elif subject_kind != "organization" and subject_kind != "item":
+				errors.append("报告%s的主题类型在当前场景中不受支持。" % report_id)
+			if String(report.get("fact_summary_code", "")).is_empty() or not DefinitionIdValidator.is_valid(String(report.get("fact_summary_code", ""))):
+				errors.append("报告%s的fact_summary_code非法。" % report_id)
+			for tick_field: String in ["created_sim_tick", "delivered_sim_tick", "expires_sim_tick"]:
+				if not _is_integer(report.get(tick_field)) or int(report.get(tick_field, -1)) < 0:
+					errors.append("报告%s的%s必须是非负整数。" % [report_id, tick_field])
+			if int(report.get("delivered_sim_tick", -1)) < int(report.get("created_sim_tick", 0)):
+				errors.append("报告%s不能早于创建时刻送达。" % report_id)
+			if int(report.get("expires_sim_tick", 0)) > 0 and int(report.get("expires_sim_tick", 0)) < int(report.get("delivered_sim_tick", 0)):
+				errors.append("报告%s不能早于送达时刻过期。" % report_id)
+			organization_initial_reporters[organization_id] = String(report.get("reporter_character_id", ""))
 		if member_ids.size() != int(EXPECTED_ORGANIZATION_MEMBERS.get(organization_id, -1)):
 			errors.append("%s成员数不符合默认场景基线。" % organization_id)
 		if territory_ids.size() != int(EXPECTED_TERRITORY_COUNTS.get(organization_id, -1)):
@@ -251,6 +303,9 @@ static func validate(document: Variant, catalog: ConfigCatalog) -> Array[String]
 		var manager_id := String(organization_managers.get(organization_id, ""))
 		if not actual_members.has(manager_id) or character_life_state.get(manager_id) != "alive":
 			errors.append("%s管理者必须存在、属于本宗门且存活。" % organization_id)
+		var initial_reporter_id := String(organization_initial_reporters.get(organization_id, ""))
+		if not actual_members.has(initial_reporter_id) or character_life_state.get(initial_reporter_id) != "alive":
+			errors.append("%s初始报告人必须存在、属于本宗门且存活。" % organization_id)
 	return errors
 
 

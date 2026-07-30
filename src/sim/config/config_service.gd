@@ -3,7 +3,7 @@ extends RefCounted
 
 const DEFAULT_SCENARIO_VALIDATOR = preload("res://src/sim/config/m1_scenario_validator.gd")
 const DEFAULT_MANIFEST_PATH: String = "res://data/data_manifest.json"
-const CURRENT_RULES_VERSION: String = "0.3.0"
+const CURRENT_RULES_VERSION: String = "0.4.9"
 const ROOT_REQUIRED_KEYS: Array[String] = [
 	"manifest_schema_version", "data_version", "minimum_rules_version",
 	"maximum_rules_version_exclusive", "calendar_profile", "files",
@@ -157,7 +157,7 @@ func _read_file_definitions(raw_files: Variant, catalog: ConfigCatalog, errors: 
 				errors.append("%s.validator_id必须是稳定小写定义ID。" % context)
 			else:
 				definition.validator_id = StringName(file_object["validator_id"])
-				if definition.validator_id != &"m2_scenario_v2":
+				if definition.validator_id != &"m2_scenario_v2" and definition.validator_id != &"m3_scenario_v3" and definition.validator_id != &"m3_scenario_v4" and definition.validator_id != &"m3_scenario_v5":
 					errors.append("%s.validator_id未知：%s。" % [context, definition.validator_id])
 		if not catalog.has_file(definition.id):
 			catalog.register_file_definition(definition)
@@ -248,7 +248,7 @@ func _load_declared_files(catalog: ConfigCatalog, errors: Array[String]) -> void
 			catalog.store_csv_table(file_id, rows)
 		else:
 			var document: Variant = _load_json(definition, errors)
-			if document != null and definition.validator_id == &"m2_scenario_v2":
+			if document != null and (definition.validator_id == &"m2_scenario_v2" or definition.validator_id == &"m3_scenario_v3" or definition.validator_id == &"m3_scenario_v4" or definition.validator_id == &"m3_scenario_v5"):
 				errors.append_array(DEFAULT_SCENARIO_VALIDATOR.validate(document, catalog))
 			if errors.is_empty():
 				catalog.store_json_document(file_id, document)

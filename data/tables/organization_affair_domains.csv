@@ -1,0 +1,7 @@
+domain_id,display_name,required_permission_id,sort_order
+survival_defense,存续与防务,view_domain_reports,10
+resource_logistics,资源与物流,view_domain_reports,20
+member_development,成员培养与传承,view_domain_reports,30
+territory_external_action,领地与外部行动,view_domain_reports,40
+internal_governance,权力与内部治理,view_domain_reports,50
+intelligence_relations_opportunity,情报关系与重大机会,view_domain_reports,60

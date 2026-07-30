@@ -6,8 +6,9 @@ const TARGET_YEAR_COUNT: int = 10
 const PHASES_PER_MONTH: int = 6
 const EVENTS_PER_MONTH: int = 18
 const INITIAL_EVENT_COUNT: int = 2
-const EXPECTED_NEXT_RUNTIME_ID: int = 8523
-const EXPECTED_STATE_HASH: String = "84da0e65c18691d663b1dd7a6c0d82e1073448e76cba95d327bd437f5dd1aeb9"
+const ONE_TIME_M3_DOMAIN_EVENT_COUNT: int = 9
+const EXPECTED_NEXT_RUNTIME_ID: int = 9541
+const EXPECTED_STATE_HASH: String = "77dba2ae94e768d09e4f77bbe8447d8eef0defacb915da9fbf5cc8dc722ea7d9"
 
 
 func run() -> Array[String]:
@@ -52,13 +53,13 @@ func _run_years(failures: Array[String], seed: int, speed: StringName, delta_sec
 	controller.pause()
 	var flow := session.get_flow_control_state()
 	var overview := session.get_world_overview()
-	var expected_event_count: int = INITIAL_EVENT_COUNT + target_month_count * EVENTS_PER_MONTH
+	var expected_event_count: int = INITIAL_EVENT_COUNT + target_month_count * EVENTS_PER_MONTH + ONE_TIME_M3_DOMAIN_EVENT_COUNT
 	_expect_equal(failures, flow.get("month_index"), target_month_count, "长期回归应完成真实月份总数。")
 	_expect_equal(failures, flow.get("status"), &"paused_at_month_end", "长期回归必须停在月末暂停点。")
 	_expect_equal(failures, overview.calendar_date.year_index, TARGET_YEAR_COUNT, "10年回归应到达第11个模板年起点。")
 	_expect_equal(failures, overview.calendar_date.lunar_month, 1, "10年回归应停在正月初一。")
 	_expect_equal(failures, overview.calendar_date.lunar_day, 1, "10年回归应停在月初第一日。")
-	_expect_equal(failures, overview.event_count, expected_event_count, "长期事件数应保持每月固定线性增长。")
+	_expect_equal(failures, overview.event_count, expected_event_count, "长期事件数应保持每月固定线性增长，并包含宗门议题、决议及任务完整闭环事件。")
 	_expect_equal(failures, overview.next_runtime_id, EXPECTED_NEXT_RUNTIME_ID, "长期运行ID应匹配已确认的滚动计划与 Job 生命周期基线。")
 	_expect_equal(failures, overview.state_hash, EXPECTED_STATE_HASH, "长期世界状态应匹配已确认的确定性基线。")
 	var last_month: RefCounted = session.get_month_summary(target_month_count - 1)

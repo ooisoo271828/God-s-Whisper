@@ -9,6 +9,7 @@ const CHARACTER_COLLECTION_SCRIPT := preload("res://src/sim/state/characters/cha
 const CHARACTER_DECISION_STATE_SCRIPT := preload("res://src/sim/state/characters/character_decision_state.gd")
 const ORGANIZATION_STATE_SCRIPT := preload("res://src/sim/state/organizations/organization_state.gd")
 const ORGANIZATION_COLLECTION_SCRIPT := preload("res://src/sim/state/organizations/organization_state_collection.gd")
+const ORGANIZATION_APPOINTMENT_SCRIPT := preload("res://src/sim/state/organizations/organization_position_appointment_state.gd")
 
 
 func run() -> Array[String]:
@@ -145,6 +146,12 @@ func _make_organization(runtime_id: int, definition_id: StringName, base_id: int
 	organization.manager_character_runtime_id = manager_id
 	organization.territory_cell_runtime_ids = territory
 	organization.member_character_runtime_ids = members
+	var appointment := ORGANIZATION_APPOINTMENT_SCRIPT.new()
+	appointment.runtime_id = runtime_id + 100
+	appointment.organization_runtime_id = runtime_id
+	appointment.position_definition_id = &"position_sect_leader"
+	appointment.holder_character_runtime_id = manager_id
+	organization.position_appointments.append(appointment)
 	return organization
 
 

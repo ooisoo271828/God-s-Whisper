@@ -123,10 +123,10 @@ func _test_session_integration(failures: Array[String]) -> void:
 	if not errors.is_empty():
 		failures.append("含ID和随机服务的模拟会话应成功启动。")
 		return
-	_expect_equal(failures, session.allocate_runtime_id(), 351, "M2初始目标与建局事件完成后，首个外部分配ID应为351。")
-	_expect_equal(failures, session.allocate_runtime_id(), 352, "会话运行ID应稳定递增。")
+	_expect_equal(failures, session.allocate_runtime_id(), 360, "M3.2初始功法书与建局事件完成后，首个外部分配ID应为360。")
+	_expect_equal(failures, session.allocate_runtime_id(), 361, "会话运行ID应稳定递增。")
 	var overview := session.get_world_overview()
-	_expect_equal(failures, overview.next_runtime_id, 353, "只读快照应显示外部分配后的下一运行ID。")
+	_expect_equal(failures, overview.next_runtime_id, 362, "只读快照应显示外部分配后的下一运行ID。")
 	_expect_equal(failures, overview.random_algorithm_version, &"pcg32-v1", "只读快照应显示随机算法版本。")
 	_expect_equal(failures, overview.random_stream_count, 9, "只读快照应显示具名流数量。")
 	var random_snapshot := session.get_random_stream_state_snapshot()

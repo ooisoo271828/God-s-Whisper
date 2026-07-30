@@ -1,7 +1,7 @@
 class_name StateHashService
 extends RefCounted
 
-const STATE_HASH_SCHEMA_VERSION: String = "state-hash-v3"
+const STATE_HASH_SCHEMA_VERSION: String = "state-hash-v9"
 
 
 func calculate(world_state: WorldState, config_catalog: ConfigCatalog) -> String:

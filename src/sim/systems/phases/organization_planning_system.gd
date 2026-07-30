@@ -1,5 +1,92 @@
 class_name OrganizationPlanningSystem
 extends RefCounted
 
-func execute(_world_state: WorldState) -> Array[String]:
-	return []
+const AUTHORITY_SCRIPT := preload("res://src/sim/organizations/organization_authority_service.gd")
+const AFFAIR_SCRIPT := preload("res://src/sim/organizations/organization_affair_service.gd")
+const DECISION_SCRIPT := preload("res://src/sim/organizations/organization_decision_service.gd")
+const TASK_SCRIPT := preload("res://src/sim/organizations/organization_task_service.gd")
+
+var _authority: RefCounted
+var _affairs: RefCounted
+var _decisions: RefCounted
+var _tasks: RefCounted
+var _event_specs: Array[Dictionary] = []
+
+
+func _init(catalog: ConfigCatalog) -> void:
+	_authority = AUTHORITY_SCRIPT.new(catalog)
+	_affairs = AFFAIR_SCRIPT.new(catalog)
+	_decisions = DECISION_SCRIPT.new(catalog)
+	_tasks = TASK_SCRIPT.new(catalog)
+
+
+func execute(world_state: WorldState) -> Array[String]:
+	_event_specs.clear()
+	var errors: Array[String] = []
+	errors.append_array(_authority.get_errors())
+	errors.append_array(_affairs.get_errors())
+	errors.append_array(_decisions.get_errors())
+	errors.append_array(_tasks.get_errors())
+	if not errors.is_empty():
+		return errors
+	for organization_runtime_id: int in world_state.organizations.get_runtime_ids():
+		var organization: Variant = world_state.organizations.get_organization(organization_runtime_id)
+		var reports: Array[RefCounted] = _authority.get_readable_reports(
+			organization,
+			organization.manager_character_runtime_id,
+			world_state.absolute_sim_tick
+		)
+		var result: Dictionary = _affairs.review_and_upsert(world_state, organization, reports)
+		errors.append_array(result.get("errors", []))
+		for issue_runtime_id: int in result.get("created_issue_ids", []):
+			_event_specs.append({
+				"actor_ids": [organization.manager_character_runtime_id],
+				"event_type": "organization_issue_created",
+				"payload": {
+					"issue_runtime_id": issue_runtime_id,
+					"month_index": world_state.flow_state.month_index,
+					"organization_runtime_id": organization.runtime_id,
+				},
+				"priority": 42,
+				"result_code": "organization_issue_registered",
+				"target_ids": [organization.runtime_id, issue_runtime_id],
+			})
+		var decision_result: Dictionary = _decisions.process_organization(world_state, organization)
+		errors.append_array(decision_result.get("errors", []))
+		for decision_runtime_id: int in decision_result.get("drafted_decision_ids", []):
+			_event_specs.append({
+				"actor_ids": [organization.manager_character_runtime_id],
+				"event_type": "organization_decision_drafted",
+				"payload": {
+					"decision_runtime_id": decision_runtime_id,
+					"month_index": world_state.flow_state.month_index,
+					"organization_runtime_id": organization.runtime_id,
+				},
+				"priority": 43,
+				"result_code": "organization_decision_awaiting_management_job",
+				"target_ids": [organization.runtime_id, decision_runtime_id],
+			})
+		var task_result: Dictionary = _tasks.process_organization(world_state, organization)
+		errors.append_array(task_result.get("errors", []))
+		for task_runtime_id: int in task_result.get("published_task_ids", []):
+			var delivered_character_runtime_ids: Array = task_result.get("delivery_character_ids_by_task", {}).get(str(task_runtime_id), [])
+			_event_specs.append({
+				"actor_ids": [organization.manager_character_runtime_id],
+				"event_type": "organization_task_published",
+				"payload": {
+					"delivered_character_runtime_ids": delivered_character_runtime_ids.duplicate(),
+					"month_index": world_state.flow_state.month_index,
+					"organization_runtime_id": organization.runtime_id,
+					"task_runtime_id": task_runtime_id,
+				},
+				"priority": 44,
+				"result_code": "organization_task_published_and_delivered",
+				"target_ids": [organization.runtime_id, task_runtime_id],
+			})
+	return errors
+
+
+func drain_domain_event_specs() -> Array[Dictionary]:
+	var result := _event_specs.duplicate(true)
+	_event_specs.clear()
+	return result

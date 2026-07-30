@@ -1,8 +1,8 @@
 {
   "manifest_schema_version": 1,
-  "data_version": "m2.3.0",
-  "minimum_rules_version": "0.3.0",
-  "maximum_rules_version_exclusive": "0.4.0",
+  "data_version": "m3.9.0",
+  "minimum_rules_version": "0.4.9",
+  "maximum_rules_version_exclusive": "0.5.0",
   "calendar_profile": {
     "id": "hko_1984_2043_jiazi_v1",
     "version": 1
@@ -125,7 +125,7 @@
       "format": "csv",
       "schema_version": 1,
       "load_order": 47,
-      "sha256": "eb52db9347740c36dbbd14e5c45f0aebb92c42a6943aeb54ec07d8ebad500d20",
+      "sha256": "39ee777aa37c00c0ed470dbb52c8043aaceb575c089b6dc2aba498a310001c4f",
       "columns": [
         {"name": "strategy_id", "type": "definition_id"},
         {"name": "display_name", "type": "string", "allow_empty": false},
@@ -152,7 +152,7 @@
       "format": "csv",
       "schema_version": 1,
       "load_order": 48,
-      "sha256": "3e42f30664d5bb6b5aad804b0a207799a1a884ac57f5fa85d4983b193f98a981",
+      "sha256": "c392ac65f8151c8168cce69cda005cb0cc8f8efab3560e0276a5c89c6cd21116",
       "columns": [
         {"name": "item_id", "type": "definition_id"},
         {"name": "display_name", "type": "string", "allow_empty": false},
@@ -187,14 +187,96 @@
       ]
     },
     {
+      "id": "organization_position_definitions",
+      "path": "res://data/tables/organization_position_definitions.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 50,
+      "sha256": "a70bdf8824a360dbb521c018872e55c737148459b6256eae6f3d5d6407ed19d8",
+      "columns": [
+        {"name": "position_id", "type": "definition_id"},
+        {"name": "display_name", "type": "string", "allow_empty": false},
+        {"name": "permission_ids", "type": "string", "allow_empty": false},
+        {"name": "management_support", "type": "int", "min": 0, "max": 100},
+        {"name": "allows_delegation", "type": "bool"},
+        {"name": "seat_limit", "type": "int", "min": 1, "max": 100},
+        {"name": "sort_order", "type": "int", "min": 0}
+      ],
+      "primary_key": ["position_id"],
+      "references": []
+    },
+    {
+      "id": "organization_affair_domains",
+      "path": "res://data/tables/organization_affair_domains.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 51,
+      "sha256": "b2553419316edb84cbf7b0cc84eb3d2b35b6c353f0f2c8140077ccc6cdd985df",
+      "columns": [
+        {"name": "domain_id", "type": "definition_id"},
+        {"name": "display_name", "type": "string", "allow_empty": false},
+        {"name": "required_permission_id", "type": "definition_id"},
+        {"name": "sort_order", "type": "int", "min": 0}
+      ],
+      "primary_key": ["domain_id"],
+      "references": []
+    },
+    {
+      "id": "organization_decision_definitions",
+      "path": "res://data/tables/organization_decision_definitions.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 52,
+      "sha256": "7594875399ddcbf9df7dd0d0dcc16f72698f91cf0fc92935d52635397d6086a9",
+      "columns": [
+        {"name": "candidate_id", "type": "definition_id"},
+        {"name": "display_name", "type": "string", "allow_empty": false},
+        {"name": "decision_type", "type": "definition_id"},
+        {"name": "required_permission_ids", "type": "string", "allow_empty": false},
+        {"name": "budget_amount", "type": "int", "min": 0},
+        {"name": "management_workload_days", "type": "int", "min": 1},
+        {"name": "reservation_duration_days", "type": "int", "min": 1},
+        {"name": "sort_order", "type": "int", "min": 0}
+      ],
+      "primary_key": ["candidate_id"],
+      "references": []
+    },
+    {
+      "id": "organization_task_templates",
+      "path": "res://data/tables/organization_task_templates.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 53,
+      "sha256": "f3aa45238d6179617722e2a5e0b095a687bd0e9013f43cd51d0cee69b6a8a10a",
+      "columns": [
+        {"name": "template_id", "type": "definition_id"},
+        {"name": "display_name", "type": "string", "allow_empty": false},
+        {"name": "task_type", "type": "definition_id"},
+        {"name": "source_decision_type", "type": "definition_id"},
+        {"name": "default_publication_mode", "type": "string", "allowed_values": ["assigned", "open_recruitment"]},
+        {"name": "required_permission_ids", "type": "string", "allow_empty": false},
+        {"name": "objective_code", "type": "definition_id"},
+        {"name": "task_scope", "type": "string", "allowed_values": ["single", "collective"]},
+        {"name": "slot_role_id", "type": "definition_id"},
+        {"name": "required_slot_count", "type": "int", "min": 1, "max": 100},
+        {"name": "base_merit_value", "type": "int", "min": 0},
+        {"name": "base_contribution_points", "type": "int", "min": 0},
+        {"name": "outcome_rule_id", "type": "definition_id"},
+        {"name": "responsibility_rule_id", "type": "definition_id"},
+        {"name": "sort_order", "type": "int", "min": 0}
+      ],
+      "primary_key": ["template_id"],
+      "references": []
+    },
+    {
       "id": "m1_default_scenario",
       "path": "res://data/scenarios/m1_default.json",
       "format": "json",
       "schema_version": 1,
-      "load_order": 50,
-      "sha256": "15ee2369dfc9b7454991e57fc4a59bfe1961cbb5b16cf34b59af957e63ce685d",
+      "load_order": 60,
+      "sha256": "73997fe7bc29d920c02e44d25dc4660c76c8d3e994d6422dc5b8916a3eaa9c96",
       "root_type": "dictionary",
-      "validator_id": "m2_scenario_v2"
+      "validator_id": "m3_scenario_v5"
     }
   ]
 }

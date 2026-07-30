@@ -4,6 +4,7 @@ extends RefCounted
 const WORLD_BOOTSTRAP_SERVICE_SCRIPT := preload("res://src/sim/bootstrap/world_bootstrap_service.gd")
 const SIMULATION_ORCHESTRATOR_SCRIPT := preload("res://src/sim/orchestration/simulation_orchestrator.gd")
 const WORLD_SAVE_SERVICE_SCRIPT := preload("res://src/sim/persistence/world_save_service.gd")
+const SIMULATION_HEALTH_AUDIT_SERVICE_SCRIPT := preload("res://src/sim/diagnostics/simulation_health_audit_service.gd")
 
 var _world_state: WorldState
 var _query_service: QueryService
@@ -226,6 +227,11 @@ func get_world_event_feed(months: int = 12) -> RefCounted:
 
 func get_character_activity_history(character_runtime_id: int, months: int = 12) -> RefCounted:
 	return _query_service.get_character_activity_history(character_runtime_id, months)
+
+
+func get_simulation_health_report(months: int = 24) -> Dictionary:
+	assert(is_initialized(), "SimulationSession must be initialized before auditing.")
+	return SIMULATION_HEALTH_AUDIT_SERVICE_SCRIPT.new().build_report(self, months)
 
 
 func _make_uninitialized_result() -> CommandExecutionResult:

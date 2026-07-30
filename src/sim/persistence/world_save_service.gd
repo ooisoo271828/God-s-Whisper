@@ -8,6 +8,16 @@ const CELL_SCRIPT := preload("res://src/sim/state/map/map_cell_state.gd")
 const LOCATION_SCRIPT := preload("res://src/sim/state/map/location_state.gd")
 const ROUTE_SCRIPT := preload("res://src/sim/state/map/route_state.gd")
 const ORGANIZATION_SCRIPT := preload("res://src/sim/state/organizations/organization_state.gd")
+const ORGANIZATION_APPOINTMENT_SCRIPT := preload("res://src/sim/state/organizations/organization_position_appointment_state.gd")
+const ORGANIZATION_REPORT_SCRIPT := preload("res://src/sim/state/organizations/organization_report_state.gd")
+const ORGANIZATION_ISSUE_SCRIPT := preload("res://src/sim/state/organizations/organization_issue_state.gd")
+const ORGANIZATION_DECISION_SCRIPT := preload("res://src/sim/state/organizations/organization_decision_state.gd")
+const ORGANIZATION_RESERVATION_SCRIPT := preload("res://src/sim/state/organizations/organization_reservation_state.gd")
+const ORGANIZATION_TASK_SCRIPT := preload("res://src/sim/state/organizations/organization_task_state.gd")
+const ORGANIZATION_TASK_SLOT_SCRIPT := preload("res://src/sim/state/organizations/organization_task_participant_slot_state.gd")
+const ORGANIZATION_AUTHORITY_SCRIPT := preload("res://src/sim/organizations/organization_authority_service.gd")
+const ORGANIZATION_DECISION_SERVICE_SCRIPT := preload("res://src/sim/organizations/organization_decision_service.gd")
+const ORGANIZATION_TASK_SERVICE_SCRIPT := preload("res://src/sim/organizations/organization_task_service.gd")
 const CHARACTER_SCRIPT := preload("res://src/sim/state/characters/character_state.gd")
 const DECISION_SCRIPT := preload("res://src/sim/state/characters/character_decision_state.gd")
 const GOAL_SCRIPT := preload("res://src/sim/state/characters/long_term_goal_state.gd")
@@ -16,6 +26,7 @@ const BOTTLENECK_SCRIPT := preload("res://src/sim/state/characters/character_bot
 const STRATEGY_SCRIPT := preload("res://src/sim/state/characters/character_strategy_state.gd")
 const PLAN_STEP_SCRIPT := preload("res://src/sim/state/characters/character_plan_step_state.gd")
 const COMMITMENT_SCRIPT := preload("res://src/sim/state/characters/character_commitment_state.gd")
+const ORGANIZATION_TASK_COMMITMENT_SCRIPT := preload("res://src/sim/state/characters/character_organization_task_commitment_state.gd")
 const JOB_SCRIPT := preload("res://src/sim/state/characters/character_job_state.gd")
 const ISSUE_SCRIPT := preload("res://src/sim/state/characters/character_issue_state.gd")
 const ITEM_SCRIPT := preload("res://src/sim/state/items/world_item_state.gd")
@@ -171,7 +182,7 @@ func _restore_characters(world: WorldState, values: Array, errors: Array[String]
 
 func _restore_decision(data: Dictionary) -> Variant:
 	var decision := DECISION_SCRIPT.new()
-	var nested := ["personality", "cognition", "relationships", "long_term_goals", "bottlenecks", "strategies", "rolling_plan_steps", "commitments", "jobs", "issues"]
+	var nested := ["personality", "cognition", "relationships", "long_term_goals", "bottlenecks", "strategies", "rolling_plan_steps", "commitments", "organization_task_commitments", "jobs", "issues"]
 	_assign(decision, data, nested)
 	var personality: Dictionary = data.get("personality", {})
 	decision.personality.innate_base.set_from_dict(personality.get("innate_base", {}))
@@ -184,6 +195,7 @@ func _restore_decision(data: Dictionary) -> Variant:
 	decision.strategies = _restore_object_array(data.get("strategies", []), STRATEGY_SCRIPT)
 	decision.rolling_plan_steps = _restore_object_array(data.get("rolling_plan_steps", []), PLAN_STEP_SCRIPT)
 	decision.commitments = _restore_object_array(data.get("commitments", []), COMMITMENT_SCRIPT)
+	decision.organization_task_commitments = _restore_object_array(data.get("organization_task_commitments", []), ORGANIZATION_TASK_COMMITMENT_SCRIPT)
 	decision.jobs = _restore_object_array(data.get("jobs", []), JOB_SCRIPT)
 	decision.issues = _restore_object_array(data.get("issues", []), ISSUE_SCRIPT)
 	return decision
@@ -201,7 +213,47 @@ func _restore_object_array(values: Array, script: Script) -> Array:
 func _restore_organizations(world: WorldState, values: Array, errors: Array[String]) -> void:
 	for raw: Dictionary in values:
 		var organization := ORGANIZATION_SCRIPT.new()
-		_assign(organization, raw)
+		_assign(organization, raw, ["position_appointments", "reports", "issues", "decisions", "reservations", "tasks", "task_participant_slots"])
+		for appointment_raw: Dictionary in raw.get("position_appointments", []):
+			var appointment := ORGANIZATION_APPOINTMENT_SCRIPT.new()
+			_assign(appointment, appointment_raw)
+			organization.position_appointments.append(appointment)
+		for report_raw: Dictionary in raw.get("reports", []):
+			var report := ORGANIZATION_REPORT_SCRIPT.new()
+			_assign(report, report_raw)
+			organization.reports.append(report)
+		for issue_raw: Dictionary in raw.get("issues", []):
+			var issue := ORGANIZATION_ISSUE_SCRIPT.new()
+			_assign(issue, issue_raw, ["source_report_runtime_ids", "eligible_candidates", "rejected_candidates"])
+			issue.source_report_runtime_ids.assign(issue_raw.get("source_report_runtime_ids", []))
+			issue.eligible_candidates.assign(issue_raw.get("eligible_candidates", []))
+			issue.rejected_candidates.assign(issue_raw.get("rejected_candidates", []))
+			organization.issues.append(issue)
+		for decision_raw: Dictionary in raw.get("decisions", []):
+			var decision := ORGANIZATION_DECISION_SCRIPT.new()
+			_assign(decision, decision_raw, ["permission_basis_ids", "reservation_runtime_ids", "cause_event_ids"])
+			decision.permission_basis_ids.assign(decision_raw.get("permission_basis_ids", []))
+			decision.reservation_runtime_ids.assign(decision_raw.get("reservation_runtime_ids", []))
+			decision.cause_event_ids.assign(decision_raw.get("cause_event_ids", []))
+			organization.decisions.append(decision)
+		for reservation_raw: Dictionary in raw.get("reservations", []):
+			var reservation := ORGANIZATION_RESERVATION_SCRIPT.new()
+			_assign(reservation, reservation_raw)
+			organization.reservations.append(reservation)
+		for task_raw: Dictionary in raw.get("tasks", []):
+			var task := ORGANIZATION_TASK_SCRIPT.new()
+			_assign(task, task_raw, ["permission_basis_ids", "authorized_reservation_runtime_ids", "participant_slot_runtime_ids", "account_entry_runtime_ids"])
+			task.permission_basis_ids.assign(task_raw.get("permission_basis_ids", []))
+			task.authorized_reservation_runtime_ids.assign(task_raw.get("authorized_reservation_runtime_ids", []))
+			task.participant_slot_runtime_ids.assign(task_raw.get("participant_slot_runtime_ids", []))
+			task.account_entry_runtime_ids.assign(task_raw.get("account_entry_runtime_ids", []))
+			organization.tasks.append(task)
+		for slot_raw: Dictionary in raw.get("task_participant_slots", []):
+			var slot := ORGANIZATION_TASK_SLOT_SCRIPT.new()
+			_assign(slot, slot_raw, ["eligible_character_runtime_ids", "delivered_character_runtime_ids"])
+			slot.eligible_character_runtime_ids.assign(slot_raw.get("eligible_character_runtime_ids", []))
+			slot.delivered_character_runtime_ids.assign(slot_raw.get("delivered_character_runtime_ids", []))
+			organization.task_participant_slots.append(slot)
 		if not world.organizations.add(organization): errors.append("读档重建宗门失败：%s。" % raw.get("runtime_id", 0))
 
 
@@ -240,7 +292,15 @@ func _restore_event(data: Dictionary) -> DomainEvent:
 func _validate_restored_world(world: WorldState, catalog: ConfigCatalog, errors: Array[String]) -> void:
 	errors.append_array(world.map_state.validate_invariants())
 	errors.append_array(world.characters.validate_references(world.map_state, world.organizations))
-	errors.append_array(world.organizations.validate_references(world.map_state, world.characters))
+	errors.append_array(world.organizations.validate_references(world.map_state, world.characters, world.items, world.event_store))
+	var authority_service: RefCounted = ORGANIZATION_AUTHORITY_SCRIPT.new(catalog)
+	errors.append_array(authority_service.get_errors())
+	for organization_runtime_id: int in world.organizations.get_runtime_ids():
+		errors.append_array(authority_service.validate_organization_positions(world.organizations.get_organization(organization_runtime_id)))
+	var decision_service: RefCounted = ORGANIZATION_DECISION_SERVICE_SCRIPT.new(catalog)
+	errors.append_array(decision_service.get_errors())
+	var task_service: RefCounted = ORGANIZATION_TASK_SERVICE_SCRIPT.new(catalog)
+	errors.append_array(task_service.get_errors())
 	errors.append_array(world.items.validate(world))
 	if String(catalog.data_version).is_empty() or String(catalog.manifest_hash).is_empty():
 		errors.append("当前配置目录缺少版本或清单哈希。")

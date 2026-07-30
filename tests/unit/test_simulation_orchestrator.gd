@@ -39,7 +39,11 @@ func _test_six_phase_month(failures: Array[String]) -> void:
 			failures.append("第%d阶段命令应被接受。" % phase_index)
 			return
 		actual_phase_ids.append(String(phase_result.events[0].structured_payload["phase_id"]))
-		if phase_index == 1:
+		if phase_index == 0:
+			_expect_event_types(failures, phase_result.events, [
+				&"simulation_phase_started", &"organization_issue_created", &"organization_decision_drafted", &"simulation_phase_completed",
+			], "宗门规划阶段")
+		elif phase_index == 1:
 			_expect_event_types(failures, phase_result.events, [
 				&"simulation_phase_started", &"character_planning_batch_evaluated", &"simulation_phase_completed",
 			], "人物规划阶段")

@@ -1,6 +1,7 @@
 # Local agent and editor metadata
 .agents/
 .codex/
+.reasonix/
 .idea/
 .vscode/
 

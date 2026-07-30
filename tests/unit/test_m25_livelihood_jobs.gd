@@ -19,6 +19,11 @@ func run() -> Array[String]:
 	if not bootstrap_errors.is_empty():
 		return ["M2.5生计测试建局失败：%s" % " | ".join(bootstrap_errors)]
 	var jiang: Variant = world.characters.get_character_by_definition_id(&"character_jiang_hanting")
+	var fallback_character: Variant = world.characters.get_character_by_definition_id(&"character_bai_xiaoman")
+	var isolated_location: Variant = world.map_state.get_location_by_definition_id(&"location_burning_wind_platform")
+	_expect_true(failures, world.characters.get_runtime_ids_at_location(isolated_location.runtime_id).is_empty(), "保底行为样本地点初始应无人。")
+	fallback_character.decision_state.long_term_goals[0].goal_type_definition_id = &"goal_type_support_juniors"
+	_expect_true(failures, world.move_character(fallback_character.runtime_id, isolated_location.runtime_id), "独立关系目标样本应能移到无人地点以显式触发无社交对象保底。")
 	var resource_site_runtime_id: int = jiang.location_runtime_id
 	var anchor_runtime_id := 0
 	for route_runtime_id: int in world.map_state.get_location(resource_site_runtime_id).route_runtime_ids:

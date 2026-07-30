@@ -1,5 +1,5 @@
 {
-  "scenario_schema_version": 2,
+  "scenario_schema_version": 5,
   "scenario_id": "scenario_m1_default",
   "display_name": "首张可见模拟地图",
   "map": {
@@ -2025,6 +2025,14 @@
       "bidirectional": true
     }
   ],
+  "initial_items": [
+    {
+      "item_instance_id": "item_taiheng_foundation_manual_instance",
+      "item_definition_id": "item_foundation_manual_taixu",
+      "location_id": "location_cell_x2_y0_anchor",
+      "quantity": 1
+    }
+  ],
   "organizations": [
     {
       "organization_id": "organization_taiheng",
@@ -2052,7 +2060,21 @@
         "character_ye_zhiming",
         "character_tang_an"
       ],
-      "resource_placeholder": 0
+      "manager_position_id": "position_sect_leader",
+      "initial_reports": [
+        {
+          "report_id": "report_taiheng_manual_outpost",
+          "domain_id": "resource_logistics",
+          "reporter_character_id": "character_shen_hengyue",
+          "subject_kind": "item",
+          "subject_id": "item_taiheng_foundation_manual_instance",
+          "fact_summary_code": "important_item_at_outpost",
+          "created_sim_tick": 0,
+          "delivered_sim_tick": 0,
+          "expires_sim_tick": 5271840
+        }
+      ],
+      "management_budget_units": 100
     },
     {
       "organization_id": "organization_qinglan",
@@ -2073,7 +2095,21 @@
         "character_bai_xiaoman",
         "character_he_yuan"
       ],
-      "resource_placeholder": 0
+      "manager_position_id": "position_sect_leader",
+      "initial_reports": [
+        {
+          "report_id": "report_qinglan_initial_status",
+          "domain_id": "internal_governance",
+          "reporter_character_id": "character_liu_hanzhang",
+          "subject_kind": "organization",
+          "subject_id": "organization_qinglan",
+          "fact_summary_code": "initial_organization_status",
+          "created_sim_tick": 0,
+          "delivered_sim_tick": 0,
+          "expires_sim_tick": 5271840
+        }
+      ],
+      "management_budget_units": 60
     },
     {
       "organization_id": "organization_chixiao",
@@ -2094,7 +2130,21 @@
         "character_gao_huo",
         "character_meng_lian"
       ],
-      "resource_placeholder": 0
+      "manager_position_id": "position_sect_leader",
+      "initial_reports": [
+        {
+          "report_id": "report_chixiao_initial_status",
+          "domain_id": "internal_governance",
+          "reporter_character_id": "character_huo_xuanlie",
+          "subject_kind": "organization",
+          "subject_id": "organization_chixiao",
+          "fact_summary_code": "initial_organization_status",
+          "created_sim_tick": 0,
+          "delivered_sim_tick": 0,
+          "expires_sim_tick": 5271840
+        }
+      ],
+      "management_budget_units": 60
     },
     {
       "organization_id": "organization_liuyun",
@@ -2110,7 +2160,21 @@
         "character_tao_xiaofu",
         "character_lin_azhi"
       ],
-      "resource_placeholder": 0
+      "manager_position_id": "position_sect_leader",
+      "initial_reports": [
+        {
+          "report_id": "report_liuyun_initial_status",
+          "domain_id": "internal_governance",
+          "reporter_character_id": "character_yun_zhiwei",
+          "subject_kind": "organization",
+          "subject_id": "organization_liuyun",
+          "fact_summary_code": "initial_organization_status",
+          "created_sim_tick": 0,
+          "delivered_sim_tick": 0,
+          "expires_sim_tick": 5271840
+        }
+      ],
+      "management_budget_units": 40
     }
   ],
   "characters": [

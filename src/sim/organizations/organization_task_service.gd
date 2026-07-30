@@ -1,0 +1,264 @@
+class_name OrganizationTaskService
+extends RefCounted
+
+const TEMPLATE_FILE_ID: StringName = &"organization_task_templates"
+const TASK_SCRIPT := preload("res://src/sim/state/organizations/organization_task_state.gd")
+const SLOT_SCRIPT := preload("res://src/sim/state/organizations/organization_task_participant_slot_state.gd")
+const AUTHORITY_SCRIPT := preload("res://src/sim/organizations/organization_authority_service.gd")
+
+var _templates: Dictionary = {}
+var _authority: RefCounted
+var _errors: Array[String] = []
+
+
+func _init(catalog: ConfigCatalog) -> void:
+	_authority = AUTHORITY_SCRIPT.new(catalog)
+	_errors.append_array(_authority.get_errors())
+	if catalog == null:
+		_errors.append("宗门任务服务缺少配置目录。")
+		return
+	for row: Dictionary in catalog.get_csv_rows(TEMPLATE_FILE_ID):
+		_register_template(row)
+	if not _templates.has(&"transport_important_item_to_main_base"):
+		_errors.append("M3.4缺少重要物品转运任务模板。")
+
+
+func get_errors() -> Array[String]:
+	return _errors.duplicate()
+
+
+func process_organization(world_state: WorldState, organization: Variant) -> Dictionary:
+	var published_task_ids: Array[int] = []
+	var delivery_character_ids_by_task: Dictionary = {}
+	var rejection_reasons: Array[String] = []
+	var errors: Array[String] = []
+	var decisions: Array = organization.decisions.duplicate()
+	decisions.sort_custom(func(left: RefCounted, right: RefCounted) -> bool: return left.runtime_id < right.runtime_id)
+	for decision: RefCounted in decisions:
+		if decision.status != &"active" or _open_task_for_decision(organization, decision.runtime_id) != null:
+			continue
+		var result := publish_task_for_decision(
+			world_state,
+			organization,
+			decision,
+			&"transport_important_item_to_main_base",
+			organization.manager_character_runtime_id
+		)
+		errors.append_array(result.get("errors", []))
+		if bool(result.get("published", false)):
+			var task_runtime_id := int(result["task_runtime_id"])
+			published_task_ids.append(task_runtime_id)
+			delivery_character_ids_by_task[str(task_runtime_id)] = result.get("delivered_character_runtime_ids", []).duplicate()
+			break
+		for raw_reason: Variant in result.get("rejection_reasons", []):
+			var reason := String(raw_reason)
+			if not rejection_reasons.has(reason):
+				rejection_reasons.append(reason)
+	rejection_reasons.sort()
+	organization.last_task_review = {
+		"delivery_character_ids_by_task": delivery_character_ids_by_task.duplicate(true),
+		"published_task_runtime_ids": published_task_ids.duplicate(),
+		"rejection_reasons": rejection_reasons,
+		"reviewed_sim_tick": world_state.absolute_sim_tick,
+	}
+	return {"published_task_ids": published_task_ids, "delivery_character_ids_by_task": delivery_character_ids_by_task, "errors": errors}
+
+
+func publish_task_for_decision(world_state: WorldState, organization: Variant, decision: Variant, template_id: StringName, requested_actor_runtime_id: int, publication_mode_override: StringName = &"") -> Dictionary:
+	if world_state == null or organization == null or decision == null:
+		return _rejected("invalid_task_source")
+	if decision.organization_runtime_id != organization.runtime_id or decision.status != &"active":
+		return _rejected("decision_not_active")
+	if _open_task_for_decision(organization, decision.runtime_id) != null:
+		return _rejected("decision_already_has_open_task")
+	var definition: Dictionary = _templates.get(template_id, {})
+	if definition.is_empty() or StringName(definition["source_decision_type"]) != decision.decision_type:
+		return _rejected("unsupported_task_template")
+	var required_permissions: Array[StringName] = definition["required_permission_ids"]
+	var authority_result := _find_authorized_appointment(world_state, organization, requested_actor_runtime_id, required_permissions)
+	if authority_result.is_empty():
+		return _rejected("authorized_publisher_unavailable")
+	var reservation_result := _resolve_active_reservations(world_state, organization, decision)
+	if not bool(reservation_result.get("valid", false)):
+		return _rejected(String(reservation_result.get("reason", "authorized_reservation_invalid")))
+	var publication_mode := StringName(definition["default_publication_mode"]) if publication_mode_override.is_empty() else publication_mode_override
+	if not TASK_SCRIPT.ALLOWED_PUBLICATION_MODES.has(publication_mode):
+		return _rejected("unsupported_publication_mode")
+	var eligible_character_ids := _eligible_characters(world_state, organization, publication_mode, int(reservation_result["reserved_character_runtime_id"]))
+	if eligible_character_ids.is_empty():
+		return _rejected("no_legal_task_candidate")
+	var item: Variant = world_state.items.get_item(int(reservation_result["item_runtime_id"]))
+	if item == null or item.location_runtime_id <= 0:
+		return _rejected("task_item_location_missing")
+
+	var task := TASK_SCRIPT.new()
+	task.runtime_id = world_state.allocate_runtime_id()
+	task.organization_runtime_id = organization.runtime_id
+	task.source_decision_runtime_id = decision.runtime_id
+	task.template_id = template_id
+	task.task_type = StringName(definition["task_type"])
+	task.publication_mode = publication_mode
+	task.task_scope = StringName(definition["task_scope"])
+	task.publisher_character_runtime_id = int(authority_result["character_runtime_id"])
+	task.publisher_appointment_runtime_id = int(authority_result["appointment_runtime_id"])
+	task.permission_basis_ids.assign(required_permissions)
+	task.objective_code = StringName(definition["objective_code"])
+	task.target_item_runtime_id = item.runtime_id
+	task.source_location_runtime_id = item.location_runtime_id
+	task.target_location_runtime_id = organization.base_location_runtime_id
+	task.authorized_reservation_runtime_ids.assign(reservation_result["authorized_reservation_runtime_ids"])
+	task.required_slot_count = int(definition["required_slot_count"])
+	task.base_merit_value = int(definition["base_merit_value"])
+	task.base_contribution_points = int(definition["base_contribution_points"])
+	task.outcome_rule_id = StringName(definition["outcome_rule_id"])
+	task.responsibility_rule_id = StringName(definition["responsibility_rule_id"])
+	task.created_sim_tick = world_state.absolute_sim_tick
+	task.published_sim_tick = world_state.absolute_sim_tick
+	task.delivered_sim_tick = world_state.absolute_sim_tick
+	task.deadline_sim_tick = decision.deadline_sim_tick
+	task.status = &"delivered"
+	task.revision = 3
+	task.last_result_code = &"task_published_and_delivered"
+
+	var slot := SLOT_SCRIPT.new()
+	slot.runtime_id = world_state.allocate_runtime_id()
+	slot.organization_runtime_id = organization.runtime_id
+	slot.task_runtime_id = task.runtime_id
+	slot.role_id = StringName(definition["slot_role_id"])
+	slot.publication_mode = publication_mode
+	slot.assigned_character_runtime_id = eligible_character_ids[0] if publication_mode == &"assigned" else 0
+	slot.eligible_character_runtime_ids.assign(eligible_character_ids)
+	slot.delivered_character_runtime_ids.assign(eligible_character_ids)
+	slot.status = &"delivered"
+	slot.created_sim_tick = world_state.absolute_sim_tick
+	slot.delivered_sim_tick = world_state.absolute_sim_tick
+	slot.revision = 2
+	slot.last_result_code = &"task_notice_delivered"
+	task.participant_slot_runtime_ids.append(slot.runtime_id)
+
+	var validation_errors: Array[String] = task.validate("宗门%d" % organization.runtime_id)
+	validation_errors.append_array(slot.validate("宗门%d" % organization.runtime_id))
+	if not validation_errors.is_empty():
+		return {"published": false, "task_runtime_id": 0, "errors": validation_errors, "rejection_reasons": [] as Array[String]}
+	if not world_state.organizations.add_task(organization.runtime_id, task):
+		return {"published": false, "task_runtime_id": 0, "errors": ["宗门任务加入权威集合失败。"], "rejection_reasons": [] as Array[String]}
+	if not world_state.organizations.add_task_slot(organization.runtime_id, slot):
+		return {"published": false, "task_runtime_id": task.runtime_id, "errors": ["宗门任务席位加入权威集合失败。"], "rejection_reasons": [] as Array[String]}
+	return {
+		"delivered_character_runtime_ids": eligible_character_ids,
+		"errors": [] as Array[String],
+		"published": true,
+		"rejection_reasons": [] as Array[String],
+		"task_runtime_id": task.runtime_id,
+	}
+
+
+func _resolve_active_reservations(world_state: WorldState, organization: Variant, decision: Variant) -> Dictionary:
+	var authorized_ids: Array[int] = []
+	var reserved_character_runtime_id := 0
+	var item_runtime_id := 0
+	var has_budget := false
+	for reservation_runtime_id: int in decision.reservation_runtime_ids:
+		var reservation: Variant = world_state.organizations.get_reservation(reservation_runtime_id)
+		if reservation == null or reservation.organization_runtime_id != organization.runtime_id:
+			return {"valid": false, "reason": "authorized_reservation_missing"}
+		if reservation.reservation_kind == &"management_time":
+			continue
+		if reservation.status != &"active":
+			return {"valid": false, "reason": "%s_reservation_inactive" % String(reservation.reservation_kind)}
+		authorized_ids.append(reservation.runtime_id)
+		if reservation.reservation_kind == &"character_slot":
+			reserved_character_runtime_id = reservation.subject_runtime_id
+		elif reservation.reservation_kind == &"item_exclusive":
+			item_runtime_id = reservation.subject_runtime_id
+		elif reservation.reservation_kind == &"budget_amount":
+			has_budget = true
+	authorized_ids.sort()
+	if reserved_character_runtime_id <= 0 or item_runtime_id <= 0 or not has_budget:
+		return {"valid": false, "reason": "required_task_reservation_missing"}
+	return {
+		"authorized_reservation_runtime_ids": authorized_ids,
+		"item_runtime_id": item_runtime_id,
+		"reserved_character_runtime_id": reserved_character_runtime_id,
+		"valid": true,
+	}
+
+
+func _eligible_characters(world_state: WorldState, organization: Variant, publication_mode: StringName, reserved_character_runtime_id: int) -> Array[int]:
+	var result: Array[int] = []
+	if publication_mode == &"assigned":
+		var reserved_character: Variant = world_state.characters.get_character(reserved_character_runtime_id)
+		if reserved_character != null and reserved_character.life_state == &"alive" and reserved_character.organization_runtime_id == organization.runtime_id:
+			result.append(reserved_character_runtime_id)
+		return result
+	for character_runtime_id: int in organization.member_character_runtime_ids:
+		var character: Variant = world_state.characters.get_character(character_runtime_id)
+		if character != null and character.life_state == &"alive":
+			result.append(character_runtime_id)
+	result.sort()
+	return result
+
+
+func _find_authorized_appointment(world_state: WorldState, organization: Variant, preferred_character_runtime_id: int, required_permissions: Array[StringName]) -> Dictionary:
+	var appointments: Array = organization.position_appointments.duplicate()
+	appointments.sort_custom(func(left: RefCounted, right: RefCounted) -> bool: return left.runtime_id < right.runtime_id)
+	for appointment: RefCounted in appointments:
+		if appointment.status != &"active" or appointment.holder_character_runtime_id != preferred_character_runtime_id:
+			continue
+		var character: Variant = world_state.characters.get_character(appointment.holder_character_runtime_id)
+		if character == null or character.life_state != &"alive" or character.organization_runtime_id != organization.runtime_id:
+			continue
+		var allowed := true
+		for permission_id: StringName in required_permissions:
+			if not _authority.get_permission_ids(appointment.position_definition_id).has(permission_id):
+				allowed = false
+				break
+		if allowed:
+			return {"appointment_runtime_id": appointment.runtime_id, "character_runtime_id": character.runtime_id}
+	return {}
+
+
+func _open_task_for_decision(organization: Variant, decision_runtime_id: int) -> Variant:
+	for task: RefCounted in organization.tasks:
+		if task.source_decision_runtime_id == decision_runtime_id and task.is_open():
+			return task
+	return null
+
+
+func _rejected(reason: String) -> Dictionary:
+	return {"published": false, "task_runtime_id": 0, "errors": [] as Array[String], "rejection_reasons": [reason]}
+
+
+func _register_template(row: Dictionary) -> void:
+	var template_id := StringName(String(row.get("template_id", "")))
+	if template_id.is_empty() or _templates.has(template_id):
+		_errors.append("宗门任务模板ID为空或重复：%s。" % template_id)
+		return
+	var permissions: Array[StringName] = []
+	var permission_strings := String(row.get("required_permission_ids", "")).split("|", false)
+	var sorted_permissions := permission_strings.duplicate()
+	sorted_permissions.sort()
+	if permission_strings != sorted_permissions:
+		_errors.append("宗门任务模板%s权限必须稳定排序。" % template_id)
+	for raw_permission: String in permission_strings:
+		var permission_id := StringName(raw_permission)
+		if not AUTHORITY_SCRIPT.ALLOWED_PERMISSION_IDS.has(permission_id) or permissions.has(permission_id):
+			_errors.append("宗门任务模板%s包含未知或重复权限%s。" % [template_id, permission_id])
+		else:
+			permissions.append(permission_id)
+	_templates[template_id] = {
+		"base_contribution_points": int(row.get("base_contribution_points", 0)),
+		"base_merit_value": int(row.get("base_merit_value", 0)),
+		"default_publication_mode": StringName(String(row.get("default_publication_mode", ""))),
+		"display_name": String(row.get("display_name", "")),
+		"objective_code": StringName(String(row.get("objective_code", ""))),
+		"outcome_rule_id": StringName(String(row.get("outcome_rule_id", ""))),
+		"required_permission_ids": permissions,
+		"required_slot_count": int(row.get("required_slot_count", 0)),
+		"responsibility_rule_id": StringName(String(row.get("responsibility_rule_id", ""))),
+		"slot_role_id": StringName(String(row.get("slot_role_id", ""))),
+		"source_decision_type": StringName(String(row.get("source_decision_type", ""))),
+		"task_scope": StringName(String(row.get("task_scope", ""))),
+		"task_type": StringName(String(row.get("task_type", ""))),
+		"template_id": template_id,
+	}

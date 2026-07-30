@@ -39,6 +39,8 @@ var last_planning_month_index: int = -1
 var decision_state_version: int = 0
 var last_decision_explanation: Dictionary = {}
 var replanning_pressure: int = 0
+var organization_task_commitments: Array = []
+var organization_task_commitment_runtime_ids: Array[int] = []
 
 
 func _init() -> void:
@@ -131,7 +133,7 @@ func validate(context: String) -> Array[String]:
 		if job_ids.has(job.runtime_id):
 			errors.append("%s Job 运行ID重复：%d。" % [context, job.runtime_id])
 		job_ids[job.runtime_id] = true
-		if not strategy_ids.has(job.source_strategy_runtime_id) or not step_ids.has(job.source_plan_step_runtime_id):
+		if job.job_type != &"organization_management" and job.source_organization_task_runtime_id <= 0 and (not strategy_ids.has(job.source_strategy_runtime_id) or not step_ids.has(job.source_plan_step_runtime_id)):
 			errors.append("%s Job 引用了不存在的策略或步骤。" % context)
 		if job.status == &"running":
 			running_job_count += 1
@@ -169,6 +171,14 @@ func validate(context: String) -> Array[String]:
 		relationship_targets[target_key] = true
 	if replanning_pressure < 0:
 		errors.append("%s重规划压力不得为负。" % context)
+	var task_commitment_ids: Dictionary = {}
+	for task_commitment: Variant in organization_task_commitments:
+		errors.append_array(task_commitment.validate("%s宗门任务承诺" % context))
+		if task_commitment_ids.has(task_commitment.runtime_id):
+			errors.append("%s宗门任务承诺运行ID重复。" % context)
+		task_commitment_ids[task_commitment.runtime_id] = true
+	if organization_task_commitment_runtime_ids != _runtime_ids(organization_task_commitments):
+		errors.append("%s宗门任务承诺运行ID索引与对象不一致。" % context)
 	return errors
 
 
@@ -196,6 +206,7 @@ func to_canonical_dict() -> Dictionary:
 	var plan_step_data := _canonical_objects(rolling_plan_steps)
 	var commitment_data := _canonical_objects(commitments)
 	var job_data := _canonical_objects(jobs)
+	var organization_task_commitment_data := _canonical_objects(organization_task_commitments)
 	return {
 		"bottlenecks": bottleneck_data,
 		"cognition": cognition.to_canonical_dict(),
@@ -221,6 +232,8 @@ func to_canonical_dict() -> Dictionary:
 		"long_term_goals": goal_data,
 		"next_life_review_month_sequence": next_life_review_month_sequence,
 		"next_life_review_year_index": next_life_review_year_index,
+		"organization_task_commitment_runtime_ids": _sorted_copy(organization_task_commitment_runtime_ids),
+		"organization_task_commitments": organization_task_commitment_data,
 		"personality": personality.to_canonical_dict(),
 		"primary_active_goal_runtime_id": primary_active_goal_runtime_id,
 		"relationships": relationship_data,

@@ -4,6 +4,8 @@ extends RefCounted
 const JOB_STATE_SCRIPT := preload("res://src/sim/state/characters/character_job_state.gd")
 const RELATIONSHIP_STATE_SCRIPT := preload("res://src/sim/state/characters/character_relationship_state.gd")
 const ITEM_STATE_SCRIPT := preload("res://src/sim/state/items/world_item_state.gd")
+const ORGANIZATION_DECISION_SERVICE_SCRIPT := preload("res://src/sim/organizations/organization_decision_service.gd")
+const ORGANIZATION_TASK_EXECUTION_SCRIPT := preload("res://src/sim/organizations/organization_task_execution_service.gd")
 const MINUTES_PER_STANDARD_DAY: int = 1440
 const CULTIVATION_WORKLOAD: int = 90 * MINUTES_PER_STANDARD_DAY
 const MOVEMENT_DISTANCE_UNIT: int = 1000
@@ -17,11 +19,15 @@ var _event_specs: Array[Dictionary] = []
 var _challenge_by_id: Dictionary = {}
 var _challenge_by_location_id: Dictionary = {}
 var _realm_rank: Dictionary = {}
+var _organization_decisions: RefCounted
+var _organization_tasks: RefCounted
 
 
 func _init(catalog: ConfigCatalog = null) -> void:
 	if catalog == null:
 		return
+	_organization_decisions = ORGANIZATION_DECISION_SERVICE_SCRIPT.new(catalog)
+	_organization_tasks = ORGANIZATION_TASK_EXECUTION_SCRIPT.new(catalog)
 	for row: Dictionary in catalog.get_csv_rows(&"wilderness_challenges"):
 		_challenge_by_id[StringName(row["challenge_id"])] = row
 		_challenge_by_location_id[StringName(row["location_id"])] = row
@@ -32,6 +38,10 @@ func _init(catalog: ConfigCatalog = null) -> void:
 func execute(world_state: WorldState) -> Array[String]:
 	_event_specs.clear()
 	var errors: Array[String] = []
+	if _organization_decisions != null:
+		errors.append_array(_organization_decisions.get_errors())
+	if _organization_tasks != null:
+		errors.append_array(_organization_tasks.get_errors())
 	var actor_ids: Array[int] = []
 	var counts := {"completed": 0, "created": 0, "failed": 0, "interrupted": 0, "progressed": 0}
 	for character_runtime_id: int in world_state.characters.get_runtime_ids():
@@ -55,7 +65,7 @@ func execute(world_state: WorldState) -> Array[String]:
 				_interrupt_job(decision, job, &"higher_priority_plan_replaced_step")
 				counts["interrupted"] += 1
 				changed = true
-		if decision.foreground_job_runtime_id <= 0:
+		if decision.foreground_job_runtime_id <= 0 and not _has_active_organization_task_commitment(decision):
 			var create_result: Dictionary = _create_job_for_current_step(world_state, character)
 			errors.append_array(create_result.get("errors", []))
 			if bool(create_result.get("created", false)):
@@ -72,7 +82,19 @@ func execute(world_state: WorldState) -> Array[String]:
 			"priority": 44,
 			"result_code": &"character_jobs_updated",
 		})
+	for event_spec: Dictionary in _event_specs:
+		var payload: Dictionary = event_spec.get("payload", {})
+		if not payload.has("month_index"):
+			payload["month_index"] = world_state.flow_state.month_index
+		event_spec["payload"] = payload
 	return errors
+
+
+func _has_active_organization_task_commitment(decision: Variant) -> bool:
+	for commitment: Variant in decision.organization_task_commitments:
+		if commitment.status == &"active":
+			return true
+	return false
 
 
 func drain_domain_event_specs() -> Array[Dictionary]:
@@ -108,6 +130,11 @@ func _complete_job(world_state: WorldState, character: Variant, job: Variant) ->
 			if succeeded:
 				_learn_arrival_surroundings(world_state, character)
 			job.result_code = &"movement_completed" if succeeded else &"movement_target_invalid"
+			if succeeded and job.source_organization_task_runtime_id > 0:
+				var task_move_result: Dictionary = _organization_tasks.complete_task_job(world_state, character, job)
+				succeeded = bool(task_move_result.get("succeeded", false))
+				job.result_code = StringName(task_move_result.get("result_code", "task_movement_failed"))
+				_event_specs.append_array(task_move_result.get("event_specs", []))
 		&"recover":
 			character.vital_state.injury_severity = 0
 			character.vital_state.health = 100
@@ -138,6 +165,33 @@ func _complete_job(world_state: WorldState, character: Variant, job: Variant) ->
 			var challenge_result: Dictionary = _resolve_wilderness_challenge(world_state, character, job)
 			succeeded = bool(challenge_result["job_succeeded"])
 			job.result_code = StringName(challenge_result["result_code"])
+		&"organization_management":
+			if _organization_decisions == null:
+				succeeded = false
+				job.result_code = &"organization_decision_service_missing"
+			else:
+				var activation: Dictionary = _organization_decisions.activate_after_management_job(
+					world_state, job.source_organization_decision_runtime_id, character.runtime_id, job.runtime_id
+				)
+				succeeded = bool(activation.get("activated", false))
+				job.result_code = &"organization_decision_activated" if succeeded else &"organization_decision_activation_failed"
+				if succeeded:
+					_event_specs.append({
+						"actor_ids": [character.runtime_id],
+						"event_type": &"organization_decision_activated",
+						"payload": {
+							"decision_runtime_id": job.source_organization_decision_runtime_id,
+							"management_job_runtime_id": job.runtime_id,
+							"month_index": world_state.flow_state.month_index,
+						},
+						"priority": 43,
+						"result_code": &"organization_decision_active",
+					})
+		&"organization_task_pickup", &"organization_task_deliver":
+			var task_result: Dictionary = _organization_tasks.complete_task_job(world_state, character, job)
+			succeeded = bool(task_result.get("succeeded", false))
+			job.result_code = StringName(task_result.get("result_code", "organization_task_job_failed"))
+			_event_specs.append_array(task_result.get("event_specs", []))
 	job.status = &"succeeded" if succeeded else &"failed"
 	job.revision += 1
 	decision.foreground_job_runtime_id = 0
@@ -536,6 +590,8 @@ func _current_ready_step(decision: Variant) -> Variant:
 
 
 func _is_job_for_current_plan(decision: Variant, job: Variant) -> bool:
+	if job.job_type == &"organization_management" or job.source_organization_task_runtime_id > 0:
+		return true
 	var step: Variant = _find_step(decision, job.source_plan_step_runtime_id)
 	return step != null and step.status == &"in_progress" and step.strategy_runtime_id == decision.current_strategy_runtime_id
 

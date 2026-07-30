@@ -1,7 +1,7 @@
 class_name CharacterJobState
 extends RefCounted
 
-const ALLOWED_TYPES: Array[StringName] = [&"cultivate", &"move", &"recover", &"gather_resource", &"socialize", &"information", &"routine", &"wilderness_challenge"]
+const ALLOWED_TYPES: Array[StringName] = [&"cultivate", &"move", &"recover", &"gather_resource", &"socialize", &"information", &"routine", &"wilderness_challenge", &"organization_management", &"organization_task_pickup", &"organization_task_deliver"]
 const ALLOWED_STATUSES: Array[StringName] = [&"scheduled", &"running", &"interrupted", &"succeeded", &"failed", &"cancelled"]
 const ALLOWED_INTERRUPT_POLICIES: Array[StringName] = [&"immediate", &"checkpoint", &"locked"]
 
@@ -9,6 +9,9 @@ var runtime_id: int = 0
 var job_type: StringName = &""
 var source_strategy_runtime_id: int = 0
 var source_plan_step_runtime_id: int = 0
+var source_organization_decision_runtime_id: int = 0
+var source_organization_task_runtime_id: int = 0
+var source_task_commitment_runtime_id: int = 0
 var status: StringName = &"scheduled"
 var workload: int = 0
 var progress: int = 0
@@ -36,7 +39,11 @@ func validate(context: String) -> Array[String]:
 	var errors: Array[String] = []
 	if runtime_id <= 0 or not ALLOWED_TYPES.has(job_type):
 		errors.append("%s Job 必须有运行ID和合法类型。" % context)
-	if source_strategy_runtime_id <= 0 or source_plan_step_runtime_id <= 0:
+	if job_type == &"organization_management" and source_organization_decision_runtime_id <= 0:
+		errors.append("%s组织管理 Job 必须引用宗门决议。" % context)
+	elif source_organization_task_runtime_id > 0 and source_task_commitment_runtime_id <= 0:
+		errors.append("%s组织任务 Job 必须引用任务承诺。" % context)
+	elif job_type != &"organization_management" and source_organization_task_runtime_id <= 0 and (source_strategy_runtime_id <= 0 or source_plan_step_runtime_id <= 0):
 		errors.append("%s Job 必须引用策略和计划步骤。" % context)
 	if not ALLOWED_STATUSES.has(status) or not ALLOWED_INTERRUPT_POLICIES.has(interrupt_policy):
 		errors.append("%s Job 状态或中断策略非法。" % context)
@@ -70,6 +77,9 @@ func to_canonical_dict() -> Dictionary:
 		"route_runtime_id": route_runtime_id,
 		"runtime_id": runtime_id,
 		"source_plan_step_runtime_id": source_plan_step_runtime_id,
+		"source_organization_decision_runtime_id": source_organization_decision_runtime_id,
+		"source_organization_task_runtime_id": source_organization_task_runtime_id,
+		"source_task_commitment_runtime_id": source_task_commitment_runtime_id,
 		"source_strategy_runtime_id": source_strategy_runtime_id,
 		"started_sim_tick": started_sim_tick,
 		"status": String(status),

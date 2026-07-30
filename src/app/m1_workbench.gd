@@ -305,6 +305,12 @@ func _show_character_detail(runtime_id: int) -> void:
 				commitment["period_start_calendar_display"], commitment["period_end_calendar_display"],
 			]
 			break
+	var organization_task_commitment_lines := PackedStringArray()
+	for task_commitment: Dictionary in detail.organization_task_commitments:
+		organization_task_commitment_lines.append("• #%d 任务#%d · 回应%s · 立场%s · 阶段%s · %s" % [
+			task_commitment["runtime_id"], task_commitment["organization_task_runtime_id"], task_commitment["response"],
+			task_commitment["execution_stance"], task_commitment["stage"], task_commitment["status"],
+		])
 	var foreground_job_text := "尚未创建"
 	if not detail.foreground_job.is_empty():
 		var job_progress_percent: float = 100.0 * int(detail.foreground_job["progress"]) / maxi(1, int(detail.foreground_job["workload"]))
@@ -374,6 +380,7 @@ func _show_character_detail(runtime_id: int) -> void:
 	_detail_view.text += "\n\n[b]最近行动结果[/b]\n%s\n\n[b]持有物品（%d）[/b]\n%s\n\n[b]最近野外挑战[/b]\n%s" % [
 		recent_outcome_text, detail.owned_items.size(), "无" if item_lines.is_empty() else "\n".join(item_lines), challenge_text,
 	]
+	_detail_view.text += "\n\n[b]宗门任务承诺[/b]\n%s" % ("无" if organization_task_commitment_lines.is_empty() else "\n".join(organization_task_commitment_lines))
 
 
 func _wilderness_result_display(result_code: StringName) -> String:
@@ -489,12 +496,136 @@ func _show_organization_detail(runtime_id: int) -> void:
 	var territory_lines := PackedStringArray()
 	for cell: Dictionary in detail.territory_cells:
 		territory_lines.append("• (%d,%d) %s · %s" % [cell["x"], cell["y"], cell["display_name"], cell["abundance"]])
-	_detail_view.text = "[font_size=20][b]%s[/b][/font_size]\n\n管理者：%s\n基地：%s\n成员数：%d\n领地数：%d\n资源占位：%s\n\n[b]成员[/b]\n%s\n\n[b]领地[/b]\n%s" % [
+	var position_lines := PackedStringArray()
+	for position: Dictionary in detail.positions:
+		position_lines.append("• %s：%s · %s\n  权限：%s · 管理支持%d" % [
+			position["display_name"], position["holder_display_name"], position["status"],
+			"、".join(position["permission_ids"]), position["management_support"],
+		])
+	var report_lines := PackedStringArray()
+	for report: Dictionary in detail.reports:
+		report_lines.append("• %s · %s → %s\n  %s · 送达Tick %d · 过期Tick %d" % [
+			report["domain_id"], report["reporter_display_name"], report["recipient_position_display_name"],
+			report["fact_summary_code"], report["delivered_sim_tick"], report["expires_sim_tick"],
+		])
+	var issue_lines := PackedStringArray()
+	for issue: Dictionary in detail.issues:
+		var source_report_labels := PackedStringArray()
+		for source_report: Dictionary in issue["source_reports"]:
+			source_report_labels.append("#%d %s" % [source_report["runtime_id"], source_report["fact_summary_code"]])
+		issue_lines.append("• %s · %s · %s\n  主题 %s#%d · 候选%d\n  来源报告：%s\n  原因：%s" % [
+			issue["domain_id"], issue["issue_type_id"], issue["priority_tier"],
+			issue["subject_kind"], issue["subject_runtime_id"], issue["eligible_candidates"].size(),
+			"无" if source_report_labels.is_empty() else "、".join(source_report_labels),
+			issue["manager_explanation"].get("reason_code", ""),
+		])
+	var affair_lines := PackedStringArray()
+	var unsupported_affair_names := PackedStringArray()
+	for review: Dictionary in detail.affair_domain_reviews:
+		if review["rejection_reasons"].has("no_supported_trigger"):
+			unsupported_affair_names.append(String(review["display_name"]))
+			continue
+		affair_lines.append("• %s：候选%d；拒绝原因 %s" % [
+			review["display_name"], review["candidate_count"],
+			"无" if review["rejection_reasons"].is_empty() else "、".join(review["rejection_reasons"]),
+		])
+	if not unsupported_affair_names.is_empty():
+		affair_lines.append("• 尚未启用领域（%d）：%s；当前不会逐月生成伪候选。" % [unsupported_affair_names.size(), "、".join(unsupported_affair_names)])
+	var decision_lines := PackedStringArray()
+	for decision: Dictionary in detail.decisions:
+		decision_lines.append("• #%d %s · %s\n  批准者 %s · 预算%d · 管理Job #%d %s\n  权限：%s · 来源议题 #%d" % [
+			decision["runtime_id"], decision["candidate_id"], decision["status"], decision["approver_display_name"],
+			decision["budget_amount"], decision["management_job_runtime_id"], decision["management_job_status"],
+			"、".join(decision["permission_basis_ids"]), decision["source_issue_runtime_id"],
+		])
+	var reservation_lines := PackedStringArray()
+	for reservation: Dictionary in detail.reservations:
+		reservation_lines.append("• #%d %s · %s · %s#%d · 数量%d" % [
+			reservation["runtime_id"], reservation["reservation_kind"], reservation["status"],
+			reservation["subject_kind"], reservation["subject_runtime_id"], reservation["amount"],
+		])
+	var active_task_lines := PackedStringArray()
+	for task: Dictionary in detail.active_tasks:
+		active_task_lines.append(_format_organization_task_chain(task))
+	var historical_task_lines := PackedStringArray()
+	for task: Dictionary in detail.historical_tasks:
+		historical_task_lines.append(_format_organization_task_chain(task))
+	var account_lines := PackedStringArray()
+	for entry: Dictionary in detail.task_account_entries:
+		account_lines.append("• 账目#%d · %s %+d · 人物#%d · 任务#%d · 评价#%d" % [
+			entry["runtime_id"], entry["account_kind"], entry["amount"], entry["character_runtime_id"],
+			entry["task_runtime_id"], entry["evaluation_runtime_id"],
+		])
+	_detail_view.text = "[font_size=20][b]%s[/b][/font_size]\n\n管理者：%s\n基地：%s\n成员数：%d\n领地数：%d\n职位数：%d\n有效报告：%d\n活动议题：%d\n开放决议：%d\n阻塞预留：%d\n开放任务：%d\n资源：%s\n\n[b]职位与权限[/b]\n%s\n\n[b]有效报告[/b]\n%s\n\n[b]宗门议题[/b]\n%s\n\n[b]事务能力与当前审查[/b]\n%s\n\n[b]决议[/b]\n%s\n\n[b]预留[/b]\n%s\n\n[b]活动任务与因果链[/b]\n%s\n\n[b]历史任务与因果链[/b]\n%s\n\n[b]功绩 / 贡献账目[/b]\n余额：功绩%s · 贡献%s\n%s\n\n[b]成员[/b]\n%s\n\n[b]领地[/b]\n%s" % [
 		organization.display_name, organization.manager_display_name,
 		organization.base_location_display_name, organization.member_count,
-		organization.territory_count, JSON.stringify(detail.resources),
+		organization.territory_count, organization.position_count, detail.readable_report_count, organization.active_issue_count,
+		organization.open_decision_count, organization.blocking_reservation_count, organization.open_task_count,
+		JSON.stringify(detail.resources),
+		"无" if position_lines.is_empty() else "\n".join(position_lines),
+		"无" if report_lines.is_empty() else "\n".join(report_lines),
+		"无" if issue_lines.is_empty() else "\n".join(issue_lines),
+		"无" if affair_lines.is_empty() else "\n".join(affair_lines),
+		"无" if decision_lines.is_empty() else "\n".join(decision_lines),
+		"无" if reservation_lines.is_empty() else "\n".join(reservation_lines),
+		"无" if active_task_lines.is_empty() else "\n\n".join(active_task_lines),
+		"无" if historical_task_lines.is_empty() else "\n\n".join(historical_task_lines),
+		JSON.stringify(detail.merit_value_by_character), JSON.stringify(detail.contribution_points_by_character),
+		"无" if account_lines.is_empty() else "\n".join(account_lines),
 		"无" if member_lines.is_empty() else "\n".join(member_lines),
 		"无" if territory_lines.is_empty() else "\n".join(territory_lines),
+	]
+
+
+func _format_organization_task_chain(task: Dictionary) -> String:
+	var chain: Dictionary = task.get("causal_chain", {})
+	var source_report_labels := PackedStringArray()
+	for report: Dictionary in chain.get("source_reports", []):
+		source_report_labels.append("报告#%d/%s" % [report.get("runtime_id", 0), report.get("fact_summary_code", "")])
+	var source_issue: Dictionary = chain.get("source_issue", {})
+	var source_decision: Dictionary = chain.get("source_decision", {})
+	var reservation_labels := PackedStringArray()
+	for reservation: Dictionary in chain.get("reservations", []):
+		reservation_labels.append("#%d %s/%s" % [reservation.get("runtime_id", 0), reservation.get("reservation_kind", ""), reservation.get("status", "")])
+	var commitment: Dictionary = chain.get("commitment", {})
+	var performer := "尚无人承诺"
+	if not commitment.is_empty():
+		performer = "[url=character:%d]%s[/url] · 回应%s · 立场%s · 承诺%s/%s" % [
+			commitment.get("character_runtime_id", 0), commitment.get("character_display_name", "人物"),
+			commitment.get("response", ""), commitment.get("execution_stance", ""),
+			commitment.get("stage", ""), commitment.get("status", ""),
+		]
+	var job_labels := PackedStringArray()
+	for job: Dictionary in chain.get("execution_jobs", []):
+		var route_text := ""
+		if int(job.get("origin_location_runtime_id", 0)) > 0 or int(job.get("target_location_runtime_id", 0)) > 0:
+			route_text = " %s→%s" % [job.get("origin_location_display_name", ""), job.get("target_location_display_name", "")]
+		job_labels.append("Job#%d %s/%s%s/%s" % [job.get("runtime_id", 0), job.get("job_type", ""), job.get("status", ""), route_text, job.get("result_code", "")])
+	var item: Dictionary = chain.get("target_item", {})
+	var item_position := "未知"
+	if int(item.get("owner_character_runtime_id", 0)) > 0:
+		item_position = "由[url=character:%d]%s[/url]持有" % [item.get("owner_character_runtime_id", 0), item.get("owner_display_name", "人物")]
+	elif int(item.get("location_runtime_id", 0)) > 0:
+		item_position = "位于[url=location:%d]%s[/url]" % [item.get("location_runtime_id", 0), item.get("location_display_name", "地点")]
+	var outcome: Dictionary = chain.get("outcome_evaluation", {})
+	var responsibility: Dictionary = chain.get("responsibility_evaluation", {})
+	var evaluation_text := "尚未评价" if outcome.is_empty() else "成果#%d %s；责任#%d %s" % [
+		outcome.get("evaluation_runtime_id", 0), outcome.get("result_code", ""),
+		responsibility.get("evaluation_runtime_id", 0), responsibility.get("result_code", ""),
+	]
+	var account_labels := PackedStringArray()
+	for entry: Dictionary in chain.get("account_entries", []):
+		account_labels.append("#%d %s %+d" % [entry.get("runtime_id", 0), entry.get("account_kind", ""), entry.get("amount", 0)])
+	return "• [b]任务#%d[/b] %s · %s · %s\n  因果：[color=#9cc5ff]%s → 议题#%d/%s → 决议#%d/%s → 任务[/color]\n  预留：%s\n  执行：%s\n  路线：[url=location:%d]%s[/url] → [url=location:%d]%s[/url]\n  物品：#%d %s，%s\n  Job：%s\n  评价：%s\n  账目：%s" % [
+		task.get("runtime_id", 0), task.get("task_type", ""), task.get("publication_mode", ""), task.get("status", ""),
+		"无报告" if source_report_labels.is_empty() else "、".join(source_report_labels), source_issue.get("runtime_id", 0), source_issue.get("status", ""),
+		source_decision.get("runtime_id", 0), source_decision.get("status", ""),
+		"无" if reservation_labels.is_empty() else "、".join(reservation_labels), performer,
+		task.get("source_location_runtime_id", 0), task.get("source_location_display_name", "来源地点"),
+		task.get("target_location_runtime_id", 0), task.get("target_location_display_name", "目标地点"),
+		task.get("target_item_runtime_id", 0), item.get("display_name", "目标物品"), item_position,
+		"无" if job_labels.is_empty() else "；".join(job_labels), evaluation_text,
+		"无" if account_labels.is_empty() else "；".join(account_labels),
 	]
 
 
@@ -639,6 +770,37 @@ func _on_world_event_meta_clicked(meta: Variant) -> void:
 	_select_character(runtime_id)
 	_select_item_by_metadata(_character_list, runtime_id)
 	_observation_tabs.current_tab = 2
+
+
+func _on_detail_meta_clicked(meta: Variant) -> void:
+	var value := String(meta)
+	if value.begins_with("character:"):
+		var runtime_id_text := value.trim_prefix("character:")
+		if not runtime_id_text.is_valid_int():
+			return
+		var runtime_id := runtime_id_text.to_int()
+		_data_tabs.current_tab = 0
+		_select_character(runtime_id)
+		_select_item_by_metadata(_character_list, runtime_id)
+		_observation_tabs.current_tab = 2
+	elif value.begins_with("location:"):
+		var runtime_id_text := value.trim_prefix("location:")
+		if not runtime_id_text.is_valid_int():
+			return
+		_select_location(runtime_id_text.to_int())
+
+
+func _select_location(runtime_id: int) -> void:
+	var location: RefCounted = _session.get_location_detail(runtime_id)
+	if location == null:
+		return
+	_selected_cell_runtime_id = location.cell_runtime_id
+	_selected_runtime_id = runtime_id
+	_selection_kind = &"location"
+	_data_tabs.current_tab = 2
+	_observation_tabs.current_tab = 0
+	_refresh_all()
+	_select_item_by_metadata(_location_list, runtime_id)
 
 
 func _refresh_active_information_tab() -> void:

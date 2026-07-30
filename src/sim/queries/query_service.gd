@@ -13,17 +13,20 @@ const ORGANIZATION_DETAIL_SCRIPT := preload("res://src/sim/queries/snapshots/org
 const MONTH_SUMMARY_SCRIPT := preload("res://src/sim/queries/snapshots/month_summary_snapshot.gd")
 const WORLD_EVENT_FEED_SCRIPT := preload("res://src/sim/queries/snapshots/world_event_feed_snapshot.gd")
 const CHARACTER_ACTIVITY_HISTORY_SCRIPT := preload("res://src/sim/queries/snapshots/character_activity_history_snapshot.gd")
+const ORGANIZATION_AUTHORITY_SCRIPT := preload("res://src/sim/organizations/organization_authority_service.gd")
 
 var _world_state: WorldState
 var _calendar_service: CalendarService
 var _config_catalog: ConfigCatalog
 var _state_hash_service := StateHashService.new()
+var _organization_authority: RefCounted
 
 
 func _init(world_state: WorldState, calendar_service: CalendarService, config_catalog: ConfigCatalog) -> void:
 	_world_state = world_state
 	_calendar_service = calendar_service
 	_config_catalog = config_catalog
+	_organization_authority = ORGANIZATION_AUTHORITY_SCRIPT.new(config_catalog)
 
 
 func get_world_overview() -> WorldOverviewSnapshot:
@@ -250,6 +253,10 @@ func get_character_detail(character_runtime_id: int) -> RefCounted:
 		commitment["period_start_calendar_display"] = _calendar_display(int(commitment["period_start_sim_tick"]))
 		commitment["period_end_calendar_display"] = _calendar_display(int(commitment["period_end_sim_tick"]))
 		snapshot.commitments.append(commitment)
+	for raw_task_commitment: Variant in decision.get("organization_task_commitments", []):
+		var task_commitment: Dictionary = raw_task_commitment.duplicate(true)
+		task_commitment["accepted_calendar_display"] = _calendar_display(int(task_commitment["accepted_sim_tick"]))
+		snapshot.organization_task_commitments.append(task_commitment)
 	snapshot.foreground_job_runtime_id = int(decision["foreground_job_runtime_id"])
 	for raw_job: Variant in decision["jobs"]:
 		var job: Dictionary = raw_job.duplicate(true)
@@ -320,8 +327,218 @@ func get_organization_detail(organization_runtime_id: int) -> RefCounted:
 	var character_by_id := _index_by_runtime_id(_world_state.characters.to_canonical_array())
 	var map_data: Dictionary = _world_state.map_state.to_canonical_dict()
 	var cell_by_id := _index_by_runtime_id(map_data["cells"])
+	var location_by_id := _index_by_runtime_id(map_data["locations"])
+	var item_by_id := _index_by_runtime_id(_world_state.items.to_canonical_array())
+	var item_names := _definition_display_names(&"item_definitions", "item_id")
+	var report_by_id := _index_by_runtime_id(organization.get("reports", []))
+	var issue_by_id := _index_by_runtime_id(organization.get("issues", []))
+	var decision_by_id := _index_by_runtime_id(organization.get("decisions", []))
+	var reservation_by_id := _index_by_runtime_id(organization.get("reservations", []))
+	var account_entry_by_id := _index_by_runtime_id(organization.get("task_account_entries", []))
 	var snapshot := ORGANIZATION_DETAIL_SCRIPT.new()
 	snapshot.summary = _make_organization_summary(organization, character_by_id, _index_by_runtime_id(map_data["locations"]))
+	var position_by_runtime_id: Dictionary = {}
+	for appointment: Dictionary in organization.get("position_appointments", []):
+		var definition: Dictionary = _organization_authority.get_definition(StringName(appointment["position_definition_id"]))
+		var holder: Dictionary = character_by_id.get(int(appointment["holder_character_runtime_id"]), {})
+		var position_snapshot := {
+			"allows_delegation": bool(definition.get("allows_delegation", false)),
+			"display_name": String(definition.get("display_name", appointment["position_definition_id"])),
+			"holder_character_runtime_id": int(appointment["holder_character_runtime_id"]),
+			"holder_display_name": String(holder.get("display_name", "")),
+			"management_support": int(definition.get("management_support", 0)),
+			"permission_ids": _string_name_array_to_strings(_organization_authority.get_permission_ids(StringName(appointment["position_definition_id"]))),
+			"position_definition_id": String(appointment["position_definition_id"]),
+			"runtime_id": int(appointment["runtime_id"]),
+			"status": String(appointment["status"]),
+		}
+		snapshot.positions.append(position_snapshot)
+		position_by_runtime_id[int(appointment["runtime_id"])] = position_snapshot
+	var organization_state: Variant = _world_state.organizations.get_organization(organization_runtime_id)
+	var readable_report_ids: Dictionary = {}
+	var readable_report_snapshot_by_id: Dictionary = {}
+	for report_state: RefCounted in _organization_authority.get_readable_reports(organization_state, int(organization["manager_character_runtime_id"]), _world_state.absolute_sim_tick):
+		readable_report_ids[report_state.runtime_id] = true
+	for report: Dictionary in organization.get("reports", []):
+		if not readable_report_ids.has(int(report["runtime_id"])):
+			continue
+		var reporter: Dictionary = character_by_id.get(int(report["reporter_character_runtime_id"]), {})
+		var recipient: Dictionary = position_by_runtime_id.get(int(report["recipient_appointment_runtime_id"]), {})
+		var report_snapshot := {
+			"definition_id": String(report["definition_id"]),
+			"delivered_sim_tick": int(report["delivered_sim_tick"]),
+			"domain_id": String(report["domain_id"]),
+			"expires_sim_tick": int(report["expires_sim_tick"]),
+			"fact_summary_code": String(report["fact_summary_code"]),
+			"recipient_position_display_name": String(recipient.get("display_name", "")),
+			"reporter_display_name": String(reporter.get("display_name", "")),
+			"runtime_id": int(report["runtime_id"]),
+			"status": String(report["status"]),
+			"subject_kind": String(report["subject_kind"]),
+			"subject_runtime_id": int(report["subject_runtime_id"]),
+		}
+		snapshot.reports.append(report_snapshot)
+		readable_report_snapshot_by_id[int(report["runtime_id"])] = report_snapshot
+	snapshot.readable_report_count = snapshot.reports.size()
+	for issue: Dictionary in organization.get("issues", []):
+		if String(issue.get("status", "")) not in ["new", "in_progress", "deferred"]:
+			continue
+		var source_reports: Array[Dictionary] = []
+		for raw_report_id: Variant in issue.get("source_report_runtime_ids", []):
+			var report_id := int(raw_report_id)
+			if readable_report_ids.has(report_id):
+				source_reports.append(Dictionary(readable_report_snapshot_by_id[report_id]).duplicate(true))
+		snapshot.issues.append({
+			"domain_id": String(issue.get("domain_id", "")),
+			"eligible_candidates": issue.get("eligible_candidates", []).duplicate(true),
+			"evidence": issue.get("evidence", {}).duplicate(true),
+			"issue_type_id": String(issue.get("issue_type_id", "")),
+			"manager_explanation": issue.get("manager_explanation", {}).duplicate(true),
+			"priority_tier": String(issue.get("priority_tier", "")),
+			"rejected_candidates": issue.get("rejected_candidates", []).duplicate(true),
+			"runtime_id": int(issue.get("runtime_id", 0)),
+			"source_reports": source_reports,
+			"status": String(issue.get("status", "")),
+			"subject_kind": String(issue.get("subject_kind", "")),
+			"subject_runtime_id": int(issue.get("subject_runtime_id", 0)),
+		})
+	var affair_review: Dictionary = organization.get("last_affair_review", {})
+	snapshot.affair_domain_reviews.assign(affair_review.get("domain_reviews", []))
+	var decision_review: Dictionary = organization.get("last_decision_review", {})
+	snapshot.decision_rejection_reasons.assign(decision_review.get("rejection_reasons", []))
+	for decision: Dictionary in organization.get("decisions", []):
+		var approver: Dictionary = character_by_id.get(int(decision.get("approver_character_runtime_id", 0)), {})
+		var management_job_status := ""
+		for job: Dictionary in approver.get("decision_state", {}).get("jobs", []):
+			if int(job.get("runtime_id", 0)) == int(decision.get("management_job_runtime_id", 0)):
+				management_job_status = String(job.get("status", ""))
+				break
+		snapshot.decisions.append({
+			"approver_display_name": String(approver.get("display_name", "")),
+			"budget_amount": int(decision.get("budget_amount", 0)),
+			"candidate_id": String(decision.get("candidate_id", "")),
+			"decision_type": String(decision.get("decision_type", "")),
+			"management_job_runtime_id": int(decision.get("management_job_runtime_id", 0)),
+			"management_job_status": management_job_status,
+			"permission_basis_ids": decision.get("permission_basis_ids", []).duplicate(),
+			"reservation_runtime_ids": decision.get("reservation_runtime_ids", []).duplicate(),
+			"runtime_id": int(decision.get("runtime_id", 0)),
+			"source_issue_runtime_id": int(decision.get("source_issue_runtime_id", 0)),
+			"status": String(decision.get("status", "")),
+		})
+	for reservation: Dictionary in organization.get("reservations", []):
+		snapshot.reservations.append(reservation.duplicate(true))
+	var slot_by_runtime_id: Dictionary = {}
+	for slot: Dictionary in organization.get("task_participant_slots", []):
+		var slot_snapshot := slot.duplicate(true)
+		var eligible_names: Array[String] = []
+		for raw_character_id: Variant in slot.get("eligible_character_runtime_ids", []):
+			eligible_names.append(String(character_by_id.get(int(raw_character_id), {}).get("display_name", "")))
+		slot_snapshot["eligible_character_display_names"] = eligible_names
+		snapshot.task_participant_slots.append(slot_snapshot)
+		slot_by_runtime_id[int(slot.get("runtime_id", 0))] = slot_snapshot
+	var commitment_by_task_id: Dictionary = {}
+	var jobs_by_task_id: Dictionary = {}
+	for character: Dictionary in character_by_id.values():
+		for commitment: Dictionary in character.get("decision_state", {}).get("organization_task_commitments", []):
+			var task_id := int(commitment.get("organization_task_runtime_id", 0))
+			var commitment_snapshot := commitment.duplicate(true)
+			commitment_snapshot["character_display_name"] = String(character.get("display_name", ""))
+			commitment_by_task_id[task_id] = commitment_snapshot
+		for job: Dictionary in character.get("decision_state", {}).get("jobs", []):
+			var task_id := int(job.get("source_organization_task_runtime_id", 0))
+			if task_id <= 0:
+				continue
+			if not jobs_by_task_id.has(task_id):
+				jobs_by_task_id[task_id] = [] as Array[Dictionary]
+			var job_snapshot := job.duplicate(true)
+			job_snapshot["actor_display_name"] = String(character.get("display_name", ""))
+			job_snapshot["origin_location_display_name"] = String(location_by_id.get(int(job.get("origin_location_runtime_id", 0)), {}).get("display_name", ""))
+			job_snapshot["target_location_display_name"] = String(location_by_id.get(int(job.get("target_location_runtime_id", 0)), {}).get("display_name", ""))
+			(jobs_by_task_id[task_id] as Array[Dictionary]).append(job_snapshot)
+	for task: Dictionary in organization.get("tasks", []):
+		var task_runtime_id := int(task.get("runtime_id", 0))
+		var publisher: Dictionary = character_by_id.get(int(task.get("publisher_character_runtime_id", 0)), {})
+		var task_slots: Array[Dictionary] = []
+		for raw_slot_id: Variant in task.get("participant_slot_runtime_ids", []):
+			var task_slot: Dictionary = slot_by_runtime_id.get(int(raw_slot_id), {})
+			if not task_slot.is_empty():
+				task_slots.append(task_slot.duplicate(true))
+		var source_decision: Dictionary = decision_by_id.get(int(task.get("source_decision_runtime_id", 0)), {}).duplicate(true)
+		var source_issue: Dictionary = issue_by_id.get(int(source_decision.get("source_issue_runtime_id", 0)), {}).duplicate(true)
+		var source_reports: Array[Dictionary] = []
+		for raw_report_id: Variant in source_issue.get("source_report_runtime_ids", []):
+			var source_report: Dictionary = report_by_id.get(int(raw_report_id), {})
+			if not source_report.is_empty():
+				source_reports.append(source_report.duplicate(true))
+		var causal_reservations: Array[Dictionary] = []
+		for raw_reservation_id: Variant in source_decision.get("reservation_runtime_ids", []):
+			var reservation: Dictionary = reservation_by_id.get(int(raw_reservation_id), {})
+			if not reservation.is_empty():
+				causal_reservations.append(reservation.duplicate(true))
+		var task_entries: Array[Dictionary] = []
+		for raw_entry_id: Variant in task.get("account_entry_runtime_ids", []):
+			var account_entry: Dictionary = account_entry_by_id.get(int(raw_entry_id), {})
+			if not account_entry.is_empty():
+				task_entries.append(account_entry.duplicate(true))
+		var target_item: Dictionary = item_by_id.get(int(task.get("target_item_runtime_id", 0)), {}).duplicate(true)
+		if not target_item.is_empty():
+			target_item["display_name"] = String(item_names.get(StringName(target_item.get("definition_id", "")), target_item.get("definition_id", "")))
+			target_item["location_display_name"] = String(location_by_id.get(int(target_item.get("location_runtime_id", 0)), {}).get("display_name", ""))
+			target_item["owner_display_name"] = String(character_by_id.get(int(target_item.get("owner_character_runtime_id", 0)), {}).get("display_name", ""))
+		var task_snapshot := {
+			"authorized_reservation_runtime_ids": task.get("authorized_reservation_runtime_ids", []).duplicate(),
+			"base_contribution_points": int(task.get("base_contribution_points", 0)),
+			"base_merit_value": int(task.get("base_merit_value", 0)),
+			"closed_sim_tick": int(task.get("closed_sim_tick", -1)),
+			"created_sim_tick": int(task.get("created_sim_tick", 0)),
+			"deadline_sim_tick": int(task.get("deadline_sim_tick", -1)),
+			"delivered_sim_tick": int(task.get("delivered_sim_tick", -1)),
+			"account_entry_runtime_ids": task.get("account_entry_runtime_ids", []).duplicate(),
+			"commitment": commitment_by_task_id.get(task_runtime_id, {}).duplicate(true),
+			"execution_jobs": (jobs_by_task_id.get(task_runtime_id, []) as Array).duplicate(true),
+			"objective_code": String(task.get("objective_code", "")),
+			"outcome_evaluation": task.get("outcome_evaluation", {}).duplicate(true),
+			"participant_slots": task_slots,
+			"permission_basis_ids": task.get("permission_basis_ids", []).duplicate(),
+			"publication_mode": String(task.get("publication_mode", "")),
+			"published_sim_tick": int(task.get("published_sim_tick", -1)),
+			"publisher_display_name": String(publisher.get("display_name", "")),
+			"runtime_id": task_runtime_id,
+			"responsibility_evaluation": task.get("responsibility_evaluation", {}).duplicate(true),
+			"source_decision_runtime_id": int(task.get("source_decision_runtime_id", 0)),
+			"source_location_runtime_id": int(task.get("source_location_runtime_id", 0)),
+			"source_location_display_name": String(location_by_id.get(int(task.get("source_location_runtime_id", 0)), {}).get("display_name", "")),
+			"status": String(task.get("status", "")),
+			"target_item": target_item,
+			"target_item_runtime_id": int(task.get("target_item_runtime_id", 0)),
+			"target_location_runtime_id": int(task.get("target_location_runtime_id", 0)),
+			"target_location_display_name": String(location_by_id.get(int(task.get("target_location_runtime_id", 0)), {}).get("display_name", "")),
+			"task_type": String(task.get("task_type", "")),
+			"template_id": String(task.get("template_id", "")),
+			"causal_chain": {
+				"source_reports": source_reports,
+				"source_issue": source_issue,
+				"source_decision": source_decision,
+				"reservations": causal_reservations,
+				"commitment": commitment_by_task_id.get(task_runtime_id, {}).duplicate(true),
+				"execution_jobs": (jobs_by_task_id.get(task_runtime_id, []) as Array).duplicate(true),
+				"target_item": target_item.duplicate(true),
+				"outcome_evaluation": task.get("outcome_evaluation", {}).duplicate(true),
+				"responsibility_evaluation": task.get("responsibility_evaluation", {}).duplicate(true),
+				"account_entries": task_entries,
+			},
+		}
+		snapshot.tasks.append(task_snapshot)
+		if StringName(task.get("status", "")) in [&"draft", &"published", &"delivered", &"responding", &"in_progress"]:
+			snapshot.active_tasks.append(task_snapshot.duplicate(true))
+		else:
+			snapshot.historical_tasks.append(task_snapshot.duplicate(true))
+	var task_review: Dictionary = organization.get("last_task_review", {})
+	snapshot.task_rejection_reasons.assign(task_review.get("rejection_reasons", []))
+	snapshot.merit_value_by_character = organization.get("merit_value_by_character", {}).duplicate(true)
+	snapshot.contribution_points_by_character = organization.get("contribution_points_by_character", {}).duplicate(true)
+	snapshot.task_account_entries.assign(organization.get("task_account_entries", []))
 	for raw_id: Variant in organization["member_character_runtime_ids"]:
 		var member: Dictionary = character_by_id.get(int(raw_id), {})
 		if not member.is_empty():
@@ -386,6 +603,7 @@ func get_world_event_feed(months: int = 12) -> RefCounted:
 	for character: Dictionary in character_data:
 		var is_focus := bool(character["is_focus_character"])
 		var decision: Dictionary = character["decision_state"]
+		var latest_focus_general_by_type: Dictionary = {}
 		for raw_job: Variant in decision["jobs"]:
 			var job: Dictionary = raw_job
 			var entry: Dictionary = _job_activity_entry(character, job, location_by_id, character_by_id)
@@ -393,8 +611,21 @@ func get_world_event_feed(months: int = 12) -> RefCounted:
 				continue
 			if not is_focus and StringName(entry["importance"]) == &"general":
 				continue
+			if is_focus and StringName(entry["importance"]) == &"general":
+				var key := String(entry["job_type"])
+				var previous: Dictionary = latest_focus_general_by_type.get(key, {})
+				if previous.is_empty() or int(entry["sim_tick"]) > int(previous["sim_tick"]) or (
+					int(entry["sim_tick"]) == int(previous["sim_tick"]) and int(entry["job_runtime_id"]) > int(previous["job_runtime_id"])
+				):
+					latest_focus_general_by_type[key] = entry
+				continue
 			snapshot.entries.append(entry)
+		var general_types: Array = latest_focus_general_by_type.keys()
+		general_types.sort()
+		for general_type: Variant in general_types:
+			snapshot.entries.append((latest_focus_general_by_type[general_type] as Dictionary).duplicate(true))
 	_append_system_event_entries(snapshot.entries, snapshot.cutoff_sim_tick)
+	_append_organization_event_entries(snapshot.entries, snapshot.cutoff_sim_tick, character_by_id)
 	_sort_activity_entries(snapshot.entries)
 	if snapshot.entries.size() > 300:
 		snapshot.entries.resize(300)
@@ -521,6 +752,46 @@ func _append_system_event_entries(entries: Array[Dictionary], cutoff_tick: int) 
 		})
 
 
+func _append_organization_event_entries(entries: Array[Dictionary], cutoff_tick: int, character_by_id: Dictionary) -> void:
+	const IMPORTANT_ORGANIZATION_EVENTS: Array[StringName] = [
+		&"organization_issue_created", &"organization_decision_drafted", &"organization_decision_activated",
+		&"organization_task_published", &"organization_task_response_recorded", &"organization_task_stance_selected",
+		&"organization_task_item_picked_up", &"organization_task_completed", &"organization_task_evaluated",
+	]
+	for event: Dictionary in _world_state.event_store.to_canonical_array():
+		var event_type := StringName(event["event_type"])
+		if int(event["world_tick"]) < cutoff_tick or event_type not in IMPORTANT_ORGANIZATION_EVENTS:
+			continue
+		var payload: Dictionary = event["structured_payload"]
+		var actor_runtime_id := int(payload.get("character_runtime_id", 0))
+		if actor_runtime_id <= 0 and not event.get("actor_ids", []).is_empty():
+			actor_runtime_id = int(event["actor_ids"][0])
+		var actor: Dictionary = character_by_id.get(actor_runtime_id, {})
+		var task_runtime_id := int(payload.get("task_runtime_id", 0))
+		var task: Variant = _world_state.organizations.get_task(task_runtime_id) if task_runtime_id > 0 else null
+		var organization: Variant = null if task == null else _world_state.organizations.get_organization(task.organization_runtime_id)
+		entries.append({
+			"actor_display_name": String(actor.get("display_name", "宗门系统")),
+			"actor_runtime_id": actor_runtime_id,
+			"calendar_display": _calendar_display(int(event["world_tick"])),
+			"description": _format_event(_world_state.event_store.get_event(int(event["event_id"]))),
+			"event_id": int(event["event_id"]),
+			"event_type": String(event_type),
+			"importance": "important",
+			"is_focus_character": bool(actor.get("is_focus_character", false)),
+			"job_runtime_id": int(event["event_id"]),
+			"job_type": "organization_event",
+			"organization_display_name": "" if organization == null else organization.display_name,
+			"organization_runtime_id": 0 if organization == null else organization.runtime_id,
+			"result_code": event["result_code"],
+			"sim_tick": int(event["world_tick"]),
+			"status": "recorded",
+			"status_display": "记录",
+			"task_runtime_id": task_runtime_id,
+			"title": _organization_event_title(event_type),
+		})
+
+
 func _sort_activity_entries(entries: Array[Dictionary]) -> void:
 	entries.sort_custom(func(left: Dictionary, right: Dictionary) -> bool:
 		if int(left["sim_tick"]) != int(right["sim_tick"]): return int(left["sim_tick"]) > int(right["sim_tick"])
@@ -579,6 +850,20 @@ func _system_event_title(event_type: StringName) -> String:
 		&"orchestration_error": return "模拟编排错误"
 		&"simulation_phase_failed": return "模拟阶段失败"
 		&"command_rejected": return "命令被拒绝"
+	return String(event_type)
+
+
+func _organization_event_title(event_type: StringName) -> String:
+	match event_type:
+		&"organization_issue_created": return "宗门议题形成"
+		&"organization_decision_drafted": return "宗门决议草拟"
+		&"organization_decision_activated": return "宗门决议激活"
+		&"organization_task_published": return "宗门任务发布"
+		&"organization_task_response_recorded": return "人物回应任务"
+		&"organization_task_stance_selected": return "人物选择执行立场"
+		&"organization_task_item_picked_up": return "任务物品领取"
+		&"organization_task_completed": return "宗门任务交付"
+		&"organization_task_evaluated": return "宗门任务评价记账"
 	return String(event_type)
 
 
@@ -679,7 +964,31 @@ func _make_organization_summary(organization: Dictionary, character_by_id: Dicti
 	snapshot.base_location_runtime_id = int(organization["base_location_runtime_id"])
 	var base: Dictionary = location_by_id.get(snapshot.base_location_runtime_id, {})
 	snapshot.base_location_display_name = String(base.get("display_name", ""))
+	snapshot.position_count = organization.get("position_appointments", []).size()
+	var organization_state: Variant = _world_state.organizations.get_organization(snapshot.runtime_id)
+	snapshot.readable_report_count = _organization_authority.get_readable_reports(
+		organization_state, snapshot.manager_character_runtime_id, _world_state.absolute_sim_tick
+	).size()
+	for issue: Dictionary in organization.get("issues", []):
+		if String(issue.get("status", "")) in ["new", "in_progress", "deferred"]:
+			snapshot.active_issue_count += 1
+	for decision: Dictionary in organization.get("decisions", []):
+		if String(decision.get("status", "")) in ["draft", "approved", "active"]:
+			snapshot.open_decision_count += 1
+	for reservation: Dictionary in organization.get("reservations", []):
+		if String(reservation.get("status", "")) in ["proposed", "active"]:
+			snapshot.blocking_reservation_count += 1
+	for task: Dictionary in organization.get("tasks", []):
+		if String(task.get("status", "")) in ["draft", "published", "delivered", "responding", "in_progress"]:
+			snapshot.open_task_count += 1
 	return snapshot
+
+
+func _string_name_array_to_strings(values: Array[StringName]) -> Array[String]:
+	var result: Array[String] = []
+	for value: StringName in values:
+		result.append(String(value))
+	return result
 
 
 func _definition_display_names(file_id: StringName, id_field: String) -> Dictionary:
@@ -782,6 +1091,29 @@ func _format_event(event: DomainEvent) -> String:
 				event.structured_payload.get("challenge_definition_id", "-"),
 				event.result_code,
 			]
+		&"organization_issue_created":
+			return "[事件#%d] 宗门#%d登记议题#%d。" % [event.event_id, event.structured_payload.get("organization_runtime_id", 0), event.structured_payload.get("issue_runtime_id", 0)]
+		&"organization_decision_drafted":
+			return "[事件#%d] 宗门#%d形成决议草案#%d，等待管理工作完成。" % [event.event_id, event.structured_payload.get("organization_runtime_id", 0), event.structured_payload.get("decision_runtime_id", 0)]
+		&"organization_decision_activated":
+			return "[事件#%d] 宗门决议#%d已批准并激活。" % [event.event_id, event.structured_payload.get("decision_runtime_id", 0)]
+		&"organization_task_published":
+			return "[事件#%d] 宗门#%d发布并送达任务#%d，候选%s。" % [
+				event.event_id,
+				event.structured_payload.get("organization_runtime_id", 0),
+				event.structured_payload.get("task_runtime_id", 0),
+				JSON.stringify(event.structured_payload.get("delivered_character_runtime_ids", [])),
+			]
+		&"organization_task_response_recorded":
+			return "[事件#%d] 人物#%d接受宗门任务#%d。" % [event.event_id, event.structured_payload.get("character_runtime_id", 0), event.structured_payload.get("task_runtime_id", 0)]
+		&"organization_task_stance_selected":
+			return "[事件#%d] 人物#%d对任务#%d选择尽力执行立场。" % [event.event_id, event.structured_payload.get("character_runtime_id", 0), event.structured_payload.get("task_runtime_id", 0)]
+		&"organization_task_item_picked_up":
+			return "[事件#%d] 人物#%d在任务#%d中完成物品领取。" % [event.event_id, event.structured_payload.get("character_runtime_id", 0), event.structured_payload.get("task_runtime_id", 0)]
+		&"organization_task_completed":
+			return "[事件#%d] 人物#%d完成宗门任务#%d交付。" % [event.event_id, event.structured_payload.get("character_runtime_id", 0), event.structured_payload.get("task_runtime_id", 0)]
+		&"organization_task_evaluated":
+			return "[事件#%d] 宗门任务#%d已完成结果与责任评价并记账。" % [event.event_id, event.structured_payload.get("task_runtime_id", 0)]
 		&"month_completed":
 			return "[事件#%d] 月份#%d完成，到达SimTick %d。" % [
 				event.event_id,

@@ -17,6 +17,10 @@ func get_item(runtime_id: int) -> Variant:
 	return _by_runtime_id.get(runtime_id)
 
 
+func has_item(runtime_id: int) -> bool:
+	return _by_runtime_id.has(runtime_id)
+
+
 func get_items_owned_by(character_runtime_id: int) -> Array:
 	var result: Array = []
 	for item: Variant in _by_runtime_id.values():

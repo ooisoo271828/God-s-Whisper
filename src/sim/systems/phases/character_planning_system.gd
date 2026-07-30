@@ -6,6 +6,7 @@ const FACTORY_SCRIPT := preload("res://src/sim/planning/character_issue_factory.
 const PRIORITY_RESOLVER_SCRIPT := preload("res://src/sim/planning/issue_priority_resolver.gd")
 const DEPTH_RESOLVER_SCRIPT := preload("res://src/sim/planning/planning_depth_resolver.gd")
 const STRATEGY_PLANNER_SCRIPT := preload("res://src/sim/planning/character_strategy_planner.gd")
+const ORGANIZATION_TASK_EXECUTION_SCRIPT := preload("res://src/sim/organizations/organization_task_execution_service.gd")
 
 var _calendar_service: CalendarService
 var _issue_factory := FACTORY_SCRIPT.new()
@@ -14,11 +15,13 @@ var _depth_resolver := DEPTH_RESOLVER_SCRIPT.new()
 var _strategy_planner: RefCounted
 var _event_specs: Array[Dictionary] = []
 var _challenge_by_location_definition_id: Dictionary = {}
+var _organization_tasks: RefCounted
 
 
 func _init(calendar_service: CalendarService, catalog: ConfigCatalog) -> void:
 	_calendar_service = calendar_service
 	_strategy_planner = STRATEGY_PLANNER_SCRIPT.new(catalog)
+	_organization_tasks = ORGANIZATION_TASK_EXECUTION_SCRIPT.new(catalog)
 	for row: Dictionary in catalog.get_csv_rows(&"wilderness_challenges"):
 		_challenge_by_location_definition_id[StringName(row["location_id"])] = row
 
@@ -26,6 +29,7 @@ func _init(calendar_service: CalendarService, catalog: ConfigCatalog) -> void:
 func execute(world_state: WorldState) -> Array[String]:
 	_event_specs.clear()
 	var errors: Array[String] = []
+	errors.append_array(_organization_tasks.get_errors())
 	var date := _calendar_service.date_from_sim_tick(world_state.absolute_sim_tick)
 	if date == null:
 		return ["人物规划阶段无法读取当前历法日期。"]
@@ -35,6 +39,11 @@ func execute(world_state: WorldState) -> Array[String]:
 	for character_runtime_id: int in world_state.characters.get_runtime_ids():
 		var character: Variant = world_state.characters.get_character(character_runtime_id)
 		actor_ids.append(character.runtime_id)
+		var task_result: Dictionary = _organization_tasks.process_character(world_state, character)
+		errors.append_array(task_result.get("errors", []))
+		for task_event_spec: Dictionary in task_result.get("event_specs", []):
+			(task_event_spec["payload"] as Dictionary)["month_index"] = world_state.flow_state.month_index
+			_event_specs.append(task_event_spec)
 		var created_ids: Array[int] = []
 		var updated_ids: Array[int] = []
 		var stimuli: Array = _collect_stimuli(world_state, character, date)

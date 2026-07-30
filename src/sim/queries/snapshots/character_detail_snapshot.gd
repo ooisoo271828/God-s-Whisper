@@ -34,6 +34,7 @@ var bottlenecks: Array[Dictionary] = []
 var strategies: Array[Dictionary] = []
 var rolling_plan_steps: Array[Dictionary] = []
 var commitments: Array[Dictionary] = []
+var organization_task_commitments: Array[Dictionary] = []
 var foreground_job_runtime_id: int = 0
 var foreground_job: Dictionary = {}
 var jobs: Array[Dictionary] = []

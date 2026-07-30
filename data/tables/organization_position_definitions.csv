@@ -1,0 +1,2 @@
+position_id,display_name,permission_ids,management_support,allows_delegation,seat_limit,sort_order
+position_sect_leader,宗主,approve_budget|assign_members|close_tasks|evaluate_tasks|form_decisions|propose_issues|publish_tasks|reserve_items|view_domain_reports,100,true,1,10

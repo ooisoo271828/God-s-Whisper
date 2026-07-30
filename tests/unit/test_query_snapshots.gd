@@ -86,9 +86,15 @@ func _test_character_and_organization_snapshots(failures: Array[String], session
 		_expect_equal(failures, taiheng.manager_display_name, "沈衡岳", "宗门摘要应解析管理者名称。")
 		_expect_equal(failures, taiheng.member_count, 12, "太衡宗应有12名成员。")
 		_expect_equal(failures, taiheng.territory_count, 5, "太衡宗应有5格领地。")
+		_expect_equal(failures, taiheng.position_count, 1, "太衡宗摘要应显示一条活动职位。")
+		_expect_equal(failures, taiheng.readable_report_count, 1, "太衡宗摘要应显示一条管理者可读报告。")
 		var detail: RefCounted = session.get_organization_detail(taiheng.runtime_id)
 		_expect_equal(failures, detail.members.size(), 12, "宗门详情成员数应闭合。")
 		_expect_equal(failures, detail.territory_cells.size(), 5, "宗门详情领地数应闭合。")
+		_expect_equal(failures, detail.positions.size(), 1, "宗门详情应包含真实任职。")
+		_expect_equal(failures, detail.positions[0]["display_name"], "宗主", "宗门详情应解析静态职位名称。")
+		_expect_equal(failures, detail.positions[0]["holder_display_name"], "沈衡岳", "宗门详情应解析任职者。")
+		_expect_equal(failures, detail.reports.size(), 1, "宗门详情只应显示管理者当前可读报告。")
 	if session.get_character_detail(999999) != null or session.get_organization_detail(999999) != null:
 		failures.append("不存在的人物或宗门ID应返回null。")
 
@@ -106,7 +112,7 @@ func _test_flow_month_and_log_snapshots(failures: Array[String], session: Simula
 	_expect_equal(failures, month.status, &"completed", "首月摘要应标记完成。")
 	_expect_equal(failures, month.phase_results.size(), 6, "月份摘要应包含六个阶段结果。")
 	_expect_equal(failures, month.error_count, 0, "正常月份摘要不应有错误。")
-	_expect_equal(failures, month.event_count, 18, "正常月份摘要应统计16个流程事件和2个规划/Job领域事件。")
+	_expect_equal(failures, month.event_count, 20, "首月摘要应统计16个流程事件和4个组织/人物/Job领域事件。")
 	var logs := session.get_formatted_event_log(8)
 	if logs.is_empty() or not logs[-1].contains("暂停"):
 		failures.append("格式化事件日志应以月末暂停记录收尾。")
@@ -132,6 +138,14 @@ func _test_snapshot_mutation_isolated(failures: Array[String], session: Simulati
 	_expect_equal(failures, fresh_character_detail.long_term_goals[0]["display_name"], "稳固并壮大宗门", "修改目标快照不得写回权威状态。")
 	if fresh_character_detail.known_location_runtime_ids.is_empty():
 		failures.append("修改认知快照不得清空权威认知。")
+	var organizations: Array[RefCounted] = session.get_organization_summaries()
+	var taiheng: RefCounted = _find_by_definition_id(organizations, &"organization_taiheng")
+	var organization_detail: RefCounted = session.get_organization_detail(taiheng.runtime_id)
+	organization_detail.positions[0]["permission_ids"].clear()
+	organization_detail.reports.clear()
+	var fresh_organization_detail: RefCounted = session.get_organization_detail(taiheng.runtime_id)
+	_expect_equal(failures, fresh_organization_detail.positions[0]["permission_ids"].size(), 9, "修改职位权限快照不得回写静态规则。")
+	_expect_equal(failures, fresh_organization_detail.reports.size(), 1, "修改报告快照不得回写权威报告。")
 	_expect_equal(failures, session.calculate_state_hash(), before_hash, "修改人物决策快照不得改变权威哈希。")
 
 

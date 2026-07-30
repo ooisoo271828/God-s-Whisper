@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "scenarios": [
+    {
+      "id": "A",
+      "display_name": "权限拒绝",
+      "test_suite": "res://tests/unit/test_m31_organization_authority.gd",
+      "evidence": "无权限人物不能读取越权报告、批准决议或借用其他任职权限"
+    },
+    {
+      "id": "B",
+      "display_name": "有限认知",
+      "test_suite": "res://tests/unit/test_m32_organization_affairs.gd",
+      "evidence": "未送达报告不产生转运议题，合法送达后才形成议题"
+    },
+    {
+      "id": "C",
+      "display_name": "预留冲突",
+      "test_suite": "res://tests/unit/test_m33_organization_decisions.gd",
+      "evidence": "同一人物、物品、预算和管理时间不能被重复阻塞预留"
+    },
+    {
+      "id": "D",
+      "display_name": "人物自主回应",
+      "test_suite": "res://tests/unit/test_m35_task_response_and_pickup.gd",
+      "evidence": "任务发布不等于接受，回应与执行立场分别记录"
+    },
+    {
+      "id": "E",
+      "display_name": "真实领取",
+      "test_suite": "res://tests/unit/test_m35_task_response_and_pickup.gd",
+      "evidence": "人物必须真实移动并与物品同地后才能取得目标物品"
+    },
+    {
+      "id": "F",
+      "display_name": "无冲突护送成功",
+      "test_suite": "res://tests/unit/test_m36_task_delivery_and_evaluation.gd",
+      "evidence": "真实去程、领取、返程、交付并关闭任务与来源决议"
+    },
+    {
+      "id": "G",
+      "display_name": "双评价与双账目",
+      "test_suite": "res://tests/unit/test_m36_task_delivery_and_evaluation.gd",
+      "evidence": "成果和责任分别评价，功绩与贡献流水引用评价和任务"
+    },
+    {
+      "id": "H",
+      "display_name": "任务中途存档与确定性",
+      "test_suite": "res://tests/unit/test_m38_acceptance_and_determinism.gd",
+      "evidence": "任务中途存读档继续运行与不中断路径最终状态完全等价，查询不改变哈希"
+    }
+  ]
+}
