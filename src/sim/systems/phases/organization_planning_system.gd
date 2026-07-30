@@ -5,11 +5,15 @@ const AUTHORITY_SCRIPT := preload("res://src/sim/organizations/organization_auth
 const AFFAIR_SCRIPT := preload("res://src/sim/organizations/organization_affair_service.gd")
 const DECISION_SCRIPT := preload("res://src/sim/organizations/organization_decision_service.gd")
 const TASK_SCRIPT := preload("res://src/sim/organizations/organization_task_service.gd")
+const TERRITORY_ECONOMY_SCRIPT := preload("res://src/sim/economy/territory_economy_service.gd")
+const TERRITORY_EXPANSION_SCRIPT := preload("res://src/sim/organizations/territory_expansion_service.gd")
 
 var _authority: RefCounted
 var _affairs: RefCounted
 var _decisions: RefCounted
 var _tasks: RefCounted
+var _territory_economy: RefCounted
+var _territory_expansion: RefCounted
 var _event_specs: Array[Dictionary] = []
 
 
@@ -18,6 +22,8 @@ func _init(catalog: ConfigCatalog) -> void:
 	_affairs = AFFAIR_SCRIPT.new(catalog)
 	_decisions = DECISION_SCRIPT.new(catalog)
 	_tasks = TASK_SCRIPT.new(catalog)
+	_territory_economy = TERRITORY_ECONOMY_SCRIPT.new(catalog)
+	_territory_expansion = TERRITORY_EXPANSION_SCRIPT.new(catalog)
 
 
 func execute(world_state: WorldState) -> Array[String]:
@@ -27,8 +33,13 @@ func execute(world_state: WorldState) -> Array[String]:
 	errors.append_array(_affairs.get_errors())
 	errors.append_array(_decisions.get_errors())
 	errors.append_array(_tasks.get_errors())
+	errors.append_array(_territory_economy.get_errors())
+	errors.append_array(_territory_expansion.get_errors())
 	if not errors.is_empty():
 		return errors
+	var economy_result: Dictionary = _territory_economy.settle_upcoming_month(world_state)
+	errors.append_array(economy_result.get("errors", []))
+	_event_specs.append_array(economy_result.get("event_specs", []))
 	for organization_runtime_id: int in world_state.organizations.get_runtime_ids():
 		var organization: Variant = world_state.organizations.get_organization(organization_runtime_id)
 		var reports: Array[RefCounted] = _authority.get_readable_reports(
@@ -83,6 +94,9 @@ func execute(world_state: WorldState) -> Array[String]:
 				"result_code": "organization_task_published_and_delivered",
 				"target_ids": [organization.runtime_id, task_runtime_id],
 			})
+		var territory_result: Dictionary = _territory_expansion.process_organization(world_state, organization)
+		errors.append_array(territory_result.get("errors", []))
+		_event_specs.append_array(territory_result.get("event_specs", []))
 	return errors
 
 

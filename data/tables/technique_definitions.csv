@@ -1,0 +1,7 @@
+technique_id,display_name,realm_id,compatible_path_ids,chapter_count,sort_order
+technique_taixu_foundation_sword,太虚筑基剑典,realm_foundation,path_taixu_sword,3,10
+technique_qingmu_breathing,青木吐纳法,realm_fetal_breath,path_qingmu_vitality,2,20
+technique_xuanyue_body,玄岳锻体篇,realm_fetal_breath,path_xuanyue_body,2,30
+technique_chixiao_flame,赤霄引火诀,realm_fetal_breath,path_chixiao_fire,2,40
+technique_liuyun_talisman,流云符基,realm_fetal_breath,path_liuyun_talisman,2,50
+technique_hanyuan_water,寒渊引水篇,realm_fetal_breath,path_hanyuan_water,2,60

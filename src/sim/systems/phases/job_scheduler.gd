@@ -18,6 +18,7 @@ const ROUTINE_WORKLOAD: int = 5 * MINUTES_PER_STANDARD_DAY
 var _event_specs: Array[Dictionary] = []
 var _challenge_by_id: Dictionary = {}
 var _challenge_by_location_id: Dictionary = {}
+var _item_definitions: Dictionary = {}
 var _realm_rank: Dictionary = {}
 var _organization_decisions: RefCounted
 var _organization_tasks: RefCounted
@@ -33,6 +34,8 @@ func _init(catalog: ConfigCatalog = null) -> void:
 		_challenge_by_location_id[StringName(row["location_id"])] = row
 	for row: Dictionary in catalog.get_csv_rows(&"realms"):
 		_realm_rank[StringName(row["realm_id"])] = int(row["rank"])
+	for row: Dictionary in catalog.get_csv_rows(&"item_definitions"):
+		_item_definitions[StringName(row["item_id"])] = row
 
 
 func execute(world_state: WorldState) -> Array[String]:
@@ -506,6 +509,14 @@ func _resolve_wilderness_challenge(world_state: WorldState, character: Variant, 
 			item.definition_id = StringName(challenge["reward_item_id"])
 			item.quantity = int(challenge["reward_quantity"])
 			item.owner_character_runtime_id = character.runtime_id
+			item.claimant_kind = &"character"
+			item.claimant_runtime_id = character.runtime_id
+			var item_definition: Dictionary = _item_definitions.get(item.definition_id, {})
+			item.is_stackable = bool(item_definition.get("is_stackable", false))
+			item.max_stack = int(item_definition.get("max_stack", 1))
+			item.container_capacity = int(item_definition.get("container_capacity", 0))
+			for raw_chapter: Variant in item_definition.get("content_chapter_ids", []):
+				item.content_chapter_ids.append(StringName(raw_chapter))
 			item.source_challenge_definition_id = job.challenge_definition_id
 			item.created_sim_tick = world_state.absolute_sim_tick
 			world_state.items.add(item)

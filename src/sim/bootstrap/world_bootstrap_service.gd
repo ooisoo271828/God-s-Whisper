@@ -54,8 +54,9 @@ func bootstrap(world_state: WorldState, catalog: ConfigCatalog, scenario_file_id
 	_build_locations(world_state, sorted_entries["locations"], runtime_ids, errors)
 	_build_routes(world_state, sorted_entries["routes"], runtime_ids, errors)
 	_build_characters(world_state, sorted_entries["characters"], runtime_ids, errors)
-	_build_initial_items(world_state, sorted_entries["initial_items"], runtime_ids, errors)
+	_build_initial_items(world_state, sorted_entries["initial_items"], runtime_ids, catalog, errors)
 	_build_organizations(world_state, sorted_entries["organizations"], runtime_ids, authority_service, errors)
+	_initialize_m4_material_state(world_state)
 	_initialize_character_cognition(world_state)
 	if errors.is_empty():
 		errors.append_array(_validate_world(world_state))
@@ -117,6 +118,10 @@ func _build_locations(world_state: WorldState, entries: Array[Dictionary], runti
 			location.content_tags.append(StringName(String(raw_tag)))
 		if not world_state.map_state.add_location(location):
 			errors.append("地点运行状态加入失败：%s。" % location.definition_id)
+		elif location.location_type == &"travel_anchor":
+			var cell: Variant = world_state.map_state.get_cell(location.cell_runtime_id)
+			if cell != null and cell.storage_location_runtime_id <= 0:
+				cell.storage_location_runtime_id = location.runtime_id
 
 
 func _build_routes(world_state: WorldState, entries: Array[Dictionary], runtime_ids: Dictionary, errors: Array[String]) -> void:
@@ -149,6 +154,8 @@ func _build_characters(world_state: WorldState, entries: Array[Dictionary], runt
 		character.location_runtime_id = _resolve(entry["location_id"], runtime_ids, "人物%s所在地点" % character.definition_id, errors)
 		character.organization_runtime_id = _resolve_nullable(entry.get("organization_id"), runtime_ids, "人物%s所属宗门" % character.definition_id, errors)
 		character.is_focus_character = bool(entry["is_focus_character"])
+		character.cultivation_state.substage_index = int(entry.get("substage_index", 1))
+		character.cultivation_state.remaining_lifespan_sim_ticks = _initial_lifespan_ticks(character.realm_definition_id)
 		var profile: Dictionary = entry["decision_profile"]
 		character.livelihood_state.basic_resource_units = int(profile.get("basic_resource_units", 3))
 		character.decision_state = CHARACTER_DECISION_STATE_SCRIPT.new()
@@ -175,13 +182,22 @@ func _build_characters(world_state: WorldState, entries: Array[Dictionary], runt
 			location.character_runtime_ids.append(character.runtime_id)
 
 
-func _build_initial_items(world_state: WorldState, entries: Array[Dictionary], runtime_ids: Dictionary, errors: Array[String]) -> void:
+func _build_initial_items(world_state: WorldState, entries: Array[Dictionary], runtime_ids: Dictionary, catalog: ConfigCatalog, errors: Array[String]) -> void:
+	var definitions: Dictionary = {}
+	for row: Dictionary in catalog.get_csv_rows(&"item_definitions"):
+		definitions[StringName(row["item_id"])] = row
 	for entry: Dictionary in entries:
 		var item := ITEM_STATE_SCRIPT.new()
 		item.runtime_id = int(runtime_ids[StringName(entry["item_instance_id"])])
 		item.definition_id = StringName(entry["item_definition_id"])
 		item.quantity = int(entry["quantity"])
 		item.location_runtime_id = _resolve(entry["location_id"], runtime_ids, "初始物品%s所在地" % entry["item_instance_id"], errors)
+		var definition: Dictionary = definitions.get(item.definition_id, {})
+		item.is_stackable = bool(definition.get("is_stackable", false))
+		item.max_stack = int(definition.get("max_stack", 1))
+		item.container_capacity = int(definition.get("container_capacity", 0))
+		for raw_chapter: String in String(definition.get("content_chapter_ids", "")).split("|", false):
+			item.content_chapter_ids.append(StringName(raw_chapter))
 		item.created_sim_tick = world_state.absolute_sim_tick
 		if not world_state.items.add(item):
 			errors.append("初始物品运行状态加入失败：%s。" % entry["item_instance_id"])
@@ -199,7 +215,11 @@ func _build_organizations(world_state: WorldState, entries: Array[Dictionary], r
 			organization.territory_cell_runtime_ids.append(_resolve(raw_cell_id, runtime_ids, "宗门%s领地" % organization.definition_id, errors))
 		for raw_character_id: Variant in entry["member_character_ids"]:
 			organization.member_character_runtime_ids.append(_resolve(raw_character_id, runtime_ids, "宗门%s成员" % organization.definition_id, errors))
-		organization.resources = {"management_budget_units": int(entry["management_budget_units"])}
+		organization.resources = {
+			"immortal_qi_units": int(entry.get("immortal_qi_units", 0)),
+			"immortal_rice_units": int(entry.get("immortal_rice_units", 0)),
+			"management_budget_units": int(entry["management_budget_units"]),
+		}
 		var appointment := ORGANIZATION_APPOINTMENT_SCRIPT.new()
 		appointment.runtime_id = world_state.allocate_runtime_id()
 		appointment.organization_runtime_id = organization.runtime_id
@@ -257,10 +277,33 @@ func _initialize_character_cognition(world_state: WorldState) -> void:
 			cognition.add_known_cell(other_location.cell_runtime_id)
 
 
+func _initialize_m4_material_state(world_state: WorldState) -> void:
+	for item_data: Dictionary in world_state.items.to_canonical_array():
+		var item: Variant = world_state.items.get_item(int(item_data["runtime_id"]))
+		if item.location_runtime_id <= 0:
+			continue
+		var location: Variant = world_state.map_state.get_location(item.location_runtime_id)
+		var cell: Variant = null if location == null else world_state.map_state.get_cell(location.cell_runtime_id)
+		if cell != null and cell.owner_organization_runtime_id > 0:
+			item.claimant_kind = &"organization"
+			item.claimant_runtime_id = cell.owner_organization_runtime_id
+
+
+func _initial_lifespan_ticks(realm_id: StringName) -> int:
+	var years := {
+		&"realm_fetal_breath": 120,
+		&"realm_qi_refining": 200,
+		&"realm_foundation": 300,
+		&"realm_zifu": 500,
+	}
+	return int(years.get(realm_id, 120)) * 365 * 1440
+
+
 func _validate_world(world_state: WorldState) -> Array[String]:
 	var errors: Array[String] = []
 	errors.append_array(world_state.map_state.validate_invariants())
 	errors.append_array(world_state.characters.validate_references(world_state.map_state, world_state.organizations))
+	errors.append_array(world_state.items.validate(world_state))
 	errors.append_array(world_state.organizations.validate_references(world_state.map_state, world_state.characters, world_state.items, world_state.event_store))
 	for cell_data: Dictionary in world_state.map_state.to_canonical_dict()["cells"]:
 		var cell_owner := int(cell_data["owner_organization_runtime_id"])

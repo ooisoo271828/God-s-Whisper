@@ -2031,6 +2031,30 @@
       "item_definition_id": "item_foundation_manual_taixu",
       "location_id": "location_cell_x2_y0_anchor",
       "quantity": 1
+    },
+    {
+      "item_instance_id": "item_chixiao_formation_core_instance",
+      "item_definition_id": "item_formation_core",
+      "location_id": "location_chixiao_fort",
+      "quantity": 1
+    },
+    {
+      "item_instance_id": "item_liuyun_formation_core_instance",
+      "item_definition_id": "item_formation_core",
+      "location_id": "location_liuyun_temple",
+      "quantity": 1
+    },
+    {
+      "item_instance_id": "item_qinglan_formation_core_instance",
+      "item_definition_id": "item_formation_core",
+      "location_id": "location_qinglan_valley",
+      "quantity": 1
+    },
+    {
+      "item_instance_id": "item_taiheng_formation_core_instance",
+      "item_definition_id": "item_formation_core",
+      "location_id": "location_taiheng_gate",
+      "quantity": 1
     }
   ],
   "organizations": [

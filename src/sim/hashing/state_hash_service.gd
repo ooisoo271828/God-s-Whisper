@@ -1,7 +1,7 @@
 class_name StateHashService
 extends RefCounted
 
-const STATE_HASH_SCHEMA_VERSION: String = "state-hash-v9"
+const STATE_HASH_SCHEMA_VERSION: String = "state-hash-v10"
 
 
 func calculate(world_state: WorldState, config_catalog: ConfigCatalog) -> String:
@@ -29,5 +29,12 @@ func build_canonical_state(world_state: WorldState, config_catalog: ConfigCatalo
 		"sim_tick": world_state.absolute_sim_tick,
 		"state_hash_schema_version": STATE_HASH_SCHEMA_VERSION,
 		"time_state_version": world_state.time_state_version,
+		"trade_offers": _canonical_trade_offers(world_state.trade_offers),
 		"world_seed": world_state.world_seed,
 	}
+
+
+func _canonical_trade_offers(source: Array[Dictionary]) -> Array[Dictionary]:
+	var result := source.duplicate(true)
+	result.sort_custom(func(left: Dictionary, right: Dictionary) -> bool: return int(left.get("runtime_id", 0)) < int(right.get("runtime_id", 0)))
+	return result

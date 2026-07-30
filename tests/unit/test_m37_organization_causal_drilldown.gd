@@ -31,7 +31,7 @@ func run() -> Array[String]:
 
 func _test_causal_snapshot(failures: Array[String], session: SimulationSession, organization_runtime_id: int) -> void:
 	var detail: RefCounted = session.get_organization_detail(organization_runtime_id)
-	_expect_equal(failures, detail.active_tasks.size(), 0, "关闭后的任务不得继续显示在活动任务区。")
+	_expect_equal(failures, _task_type_count(detail.active_tasks, &"transport_important_item"), 0, "关闭后的运输任务不得继续显示在活动任务区。")
 	_expect_equal(failures, detail.historical_tasks.size(), 1, "关闭任务应进入历史任务区。")
 	if detail.historical_tasks.is_empty():
 		return
@@ -103,6 +103,14 @@ func _organization_by_definition_id(session: SimulationSession, definition_id: S
 		if organization.definition_id == definition_id:
 			return organization
 	return null
+
+
+func _task_type_count(tasks: Array[Dictionary], task_type: StringName) -> int:
+	var result := 0
+	for task: Dictionary in tasks:
+		if StringName(task.get("task_type", "")) == task_type:
+			result += 1
+	return result
 
 
 func _expect_true(failures: Array[String], value: bool, message: String) -> void:

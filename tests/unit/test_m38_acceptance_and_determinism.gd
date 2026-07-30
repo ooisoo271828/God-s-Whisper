@@ -83,8 +83,8 @@ func _test_mid_task_save_equivalence(failures: Array[String]) -> void:
 	_expect_equal(failures, actual.event_count, expected.event_count, "两条任务路径事件数必须一致。")
 	_expect_equal(failures, actual.next_runtime_id, expected.next_runtime_id, "两条任务路径下一运行ID必须一致。")
 	var final_detail: RefCounted = restored.get_organization_detail(organization_runtime_id)
-	_expect_equal(failures, final_detail.summary.open_task_count, 0, "完成链不得留下永久开放任务。")
-	_expect_equal(failures, final_detail.summary.blocking_reservation_count, 0, "完成链不得留下永久阻塞预留。")
+	_expect_equal(failures, _open_transport_task_count(final_detail), 0, "完成链不得留下永久开放的运输任务。")
+	_expect_equal(failures, _blocking_transport_reservation_count(final_detail), 0, "完成链不得留下运输决议的永久阻塞预留。")
 	print("M3_TASK_SAVE_EQUIVALENCE seed=3808 midpoint_hash=%s final_hash=%s months_to_close=%d" % [midpoint_hash, restored.calculate_state_hash(), months_to_close])
 
 
@@ -106,6 +106,26 @@ func _has_task_stage(session: SimulationSession, organization_runtime_id: int, s
 func _task_is_closed(session: SimulationSession, organization_runtime_id: int) -> bool:
 	var detail: RefCounted = session.get_organization_detail(organization_runtime_id)
 	return not detail.historical_tasks.is_empty() and detail.historical_tasks[0]["status"] == "closed"
+
+
+func _open_transport_task_count(detail: RefCounted) -> int:
+	var count := 0
+	for task: Dictionary in detail.active_tasks:
+		if StringName(task.get("task_type", "")) == &"transport_important_item":
+			count += 1
+	return count
+
+
+func _blocking_transport_reservation_count(detail: RefCounted) -> int:
+	var transport_decision_ids: Dictionary = {}
+	for decision: Dictionary in detail.decisions:
+		if StringName(decision.get("decision_type", "")) == &"transport_important_item":
+			transport_decision_ids[int(decision.get("runtime_id", 0))] = true
+	var count := 0
+	for reservation: Dictionary in detail.reservations:
+		if transport_decision_ids.has(int(reservation.get("decision_runtime_id", 0))) and String(reservation.get("status", "")) in ["proposed", "active"]:
+			count += 1
+	return count
 
 
 func _run_one_month(failures: Array[String], controller: RefCounted, context: String) -> void:

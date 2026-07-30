@@ -1,0 +1,4 @@
+substage_id,display_name,index,progress_required,sort_order
+substage_initial,初期,1,3000,10
+substage_middle,中期,2,6000,20
+substage_late,后期,3,10000,30

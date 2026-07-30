@@ -47,3 +47,11 @@ calendar_months.csv E336CA877CFCA347ABE36FE8C43357ABE07CAA21660B68392BD5D418EB30
 - `organization_task_templates.csv` 保存统一任务模板、默认发布方式、发布权限、参与席位、基础奖励和评价规则；
 - 运行中的真实任职、职位渠道报告、宗门议题、决议、四类预留、候选和解释只保存在 `WorldState` 与存档中；
 - 默认场景通过 `manager_position_id` 引用职位定义，并配置一本飞地功法书及对应资源物流报告，不复制权限或议题触发规则。
+
+## M4 物质与传承表
+
+- `cultivation_substages.csv` 保存三个通用小阶段及修为门槛；
+- `technique_definitions.csv` 与 `technique_chapters.csv` 保存功法—道途—境界—卷章关系；
+- `territory_production.csv` 保存丰度产率、具体产物周期和距离损益；
+- `item_definitions.csv` 扩展为堆叠、容器容量和实际包含卷章的能力定义；
+- 运行中的资源余额、产出余数、具体物品、交易报价和领地所有权只保存在 `WorldState` 与存档中。

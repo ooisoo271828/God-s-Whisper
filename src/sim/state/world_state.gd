@@ -19,6 +19,7 @@ var characters
 var organizations
 var flow_state
 var items
+var trade_offers: Array[Dictionary] = []
 var time_state_version: int = 0
 var creation_sequence: int = 0
 var scenario_definition_id: StringName = &""
@@ -42,6 +43,7 @@ func initialize(seed: int, data_version: String = "", data_manifest_hash: String
 	organizations = ORGANIZATION_COLLECTION_SCRIPT.new()
 	flow_state = FLOW_STATE_SCRIPT.new()
 	items = ITEM_COLLECTION_SCRIPT.new()
+	trade_offers = []
 	time_state_version = 0
 	creation_sequence = 0
 	scenario_definition_id = &""

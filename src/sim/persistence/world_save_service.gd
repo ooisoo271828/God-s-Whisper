@@ -2,7 +2,7 @@ class_name WorldSaveService
 extends RefCounted
 
 const FORMAT_ID: String = "gods-whisper-world-save"
-const SAVE_SCHEMA_VERSION: int = 1
+const SAVE_SCHEMA_VERSION: int = 2
 
 const CELL_SCRIPT := preload("res://src/sim/state/map/map_cell_state.gd")
 const LOCATION_SCRIPT := preload("res://src/sim/state/map/location_state.gd")
@@ -127,7 +127,7 @@ func _binary_payload_hash(payload: Dictionary) -> String:
 
 
 func _restore_world(payload: Dictionary, errors: Array[String]) -> WorldState:
-	for key: String in ["world_seed", "sim_tick", "next_runtime_id", "creation_sequence", "time_state_version", "scenario_definition_id", "map", "characters", "organizations", "items", "flow", "events", "pending_events", "random_full"]:
+	for key: String in ["world_seed", "sim_tick", "next_runtime_id", "creation_sequence", "time_state_version", "scenario_definition_id", "map", "characters", "organizations", "items", "trade_offers", "flow", "events", "pending_events", "random_full"]:
 		if not payload.has(key):
 			errors.append("存档payload缺少字段：%s。" % key)
 	if not errors.is_empty():
@@ -147,6 +147,7 @@ func _restore_world(payload: Dictionary, errors: Array[String]) -> WorldState:
 	_restore_characters(world, payload["characters"], errors)
 	_restore_organizations(world, payload["organizations"], errors)
 	_restore_items(world, payload["items"], errors)
+	world.trade_offers.assign(payload["trade_offers"])
 	_restore_flow(world, payload["flow"])
 	_restore_events(world, payload["events"], payload["pending_events"], errors)
 	return world

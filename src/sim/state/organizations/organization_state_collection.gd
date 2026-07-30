@@ -133,6 +133,21 @@ func get_owner_runtime_id(cell_runtime_id: int) -> int:
 	return int(_organization_runtime_id_by_territory_cell.get(cell_runtime_id, 0))
 
 
+func claim_unowned_cell(organization_runtime_id: int, cell: Variant, changed_sim_tick: int, source_event_id: int = 0) -> bool:
+	var organization: Variant = get_organization(organization_runtime_id)
+	if organization == null or cell == null or cell.owner_organization_runtime_id > 0:
+		return false
+	if _organization_runtime_id_by_territory_cell.has(cell.runtime_id) or organization.territory_cell_runtime_ids.has(cell.runtime_id):
+		return false
+	cell.owner_organization_runtime_id = organization_runtime_id
+	cell.ownership_changed_sim_tick = changed_sim_tick
+	cell.ownership_source_event_id = source_event_id
+	organization.territory_cell_runtime_ids.append(cell.runtime_id)
+	organization.territory_cell_runtime_ids.sort()
+	_organization_runtime_id_by_territory_cell[cell.runtime_id] = organization_runtime_id
+	return true
+
+
 func get_appointment(runtime_id: int) -> Variant:
 	var organization: Variant = get_organization(int(_organization_runtime_id_by_appointment.get(runtime_id, 0)))
 	if organization == null:
@@ -151,6 +166,17 @@ func get_report(runtime_id: int) -> Variant:
 		if report.runtime_id == runtime_id:
 			return report
 	return null
+
+
+func add_report(organization_runtime_id: int, report: Variant) -> bool:
+	var organization: Variant = get_organization(organization_runtime_id)
+	if organization == null or report == null or report.organization_runtime_id != organization_runtime_id:
+		return false
+	if not report.validate("宗门%d" % organization_runtime_id).is_empty() or _nested_runtime_id_in_use(report.runtime_id):
+		return false
+	organization.reports.append(report)
+	_organization_runtime_id_by_report[report.runtime_id] = organization_runtime_id
+	return true
 
 
 func get_issue(runtime_id: int) -> Variant:

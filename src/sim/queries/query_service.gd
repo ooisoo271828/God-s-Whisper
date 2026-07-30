@@ -548,7 +548,12 @@ func get_organization_detail(organization_runtime_id: int) -> RefCounted:
 		if not territory_cell.is_empty():
 			snapshot.territory_cells.append({
 				"abundance": territory_cell["abundance"], "display_name": territory_cell["display_name"],
-				"runtime_id": int(raw_id), "x": territory_cell["x"], "y": territory_cell["y"],
+				"immortal_qi_remainder": territory_cell.get("immortal_qi_remainder", 0),
+				"immortal_rice_remainder": territory_cell.get("immortal_rice_remainder", 0),
+				"item_production_progress_ticks": territory_cell.get("item_production_progress_ticks", 0),
+				"production_last_settled_sim_tick": territory_cell.get("production_last_settled_sim_tick", 0),
+				"runtime_id": int(raw_id), "storage_location_runtime_id": territory_cell.get("storage_location_runtime_id", 0),
+				"x": territory_cell["x"], "y": territory_cell["y"],
 			})
 	snapshot.resources = organization["resources"].duplicate(true)
 	return snapshot
@@ -757,6 +762,7 @@ func _append_organization_event_entries(entries: Array[Dictionary], cutoff_tick:
 		&"organization_issue_created", &"organization_decision_drafted", &"organization_decision_activated",
 		&"organization_task_published", &"organization_task_response_recorded", &"organization_task_stance_selected",
 		&"organization_task_item_picked_up", &"organization_task_completed", &"organization_task_evaluated",
+		&"territory_claimed",
 	]
 	for event: Dictionary in _world_state.event_store.to_canonical_array():
 		var event_type := StringName(event["event_type"])
@@ -770,6 +776,8 @@ func _append_organization_event_entries(entries: Array[Dictionary], cutoff_tick:
 		var task_runtime_id := int(payload.get("task_runtime_id", 0))
 		var task: Variant = _world_state.organizations.get_task(task_runtime_id) if task_runtime_id > 0 else null
 		var organization: Variant = null if task == null else _world_state.organizations.get_organization(task.organization_runtime_id)
+		if organization == null and int(payload.get("organization_runtime_id", 0)) > 0:
+			organization = _world_state.organizations.get_organization(int(payload["organization_runtime_id"]))
 		entries.append({
 			"actor_display_name": String(actor.get("display_name", "宗门系统")),
 			"actor_runtime_id": actor_runtime_id,
@@ -864,6 +872,8 @@ func _organization_event_title(event_type: StringName) -> String:
 		&"organization_task_item_picked_up": return "任务物品领取"
 		&"organization_task_completed": return "宗门任务交付"
 		&"organization_task_evaluated": return "宗门任务评价记账"
+		&"territory_production_settled": return "宗门领地产出结算"
+		&"territory_claimed": return "宗门建立新领地"
 	return String(event_type)
 
 
@@ -1114,6 +1124,10 @@ func _format_event(event: DomainEvent) -> String:
 			return "[事件#%d] 人物#%d完成宗门任务#%d交付。" % [event.event_id, event.structured_payload.get("character_runtime_id", 0), event.structured_payload.get("task_runtime_id", 0)]
 		&"organization_task_evaluated":
 			return "[事件#%d] 宗门任务#%d已完成结果与责任评价并记账。" % [event.event_id, event.structured_payload.get("task_runtime_id", 0)]
+		&"territory_production_settled":
+			return "[事件#%d] 宗门#%d完成领地产出结算：仙稻%d、仙气%d。" % [event.event_id, event.structured_payload.get("organization_runtime_id", 0), event.structured_payload.get("immortal_rice_units", 0), event.structured_payload.get("immortal_qi_units", 0)]
+		&"territory_claimed":
+			return "[事件#%d] 宗门任务#%d完成阵基交付并建立新领地。" % [event.event_id, event.structured_payload.get("task_runtime_id", 0)]
 		&"month_completed":
 			return "[事件#%d] 月份#%d完成，到达SimTick %d。" % [
 				event.event_id,

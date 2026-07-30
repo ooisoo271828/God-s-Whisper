@@ -68,7 +68,7 @@ func _test_named_streams(failures: Array[String]) -> void:
 	var second := RandomStreamService.new()
 	first.initialize(271828)
 	second.initialize(271828)
-	_expect_equal(failures, first.get_stream_count(), 9, "M0必须创建9个固定具名流。")
+	_expect_equal(failures, first.get_stream_count(), 12, "M4必须创建12个固定具名流。")
 	var named_stream_golden: Array[int] = [
 		0xb420f50d,
 		0x02af5fdd,
@@ -123,12 +123,12 @@ func _test_session_integration(failures: Array[String]) -> void:
 	if not errors.is_empty():
 		failures.append("含ID和随机服务的模拟会话应成功启动。")
 		return
-	_expect_equal(failures, session.allocate_runtime_id(), 360, "M3.2初始功法书与建局事件完成后，首个外部分配ID应为360。")
-	_expect_equal(failures, session.allocate_runtime_id(), 361, "会话运行ID应稳定递增。")
+	_expect_equal(failures, session.allocate_runtime_id(), 364, "M4.4初始物品与建局事件完成后，首个外部分配ID应为364。")
+	_expect_equal(failures, session.allocate_runtime_id(), 365, "会话运行ID应稳定递增。")
 	var overview := session.get_world_overview()
-	_expect_equal(failures, overview.next_runtime_id, 362, "只读快照应显示外部分配后的下一运行ID。")
+	_expect_equal(failures, overview.next_runtime_id, 366, "只读快照应显示外部分配后的下一运行ID。")
 	_expect_equal(failures, overview.random_algorithm_version, &"pcg32-v1", "只读快照应显示随机算法版本。")
-	_expect_equal(failures, overview.random_stream_count, 9, "只读快照应显示具名流数量。")
+	_expect_equal(failures, overview.random_stream_count, 12, "只读快照应显示具名流数量。")
 	var random_snapshot := session.get_random_stream_state_snapshot()
 	_expect_equal(failures, random_snapshot.get("root_seed"), 271828, "随机流快照应保存根种子。")
 

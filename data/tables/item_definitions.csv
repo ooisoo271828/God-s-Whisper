@@ -1,4 +1,7 @@
-item_id,display_name,item_category,description
-item_foundation_manual_taixu,太虚筑基剑典,important_manual,太衡宗存放于飞地、需要转运回主基地的重要筑基功法书
-item_xuansha_fragment,玄砂精粹,challenge_loot,玄砂矿窟试炼中可能取得的凝练矿物精粹
-item_burning_ember,焚风余烬,challenge_loot,焚风台试炼后残留的火行余烬
+item_id,display_name,item_category,is_stackable,max_stack,container_capacity,content_chapter_ids,description
+item_foundation_manual_taixu,太虚筑基剑典,important_manual,false,1,0,chapter_taixu_foundation_1|chapter_taixu_foundation_2|chapter_taixu_foundation_3,太衡宗存放于飞地、需要转运回主基地的重要筑基功法书
+item_xuansha_fragment,玄砂精粹,challenge_loot,true,99,0,,玄砂矿窟试炼中可能取得的凝练矿物精粹
+item_burning_ember,焚风余烬,challenge_loot,true,99,0,,焚风台试炼后残留的火行余烬
+item_spirit_stone,灵石,spirit_stone,true,1000000,0,,具有实际保管位置与权益归属的可堆叠交易资产
+item_storage_bag,储物袋,container,false,1,20,,可由人物携带且禁止嵌套的具体储物容器
+item_formation_core,聚灵阵基,territory_material,false,1,0,,建立新领地聚灵大阵所需的具体核心物品

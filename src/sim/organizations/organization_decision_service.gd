@@ -163,6 +163,8 @@ func activate_after_management_job(world_state: WorldState, decision_runtime_id:
 	decision.revision += 1
 	for reservation_runtime_id: int in decision.reservation_runtime_ids:
 		var reservation: Variant = world_state.organizations.get_reservation(reservation_runtime_id)
+		if reservation == null:
+			return {"activated": false, "errors": ["决议引用未知预留%d。" % reservation_runtime_id]}
 		if reservation.reservation_kind == &"management_time" and reservation.status == &"active":
 			_end_reservation(reservation, &"consumed", world_state.absolute_sim_tick, &"management_time_spent")
 		elif reservation.status == &"proposed":

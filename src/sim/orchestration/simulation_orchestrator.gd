@@ -31,7 +31,7 @@ func _init(world_state: WorldState, calendar_service: CalendarService, config_ca
 		ORGANIZATION_PLANNING_SCRIPT.new(config_catalog),
 		CHARACTER_PLANNING_SCRIPT.new(_calendar_service, config_catalog),
 		JOB_SCHEDULER_SCRIPT.new(config_catalog),
-		INTERACTION_RESOLVER_SCRIPT.new(),
+		INTERACTION_RESOLVER_SCRIPT.new(config_catalog),
 		COGNITION_UPDATE_SCRIPT.new(),
 		HISTORY_SCRIPT.new(),
 	]

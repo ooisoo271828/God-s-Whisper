@@ -23,6 +23,7 @@ var objective_code: StringName = &""
 var target_item_runtime_id: int = 0
 var source_location_runtime_id: int = 0
 var target_location_runtime_id: int = 0
+var target_cell_runtime_id: int = 0
 var authorized_reservation_runtime_ids: Array[int] = []
 var participant_slot_runtime_ids: Array[int] = []
 var required_slot_count: int = 1
@@ -60,6 +61,8 @@ func validate(context: String) -> Array[String]:
 		errors.append("%s任务必须引用真实发布者、任职和权限。" % context)
 	if target_item_runtime_id <= 0 or source_location_runtime_id <= 0 or target_location_runtime_id <= 0:
 		errors.append("%s任务必须引用真实目标物品和起止地点。" % context)
+	if task_type == &"territory_establishment" and target_cell_runtime_id <= 0:
+		errors.append("%s领地建立任务必须引用目标格。" % context)
 	if authorized_reservation_runtime_ids.is_empty() or participant_slot_runtime_ids.is_empty() or required_slot_count <= 0:
 		errors.append("%s任务必须引用授权预留与参与席位。" % context)
 	if base_merit_value < 0 or base_contribution_points < 0 or outcome_rule_id.is_empty() or responsibility_rule_id.is_empty():
@@ -113,6 +116,7 @@ func to_canonical_dict() -> Dictionary:
 		"source_location_runtime_id": source_location_runtime_id,
 		"status": String(status),
 		"target_item_runtime_id": target_item_runtime_id,
+		"target_cell_runtime_id": target_cell_runtime_id,
 		"target_location_runtime_id": target_location_runtime_id,
 		"task_scope": String(task_scope),
 		"task_type": String(task_type),

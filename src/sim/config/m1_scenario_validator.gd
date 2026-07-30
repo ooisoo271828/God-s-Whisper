@@ -62,7 +62,7 @@ static func validate(document: Variant, catalog: ConfigCatalog) -> Array[String]
 	var routes := _require_array(root, "routes", 124, errors)
 	var organizations := _require_array(root, "organizations", 4, errors)
 	var characters := _require_array(root, "characters", 40, errors)
-	var initial_items := _require_array(root, "initial_items", 1, errors)
+	var initial_items := _require_array(root, "initial_items", 5, errors)
 	if not errors.is_empty():
 		return errors
 

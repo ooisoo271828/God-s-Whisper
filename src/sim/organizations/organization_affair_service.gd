@@ -63,6 +63,8 @@ func review_and_upsert(world_state: WorldState, organization: Variant, readable_
 		}
 		if domain_id == &"resource_logistics":
 			_review_resource_logistics(world_state, organization, reports, review, created_issue_ids, errors)
+		elif domain_id == &"territory_external_action":
+			_review_territory_external_action(world_state, organization, review)
 		else:
 			(review["rejection_reasons"] as Array[String]).append("no_supported_trigger")
 		domain_reviews.append(review)
@@ -74,6 +76,27 @@ func review_and_upsert(world_state: WorldState, organization: Variant, readable_
 		"selected_issue_runtime_id": 0 if prioritized_issues.is_empty() else prioritized_issues[0].runtime_id,
 	}
 	return {"created_issue_ids": created_issue_ids, "errors": errors}
+
+
+func _review_territory_external_action(world_state: WorldState, organization: Variant, review: Dictionary) -> void:
+	var active_count := 0
+	for issue: RefCounted in organization.issues:
+		if issue.domain_id == &"territory_external_action" and issue.is_active():
+			active_count += 1
+	review["candidate_count"] = active_count
+	if active_count > 0:
+		return
+	if organization.territory_cell_runtime_ids.size() >= 10:
+		_append_unique_reason(review, "organization_territory_limit_reached")
+		return
+	var occupied := 0
+	for cell_data: Dictionary in world_state.map_state.to_canonical_dict()["cells"]:
+		if int(cell_data["owner_organization_runtime_id"]) > 0:
+			occupied += 1
+	if (occupied + 1) * 100 > world_state.map_state.get_cell_count() * 40:
+		_append_unique_reason(review, "world_territory_occupancy_limit_reached")
+	else:
+		_append_unique_reason(review, "awaiting_adjacent_cell_and_formation_core_check")
 
 
 func get_active_issues_in_priority_order(organization: Variant) -> Array[RefCounted]:

@@ -1,0 +1,4 @@
+abundance_tier,immortal_rice_per_standard_month,immortal_qi_per_standard_month,item_definition_id,item_interval_standard_months,item_quantity,distance_loss_percent_per_cell,max_distance_loss_percent
+poor,8,2,item_spirit_stone,12,4,5,40
+normal,10,3,item_spirit_stone,8,5,5,40
+rich,13,5,item_spirit_stone,6,7,5,40

@@ -1,8 +1,8 @@
 {
   "manifest_schema_version": 1,
-  "data_version": "m3.9.0",
-  "minimum_rules_version": "0.4.9",
-  "maximum_rules_version_exclusive": "0.5.0",
+  "data_version": "m4.4.0",
+  "minimum_rules_version": "0.5.4",
+  "maximum_rules_version_exclusive": "0.6.0",
   "calendar_profile": {
     "id": "hko_1984_2043_jiazi_v1",
     "version": 1
@@ -87,6 +87,85 @@
       ]
     },
     {
+      "id": "cultivation_substages",
+      "path": "res://data/tables/cultivation_substages.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 41,
+      "sha256": "a66886e98bd5ce39a622ff94edff54000c3bbd4ae23ee998acce1e53c460c384",
+      "columns": [
+        {"name": "substage_id", "type": "definition_id"},
+        {"name": "display_name", "type": "string", "allow_empty": false},
+        {"name": "index", "type": "int", "min": 1, "max": 3},
+        {"name": "progress_required", "type": "int", "min": 1, "max": 10000},
+        {"name": "sort_order", "type": "int", "min": 0}
+      ],
+      "primary_key": ["substage_id"],
+      "references": []
+    },
+    {
+      "id": "technique_definitions",
+      "path": "res://data/tables/technique_definitions.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 42,
+      "sha256": "fae18e78ac957ea17d4c48630bf3d5014308e0e39edc6825c4eb83ab8b96c75b",
+      "columns": [
+        {"name": "technique_id", "type": "definition_id"},
+        {"name": "display_name", "type": "string", "allow_empty": false},
+        {"name": "realm_id", "type": "definition_id"},
+        {"name": "compatible_path_ids", "type": "string", "allow_empty": false},
+        {"name": "chapter_count", "type": "int", "min": 1, "max": 100},
+        {"name": "sort_order", "type": "int", "min": 0}
+      ],
+      "primary_key": ["technique_id"],
+      "references": [
+        {"source_columns": ["realm_id"], "target_file_id": "realms", "target_columns": ["realm_id"]}
+      ]
+    },
+    {
+      "id": "technique_chapters",
+      "path": "res://data/tables/technique_chapters.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 43,
+      "sha256": "9b3964c19ea87a851d5797c22ae485a290c19287d18ca9071224f57216d5d1dc",
+      "columns": [
+        {"name": "chapter_id", "type": "definition_id"},
+        {"name": "technique_id", "type": "definition_id"},
+        {"name": "volume_index", "type": "int", "min": 1},
+        {"name": "chapter_index", "type": "int", "min": 1},
+        {"name": "display_name", "type": "string", "allow_empty": false},
+        {"name": "sort_order", "type": "int", "min": 0}
+      ],
+      "primary_key": ["chapter_id"],
+      "references": [
+        {"source_columns": ["technique_id"], "target_file_id": "technique_definitions", "target_columns": ["technique_id"]}
+      ]
+    },
+    {
+      "id": "territory_production",
+      "path": "res://data/tables/territory_production.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 44,
+      "sha256": "f3d71fa4a5642b8f3703a84fd65b681da2c7dd59abce12d0b6ecddfceed750c1",
+      "columns": [
+        {"name": "abundance_tier", "type": "definition_id"},
+        {"name": "immortal_rice_per_standard_month", "type": "int", "min": 0},
+        {"name": "immortal_qi_per_standard_month", "type": "int", "min": 0},
+        {"name": "item_definition_id", "type": "definition_id"},
+        {"name": "item_interval_standard_months", "type": "int", "min": 1},
+        {"name": "item_quantity", "type": "int", "min": 1},
+        {"name": "distance_loss_percent_per_cell", "type": "int", "min": 0, "max": 100},
+        {"name": "max_distance_loss_percent", "type": "int", "min": 0, "max": 100}
+      ],
+      "primary_key": ["abundance_tier"],
+      "references": [
+        {"source_columns": ["item_definition_id"], "target_file_id": "item_definitions", "target_columns": ["item_id"]}
+      ]
+    },
+    {
       "id": "life_axes",
       "path": "res://data/tables/life_axes.csv",
       "format": "csv",
@@ -150,13 +229,17 @@
       "id": "item_definitions",
       "path": "res://data/tables/item_definitions.csv",
       "format": "csv",
-      "schema_version": 1,
+      "schema_version": 2,
       "load_order": 48,
-      "sha256": "c392ac65f8151c8168cce69cda005cb0cc8f8efab3560e0276a5c89c6cd21116",
+      "sha256": "95085ee01061e2ed30698135e81ef2417024596c29a665507c9eee4025aabcbe",
       "columns": [
         {"name": "item_id", "type": "definition_id"},
         {"name": "display_name", "type": "string", "allow_empty": false},
         {"name": "item_category", "type": "definition_id"},
+        {"name": "is_stackable", "type": "bool"},
+        {"name": "max_stack", "type": "int", "min": 1},
+        {"name": "container_capacity", "type": "int", "min": 0},
+        {"name": "content_chapter_ids", "type": "string", "allow_empty": true},
         {"name": "description", "type": "string", "allow_empty": false}
       ],
       "primary_key": ["item_id"],
@@ -274,7 +357,7 @@
       "format": "json",
       "schema_version": 1,
       "load_order": 60,
-      "sha256": "73997fe7bc29d920c02e44d25dc4660c76c8d3e994d6422dc5b8916a3eaa9c96",
+      "sha256": "9cb9613bd5ab826383cb8bd81bcb216092ed4a76f24b4d0a861802c6bed69ab6",
       "root_type": "dictionary",
       "validator_id": "m3_scenario_v5"
     }

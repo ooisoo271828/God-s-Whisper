@@ -30,11 +30,38 @@ func get_items_owned_by(character_runtime_id: int) -> Array:
 	return result
 
 
+func get_items_at_location(location_runtime_id: int) -> Array:
+	var result: Array = []
+	for item: Variant in _by_runtime_id.values():
+		if item.location_runtime_id == location_runtime_id:
+			result.append(item)
+	result.sort_custom(func(left: Variant, right: Variant) -> bool: return left.runtime_id < right.runtime_id)
+	return result
+
+
+func get_items_in_container(container_item_runtime_id: int) -> Array:
+	var result: Array = []
+	for item: Variant in _by_runtime_id.values():
+		if item.container_item_runtime_id == container_item_runtime_id:
+			result.append(item)
+	result.sort_custom(func(left: Variant, right: Variant) -> bool: return left.runtime_id < right.runtime_id)
+	return result
+
+
+func remove(runtime_id: int) -> bool:
+	if not _by_runtime_id.has(runtime_id):
+		return false
+	_by_runtime_id.erase(runtime_id)
+	return true
+
+
 func drop_owned_items(character_runtime_id: int, location_runtime_id: int) -> Array[int]:
 	var result: Array[int] = []
 	for item: Variant in get_items_owned_by(character_runtime_id):
 		item.owner_character_runtime_id = 0
 		item.location_runtime_id = location_runtime_id
+		item.claimant_kind = &"unowned"
+		item.claimant_runtime_id = 0
 		result.append(item.runtime_id)
 	return result
 
@@ -47,6 +74,16 @@ func validate(world_state: WorldState) -> Array[String]:
 			errors.append("物品%d引用未知人物。" % item.runtime_id)
 		if item.location_runtime_id > 0 and not world_state.map_state.has_location(item.location_runtime_id):
 			errors.append("物品%d引用未知地点。" % item.runtime_id)
+		if item.container_item_runtime_id > 0:
+			var container: Variant = get_item(item.container_item_runtime_id)
+			if container == null or container.container_capacity <= 0:
+				errors.append("物品%d引用未知或非容器物品。" % item.runtime_id)
+			elif container.container_item_runtime_id > 0:
+				errors.append("物品%d形成了禁止的嵌套容器。" % item.runtime_id)
+		if item.claimant_kind == &"character" and not world_state.characters.has_character(item.claimant_runtime_id):
+			errors.append("物品%d权益引用未知人物。" % item.runtime_id)
+		if item.claimant_kind == &"organization" and world_state.organizations.get_organization(item.claimant_runtime_id) == null:
+			errors.append("物品%d权益引用未知宗门。" % item.runtime_id)
 	return errors
 
 
