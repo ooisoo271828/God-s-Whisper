@@ -21,3 +21,4 @@ var task_rejection_reasons: Array[String] = []
 var merit_value_by_character: Dictionary = {}
 var contribution_points_by_character: Dictionary = {}
 var task_account_entries: Array[Dictionary] = []
+var last_recruitment_review: Dictionary = {}

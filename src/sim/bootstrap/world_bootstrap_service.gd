@@ -302,7 +302,7 @@ func _initial_lifespan_ticks(realm_id: StringName) -> int:
 func _validate_world(world_state: WorldState) -> Array[String]:
 	var errors: Array[String] = []
 	errors.append_array(world_state.map_state.validate_invariants())
-	errors.append_array(world_state.characters.validate_references(world_state.map_state, world_state.organizations))
+	errors.append_array(world_state.characters.validate_references(world_state.map_state, world_state.organizations, world_state.items))
 	errors.append_array(world_state.items.validate(world_state))
 	errors.append_array(world_state.organizations.validate_references(world_state.map_state, world_state.characters, world_state.items, world_state.event_store))
 	for cell_data: Dictionary in world_state.map_state.to_canonical_dict()["cells"]:

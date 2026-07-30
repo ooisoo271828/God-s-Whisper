@@ -121,7 +121,7 @@ func _create_or_merge_item(world_state: WorldState, organization_runtime_id: int
 		return 0
 	if bool(definition["is_stackable"]):
 		for existing: Variant in world_state.items.get_items_at_location(location_runtime_id):
-			if existing.definition_id == definition_id and existing.claimant_kind == &"organization" and existing.claimant_runtime_id == organization_runtime_id and existing.reserved_trade_runtime_id == 0 and existing.quantity + quantity <= existing.max_stack:
+			if existing.definition_id == definition_id and existing.claimant_kind == &"organization" and existing.claimant_runtime_id == organization_runtime_id and existing.reserved_trade_runtime_id == 0 and existing.reserved_job_runtime_id == 0 and existing.quantity + quantity <= existing.max_stack:
 				existing.quantity += quantity
 				return existing.runtime_id
 	var item := ITEM_SCRIPT.new()

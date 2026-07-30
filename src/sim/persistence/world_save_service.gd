@@ -2,7 +2,7 @@ class_name WorldSaveService
 extends RefCounted
 
 const FORMAT_ID: String = "gods-whisper-world-save"
-const SAVE_SCHEMA_VERSION: int = 2
+const SAVE_SCHEMA_VERSION: int = 4
 
 const CELL_SCRIPT := preload("res://src/sim/state/map/map_cell_state.gd")
 const LOCATION_SCRIPT := preload("res://src/sim/state/map/location_state.gd")
@@ -127,7 +127,7 @@ func _binary_payload_hash(payload: Dictionary) -> String:
 
 
 func _restore_world(payload: Dictionary, errors: Array[String]) -> WorldState:
-	for key: String in ["world_seed", "sim_tick", "next_runtime_id", "creation_sequence", "time_state_version", "scenario_definition_id", "map", "characters", "organizations", "items", "trade_offers", "flow", "events", "pending_events", "random_full"]:
+	for key: String in ["world_seed", "sim_tick", "next_runtime_id", "creation_sequence", "time_state_version", "scenario_definition_id", "last_recruitment_batch_absolute_year", "recruitment_batch_count", "map", "characters", "organizations", "items", "trade_offers", "flow", "events", "pending_events", "random_full"]:
 		if not payload.has(key):
 			errors.append("存档payload缺少字段：%s。" % key)
 	if not errors.is_empty():
@@ -141,6 +141,8 @@ func _restore_world(payload: Dictionary, errors: Array[String]) -> WorldState:
 	world.creation_sequence = int(payload["creation_sequence"])
 	world.time_state_version = int(payload["time_state_version"])
 	world.scenario_definition_id = StringName(payload["scenario_definition_id"])
+	world.last_recruitment_batch_absolute_year = int(payload["last_recruitment_batch_absolute_year"])
+	world.recruitment_batch_count = int(payload["recruitment_batch_count"])
 	var random_errors: Array[String] = world.random_streams.restore_state(payload["random_full"])
 	errors.append_array(random_errors)
 	_restore_map(world, payload["map"], errors)
@@ -292,7 +294,7 @@ func _restore_event(data: Dictionary) -> DomainEvent:
 
 func _validate_restored_world(world: WorldState, catalog: ConfigCatalog, errors: Array[String]) -> void:
 	errors.append_array(world.map_state.validate_invariants())
-	errors.append_array(world.characters.validate_references(world.map_state, world.organizations))
+	errors.append_array(world.characters.validate_references(world.map_state, world.organizations, world.items))
 	errors.append_array(world.organizations.validate_references(world.map_state, world.characters, world.items, world.event_store))
 	var authority_service: RefCounted = ORGANIZATION_AUTHORITY_SCRIPT.new(catalog)
 	errors.append_array(authority_service.get_errors())

@@ -22,7 +22,7 @@ func create_offer(world_state: WorldState, seller_character_runtime_id: int, buy
 	var item: Variant = world_state.items.get_item(item_runtime_id)
 	if seller == null or buyer == null or seller.life_state != &"alive" or buyer.life_state != &"alive":
 		return _rejected("trade_party_invalid")
-	if item == null or item.owner_character_runtime_id != seller.runtime_id or item.claimant_kind != &"character" or item.claimant_runtime_id != seller.runtime_id or item.reserved_trade_runtime_id > 0:
+	if item == null or item.owner_character_runtime_id != seller.runtime_id or item.claimant_kind != &"character" or item.claimant_runtime_id != seller.runtime_id or item.reserved_trade_runtime_id > 0 or item.reserved_job_runtime_id > 0:
 		return _rejected("seller_does_not_control_item")
 	if item_quantity <= 0 or item_quantity > item.quantity or spirit_stone_price <= 0 or duration_ticks <= 0:
 		return _rejected("trade_terms_invalid")
@@ -108,7 +108,7 @@ func expire_due_offers(world_state: WorldState) -> void:
 
 func _payment_stack(world_state: WorldState, character_runtime_id: int, price: int) -> Variant:
 	for item: Variant in world_state.items.get_items_owned_by(character_runtime_id):
-		if item.definition_id == &"item_spirit_stone" and item.quantity >= price and item.reserved_trade_runtime_id == 0:
+		if item.definition_id == &"item_spirit_stone" and item.quantity >= price and item.reserved_trade_runtime_id == 0 and item.reserved_job_runtime_id == 0:
 			return item
 	return null
 

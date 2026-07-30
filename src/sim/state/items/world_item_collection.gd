@@ -58,6 +58,8 @@ func remove(runtime_id: int) -> bool:
 func drop_owned_items(character_runtime_id: int, location_runtime_id: int) -> Array[int]:
 	var result: Array[int] = []
 	for item: Variant in get_items_owned_by(character_runtime_id):
+		item.reserved_job_runtime_id = 0
+		item.reserved_trade_runtime_id = 0
 		item.owner_character_runtime_id = 0
 		item.location_runtime_id = location_runtime_id
 		item.claimant_kind = &"unowned"
@@ -84,6 +86,17 @@ func validate(world_state: WorldState) -> Array[String]:
 			errors.append("物品%d权益引用未知人物。" % item.runtime_id)
 		if item.claimant_kind == &"organization" and world_state.organizations.get_organization(item.claimant_runtime_id) == null:
 			errors.append("物品%d权益引用未知宗门。" % item.runtime_id)
+		if item.reserved_job_runtime_id > 0:
+			var matching_job_found := false
+			for character: Variant in world_state.characters.to_canonical_array():
+				for job: Dictionary in character["decision_state"]["jobs"]:
+					if int(job["runtime_id"]) == item.reserved_job_runtime_id and int(job.get("target_item_runtime_id", 0)) == item.runtime_id and StringName(job["status"]) in [&"scheduled", &"running"]:
+						matching_job_found = true
+						break
+				if matching_job_found:
+					break
+			if not matching_job_found:
+				errors.append("物品%d引用了不存在或非活动的占用 Job%d。" % [item.runtime_id, item.reserved_job_runtime_id])
 	return errors
 
 

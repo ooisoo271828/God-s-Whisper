@@ -28,7 +28,7 @@ func _init(world_state: WorldState, calendar_service: CalendarService, config_ca
 	_world_state = world_state
 	_calendar_service = calendar_service
 	_phase_systems = [
-		ORGANIZATION_PLANNING_SCRIPT.new(config_catalog),
+		ORGANIZATION_PLANNING_SCRIPT.new(config_catalog, _calendar_service),
 		CHARACTER_PLANNING_SCRIPT.new(_calendar_service, config_catalog),
 		JOB_SCHEDULER_SCRIPT.new(config_catalog),
 		INTERACTION_RESOLVER_SCRIPT.new(config_catalog),

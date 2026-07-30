@@ -59,7 +59,7 @@ func run() -> Array[String]:
 		failures.append("默认场景至少应展示4种不同人生主轴。")
 	if review_dates.size() < 20:
 		failures.append("40人的首次人生审视日期应充分错开。")
-	_expect_equal(failures, StateHashService.STATE_HASH_SCHEMA_VERSION, "state-hash-v10", "M4物质状态必须进入v10哈希。")
+	_expect_equal(failures, StateHashService.STATE_HASH_SCHEMA_VERSION, "state-hash-v12", "M4补员状态必须进入v12哈希。")
 	return failures
 
 

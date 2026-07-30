@@ -1,7 +1,7 @@
 class_name StateHashService
 extends RefCounted
 
-const STATE_HASH_SCHEMA_VERSION: String = "state-hash-v10"
+const STATE_HASH_SCHEMA_VERSION: String = "state-hash-v12"
 
 
 func calculate(world_state: WorldState, config_catalog: ConfigCatalog) -> String:
@@ -19,11 +19,13 @@ func build_canonical_state(world_state: WorldState, config_catalog: ConfigCatalo
 		"events": world_state.event_store.to_canonical_array(),
 		"flow": world_state.flow_state.to_canonical_dict(),
 		"items": world_state.items.to_canonical_array(),
+		"last_recruitment_batch_absolute_year": world_state.last_recruitment_batch_absolute_year,
 		"map": world_state.map_state.to_canonical_dict(),
 		"next_runtime_id": world_state.runtime_id_allocator.next_runtime_id,
 		"organizations": world_state.organizations.to_canonical_array(),
 		"pending_events": world_state.event_queue.to_canonical_array(),
 		"random": world_state.random_streams.get_authoritative_state_snapshot(),
+		"recruitment_batch_count": world_state.recruitment_batch_count,
 		"rules_version": ConfigService.CURRENT_RULES_VERSION,
 		"scenario_definition_id": String(world_state.scenario_definition_id),
 		"sim_tick": world_state.absolute_sim_tick,

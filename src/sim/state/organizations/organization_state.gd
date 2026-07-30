@@ -22,6 +22,7 @@ var last_task_review: Dictionary = {}
 var merit_value_by_character: Dictionary = {}
 var contribution_points_by_character: Dictionary = {}
 var task_account_entries: Array[Dictionary] = []
+var last_recruitment_review: Dictionary = {}
 
 
 func to_canonical_dict() -> Dictionary:
@@ -69,6 +70,7 @@ func to_canonical_dict() -> Dictionary:
 		"last_affair_review": last_affair_review.duplicate(true),
 		"last_decision_review": last_decision_review.duplicate(true),
 		"last_task_review": last_task_review.duplicate(true),
+		"last_recruitment_review": last_recruitment_review.duplicate(true),
 		"manager_character_runtime_id": manager_character_runtime_id,
 		"merit_value_by_character": merit_value_by_character.duplicate(true),
 		"member_character_runtime_ids": members,

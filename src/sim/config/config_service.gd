@@ -3,7 +3,7 @@ extends RefCounted
 
 const DEFAULT_SCENARIO_VALIDATOR = preload("res://src/sim/config/m1_scenario_validator.gd")
 const DEFAULT_MANIFEST_PATH: String = "res://data/data_manifest.json"
-const CURRENT_RULES_VERSION: String = "0.5.4"
+const CURRENT_RULES_VERSION: String = "0.5.9"
 const ROOT_REQUIRED_KEYS: Array[String] = [
 	"manifest_schema_version", "data_version", "minimum_rules_version",
 	"maximum_rules_version_exclusive", "calendar_profile", "files",

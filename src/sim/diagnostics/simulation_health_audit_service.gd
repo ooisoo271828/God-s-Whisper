@@ -35,6 +35,7 @@ func build_report(session: RefCounted, months: int = 24) -> Dictionary:
 	_audit_characters(session, observed_months, overview.absolute_sim_tick, report)
 	_audit_world_feed(session, observed_months, report)
 	_audit_organizations(session, overview.absolute_sim_tick, report)
+	_audit_m4_metrics(session, report)
 	_finalize_status(report)
 	return report
 
@@ -63,6 +64,10 @@ func format_markdown(report: Dictionary) -> String:
 			int(metrics.get("organization_count", 0)), int(metrics.get("unsupported_domain_review_count", 0)),
 			int(metrics.get("organization_task_count", 0)), int(metrics.get("open_organization_task_count", 0)),
 			int(metrics.get("long_organization_task_count", 0)),
+		],
+		"- 人口：%d；负资源人物：%d；超长突破：%d；SimTick %d" % [
+			int(metrics.get("population_count", 0)), int(metrics.get("resource_negative_count", 0)),
+			int(metrics.get("long_breakthrough_count", 0)), int(metrics.get("total_sim_tick", 0)),
 		],
 	]
 	_append_markdown_findings(lines, "失败", report.get("failures", []))
@@ -218,6 +223,56 @@ func _audit_organizations(session: RefCounted, current_tick: int, report: Dictio
 		(report["warnings"] as Array[String]).append("宗门审查中有 %d 个领域入口尚无支持触发器。" % unsupported_review_count)
 	if long_task_count > 0:
 		(report["failures"] as Array[String]).append("有 %d 个宗门任务耗时达到或超过 %d 个标准月。" % [long_task_count, LONG_RUNNING_JOB_FAILURE_MONTHS])
+
+
+func _audit_m4_metrics(session: RefCounted, report: Dictionary) -> void:
+	var metrics: Dictionary = report["metrics"]
+	var summaries: Array[RefCounted] = session.get_character_summaries()
+	var pop := summaries.size()
+	metrics["population_count"] = pop
+	if pop < 32:
+		(report["warnings"] as Array[String]).append("总人口 %d，低于 32 的低人口警戒线。" % pop)
+	elif pop > 48:
+		(report["warnings"] as Array[String]).append("总人口 %d，超过 48 的高人口警戒线。" % pop)
+	var resource_negatives: Array[String] = []
+	for summary: RefCounted in summaries:
+		var detail: RefCounted = session.get_character_detail(summary.runtime_id)
+		if detail == null:
+			continue
+		if detail.immortal_rice_units < 0:
+			resource_negatives.append("%s: 仙稻%d" % [summary.display_name, detail.immortal_rice_units])
+		if detail.immortal_qi_units < 0:
+			resource_negatives.append("%s: 仙炁%d" % [summary.display_name, detail.immortal_qi_units])
+		if detail.cultivation_progress_to_next_realm < 0:
+			resource_negatives.append("%s: 修为%d" % [summary.display_name, detail.cultivation_progress_to_next_realm])
+	metrics["resource_negative_count"] = resource_negatives.size()
+	if not resource_negatives.is_empty():
+		(report["failures"] as Array[String]).append("人物资源为负：%s" % "；".join(resource_negatives))
+	var breakthrough_long_count := 0
+	for summary: RefCounted in summaries:
+		var detail: RefCounted = session.get_character_detail(summary.runtime_id)
+		if detail == null:
+			continue
+		if detail.breakthrough_attempt_count > 0 and detail.last_breakthrough_result_code == &"in_progress":
+			var running_ticks: int = session.get_world_overview().absolute_sim_tick - (detail.died_sim_tick if detail.died_sim_tick > 0 else 0)
+			if running_ticks > MINUTES_PER_STANDARD_MONTH * 12:
+				breakthrough_long_count += 1
+	metrics["long_breakthrough_count"] = breakthrough_long_count
+	if breakthrough_long_count > 0:
+		(report["warnings"] as Array[String]).append("%d 个人物的突破尝试已持续超过 12 个标准月。" % breakthrough_long_count)
+	var org_summaries: Array[RefCounted] = session.get_organization_summaries()
+	var total_items := 0
+	for org_summary: RefCounted in org_summaries:
+		var org_detail: RefCounted = session.get_organization_detail(org_summary.runtime_id)
+		if org_detail == null:
+			continue
+		var rice := int(org_detail.resources.get("immortal_rice_units", 0))
+		var qi := int(org_detail.resources.get("immortal_qi_units", 0))
+		if rice < 0 or qi < 0:
+			(report["failures"] as Array[String]).append("宗门%d %s 资源为负。" % [org_summary.runtime_id, org_summary.display_name])
+		total_items += int(metrics.get("organization_item_count", 0))
+	var world_overview: RefCounted = session.get_world_overview()
+	metrics["total_sim_tick"] = world_overview.absolute_sim_tick
 
 
 func _dominant_count(counts: Dictionary) -> Dictionary:

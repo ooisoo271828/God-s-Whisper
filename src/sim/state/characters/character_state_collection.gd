@@ -69,7 +69,7 @@ func move_character(runtime_id: int, new_location_runtime_id: int, new_cell_runt
 	return true
 
 
-func validate_references(map_state: Variant, organizations: Variant) -> Array[String]:
+func validate_references(map_state: Variant, organizations: Variant, items: Variant = null) -> Array[String]:
 	var errors: Array[String] = []
 	for character: Variant in _by_runtime_id.values():
 		var location: Variant = map_state.get_location(character.location_runtime_id)
@@ -81,9 +81,21 @@ func validate_references(map_state: Variant, organizations: Variant) -> Array[St
 			errors.append("人物%d引用了不存在的格子%d。" % [character.runtime_id, character.cell_runtime_id])
 		if character.organization_runtime_id > 0 and not organizations.has_organization(character.organization_runtime_id):
 			errors.append("人物%d引用了不存在的宗门%d。" % [character.runtime_id, character.organization_runtime_id])
+		if character.life_state not in [&"alive", &"dead"]:
+			errors.append("人物%d生命枚举非法。" % character.runtime_id)
+		elif character.life_state == &"alive" and (character.died_sim_tick >= 0 or character.estate_settled or not character.death_cause_code.is_empty()):
+			errors.append("存活人物%d包含死亡结算状态。" % character.runtime_id)
+		elif character.life_state == &"dead" and (character.died_sim_tick < 0 or not character.estate_settled or character.death_cause_code.is_empty() or character.vital_state.health != 0):
+			errors.append("死亡人物%d尚未完整结算。" % character.runtime_id)
 		errors.append_array(character.decision_state.validate("人物%d" % character.runtime_id))
 		errors.append_array(character.vital_state.validate("人物%d生命状态" % character.runtime_id))
 		errors.append_array(character.cultivation_state.validate("人物%d修炼状态" % character.runtime_id))
+		if character.cultivation_state.assigned_inheritance_item_runtime_id > 0 and items != null:
+			var inheritance_item: Variant = items.get_item(character.cultivation_state.assigned_inheritance_item_runtime_id)
+			if inheritance_item == null or not inheritance_item.content_chapter_ids.has(character.cultivation_state.assigned_inheritance_chapter_id):
+				errors.append("人物%d分配的传承实体书或卷章不存在。" % character.runtime_id)
+			elif character.organization_runtime_id <= 0 or inheritance_item.claimant_kind != &"organization" or inheritance_item.claimant_runtime_id != character.organization_runtime_id:
+				errors.append("人物%d分配的传承书不属于其宗门。" % character.runtime_id)
 		errors.append_array(character.livelihood_state.validate("人物%d生计状态" % character.runtime_id))
 		var cognition: Variant = character.decision_state.cognition
 		for known_character_id: int in cognition.known_character_runtime_ids:

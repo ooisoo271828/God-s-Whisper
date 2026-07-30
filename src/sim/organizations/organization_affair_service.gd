@@ -63,6 +63,8 @@ func review_and_upsert(world_state: WorldState, organization: Variant, readable_
 		}
 		if domain_id == &"resource_logistics":
 			_review_resource_logistics(world_state, organization, reports, review, created_issue_ids, errors)
+		elif domain_id == &"member_development":
+			_review_member_development(world_state, organization, review)
 		elif domain_id == &"territory_external_action":
 			_review_territory_external_action(world_state, organization, review)
 		else:
@@ -76,6 +78,27 @@ func review_and_upsert(world_state: WorldState, organization: Variant, readable_
 		"selected_issue_runtime_id": 0 if prioritized_issues.is_empty() else prioritized_issues[0].runtime_id,
 	}
 	return {"created_issue_ids": created_issue_ids, "errors": errors}
+
+
+func _review_member_development(world_state: WorldState, organization: Variant, review: Dictionary) -> void:
+	var available_manual_count := 0
+	for item: Variant in world_state.items.get_items_at_location(organization.base_location_runtime_id):
+		if item.content_chapter_ids.is_empty() or item.reserved_job_runtime_id > 0 or item.reserved_trade_runtime_id > 0:
+			continue
+		if item.claimant_kind in [&"organization", &"unowned"] and (item.claimant_kind == &"unowned" or item.claimant_runtime_id == organization.runtime_id):
+			available_manual_count += 1
+	var available_member_count := 0
+	for character_runtime_id: int in world_state.characters.get_runtime_ids_in_organization(organization.runtime_id):
+		var character: Variant = world_state.characters.get_character(character_runtime_id)
+		if character.life_state == &"alive" and character.location_runtime_id == organization.base_location_runtime_id and character.decision_state.foreground_job_runtime_id <= 0:
+			available_member_count += 1
+	review["candidate_count"] = mini(available_manual_count, available_member_count)
+	if available_manual_count <= 0:
+		_append_unique_reason(review, "no_available_technique_manual_at_base")
+	if available_member_count <= 0:
+		_append_unique_reason(review, "no_available_member_at_base")
+	if int(review["candidate_count"]) > 0:
+		_append_unique_reason(review, "training_candidate_available")
 
 
 func _review_territory_external_action(world_state: WorldState, organization: Variant, review: Dictionary) -> void:

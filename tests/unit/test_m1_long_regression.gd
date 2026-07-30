@@ -4,9 +4,9 @@ const RUN_CONTROLLER_SCRIPT := preload("res://src/app/simulation_run_controller.
 const REGRESSION_SEED: int = 271828
 const TARGET_YEAR_COUNT: int = 10
 const PHASES_PER_MONTH: int = 6
-const EXPECTED_EVENT_COUNT: int = 2779
-const EXPECTED_NEXT_RUNTIME_ID: int = 10128
-const EXPECTED_STATE_HASH: String = "cb3bfe6f5d288d4ea8d192eb1c930f42eef418a6eeb783e7634982b189f9b81e"
+const EXPECTED_EVENT_COUNT: int = 2781
+const EXPECTED_NEXT_RUNTIME_ID: int = 10190
+const EXPECTED_STATE_HASH: String = "06a17b90559ac566e2da5ef8a734f6b455c17053db912e447f427271e39848b5"
 
 
 func run() -> Array[String]:
@@ -56,8 +56,8 @@ func _run_years(failures: Array[String], seed: int, speed: StringName, delta_sec
 	_expect_equal(failures, overview.calendar_date.year_index, TARGET_YEAR_COUNT, "10年回归应到达第11个模板年起点。")
 	_expect_equal(failures, overview.calendar_date.lunar_month, 1, "10年回归应停在正月初一。")
 	_expect_equal(failures, overview.calendar_date.lunar_day, 1, "10年回归应停在月初第一日。")
-	_expect_equal(failures, overview.event_count, EXPECTED_EVENT_COUNT, "长期事件数应匹配M4.4产出与领地闭环基线。")
-	_expect_equal(failures, overview.next_runtime_id, EXPECTED_NEXT_RUNTIME_ID, "长期运行ID应匹配已确认的滚动计划与 Job 生命周期基线。")
+	_expect_equal(failures, overview.event_count, EXPECTED_EVENT_COUNT, "长期事件数应匹配M4.9人口循环基线。")
+	_expect_equal(failures, overview.next_runtime_id, EXPECTED_NEXT_RUNTIME_ID, "长期运行ID应匹配M4.9动态人物与既有 Job 生命周期基线。")
 	_expect_equal(failures, overview.state_hash, EXPECTED_STATE_HASH, "长期世界状态应匹配已确认的确定性基线。")
 	var last_month: RefCounted = session.get_month_summary(target_month_count - 1)
 	_expect_equal(failures, last_month.phase_results.size(), PHASES_PER_MONTH, "最后一个月也必须完整执行六阶段。")

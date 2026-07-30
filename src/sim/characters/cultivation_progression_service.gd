@@ -1,0 +1,286 @@
+class_name CultivationProgressionService
+extends RefCounted
+
+const JOB_SCRIPT := preload("res://src/sim/state/characters/character_job_state.gd")
+const ITEM_SCRIPT := preload("res://src/sim/state/items/world_item_state.gd")
+const DEATH_SCRIPT := preload("res://src/sim/characters/character_death_service.gd")
+const DAY_TICKS: int = 1440
+
+var _technique_by_chapter: Dictionary = {}
+var _technique_by_id: Dictionary = {}
+var _realm_rank: Dictionary = {}
+var _realm_by_rank: Dictionary = {}
+var _path_max_rank: Dictionary = {}
+var _item_definitions: Dictionary = {}
+var _death: RefCounted
+var _errors: Array[String] = []
+
+
+func _init(catalog: ConfigCatalog) -> void:
+	_death = DEATH_SCRIPT.new()
+	if catalog == null:
+		_errors.append("成长服务缺少配置目录。")
+		return
+	for row: Dictionary in catalog.get_csv_rows(&"technique_definitions"):
+		_technique_by_id[StringName(row["technique_id"])] = row
+	for row: Dictionary in catalog.get_csv_rows(&"technique_chapters"):
+		_technique_by_chapter[StringName(row["chapter_id"])] = _technique_by_id.get(StringName(row["technique_id"]), {})
+	for row: Dictionary in catalog.get_csv_rows(&"realms"):
+		_realm_rank[StringName(row["realm_id"])] = int(row["rank"])
+		_realm_by_rank[int(row["rank"])] = StringName(row["realm_id"])
+	for row: Dictionary in catalog.get_csv_rows(&"paths"):
+		_path_max_rank[StringName(row["path_id"])] = int(_realm_rank.get(StringName(row["max_realm_id"]), 0))
+	for row: Dictionary in catalog.get_csv_rows(&"item_definitions"):
+		_item_definitions[StringName(row["item_id"])] = row
+
+
+func get_errors() -> Array[String]:
+	return _errors.duplicate()
+
+
+func start_study(world_state: WorldState, character_runtime_id: int, item_runtime_id: int, chapter_id: StringName) -> Dictionary:
+	var character: Variant = _available_character(world_state, character_runtime_id)
+	var item: Variant = world_state.items.get_item(item_runtime_id)
+	var technique: Dictionary = _technique_by_chapter.get(chapter_id, {})
+	if character == null or item == null or technique.is_empty():
+		return _rejected("study_subject_missing")
+	if item.reserved_job_runtime_id > 0 or not item.content_chapter_ids.has(chapter_id) or not _item_accessible(world_state, character, item):
+		return _rejected("book_not_accessible_or_chapter_missing")
+	if character.cultivation_state.mastered_chapter_ids.has(chapter_id):
+		return _rejected("chapter_already_mastered")
+	if not _technique_compatible(character, technique):
+		return _rejected("path_or_realm_incompatible")
+	var job: Variant = _start_job(world_state, character, &"study_technique", 10 * DAY_TICKS)
+	job.target_item_runtime_id = item.runtime_id
+	job.target_chapter_ids.append(chapter_id)
+	item.reserved_job_runtime_id = job.runtime_id
+	return {"accepted": true, "job_runtime_id": job.runtime_id, "errors": [] as Array[String]}
+
+
+func start_writing(world_state: WorldState, character_runtime_id: int, chapter_ids: Array[StringName]) -> Dictionary:
+	var character: Variant = _available_character(world_state, character_runtime_id)
+	if character == null or chapter_ids.is_empty():
+		return _rejected("writer_or_chapters_missing")
+	var seen: Dictionary = {}
+	for chapter_id: StringName in chapter_ids:
+		if seen.has(chapter_id) or not character.cultivation_state.mastered_chapter_ids.has(chapter_id):
+			return _rejected("writer_has_not_mastered_chapter")
+		seen[chapter_id] = true
+	var job: Variant = _start_job(world_state, character, &"write_technique", chapter_ids.size() * 15 * DAY_TICKS)
+	job.target_chapter_ids.assign(chapter_ids)
+	return {"accepted": true, "job_runtime_id": job.runtime_id, "errors": [] as Array[String]}
+
+
+func start_substage_breakthrough(world_state: WorldState, character_runtime_id: int, material_item_runtime_id: int) -> Dictionary:
+	var character: Variant = _available_character(world_state, character_runtime_id)
+	if character == null or character.cultivation_state.substage_index >= 3:
+		return _rejected("substage_target_invalid")
+	var required_progress: int = _substage_progress_required(character.cultivation_state.substage_index)
+	var qi_cost: int = 20 * int(character.cultivation_state.substage_index)
+	var material: Variant = world_state.items.get_item(material_item_runtime_id)
+	if character.cultivation_state.progress_to_next_realm < required_progress or character.cultivation_state.immortal_qi_units < qi_cost:
+		return _rejected("substage_resources_insufficient")
+	if character.vital_state.health < 60 or not _at_organization_base(world_state, character) or not _controlled_material(character, material, &"item_breakthrough_pill"):
+		return _rejected("substage_health_place_or_material_invalid")
+	var job: Variant = _start_job(world_state, character, &"substage_breakthrough", 20 * DAY_TICKS)
+	job.target_item_runtime_id = material.runtime_id
+	job.target_substage_index = character.cultivation_state.substage_index + 1
+	job.reserved_immortal_qi_units = qi_cost
+	material.reserved_job_runtime_id = job.runtime_id
+	return {"accepted": true, "job_runtime_id": job.runtime_id, "errors": [] as Array[String]}
+
+
+func start_realm_breakthrough(world_state: WorldState, character_runtime_id: int, material_item_runtime_id: int) -> Dictionary:
+	var character: Variant = _available_character(world_state, character_runtime_id)
+	if character == null or character.cultivation_state.substage_index != 3 or character.cultivation_state.progress_to_next_realm < 10000:
+		return _rejected("realm_progress_or_substage_invalid")
+	var current_rank: int = int(_realm_rank.get(character.realm_definition_id, 0))
+	var next_realm: StringName = _realm_by_rank.get(current_rank + 1, &"")
+	if next_realm.is_empty() or current_rank + 1 > int(_path_max_rank.get(character.path_definition_id, 0)):
+		return _rejected("realm_content_or_path_limit_reached")
+	var qi_cost: int = current_rank * 100
+	var material: Variant = world_state.items.get_item(material_item_runtime_id)
+	if character.cultivation_state.immortal_qi_units < qi_cost or character.vital_state.health < 80 or not _at_organization_base(world_state, character):
+		return _rejected("realm_resources_health_or_place_invalid")
+	if not _controlled_material(character, material, &"item_realm_core") or _compatible_mastered_chapter_count(character) < mini(3, current_rank):
+		return _rejected("realm_material_or_technique_invalid")
+	var job: Variant = _start_job(world_state, character, &"realm_breakthrough", 45 * DAY_TICKS)
+	job.target_item_runtime_id = material.runtime_id
+	job.target_realm_definition_id = next_realm
+	job.target_substage_index = 1
+	job.reserved_immortal_qi_units = qi_cost
+	material.reserved_job_runtime_id = job.runtime_id
+	return {"accepted": true, "job_runtime_id": job.runtime_id, "errors": [] as Array[String]}
+
+
+func complete_growth_job(world_state: WorldState, character: Variant, job: Variant) -> Dictionary:
+	if job.job_type == &"study_technique":
+		return _complete_study(world_state, character, job)
+	if job.job_type == &"write_technique":
+		return _complete_writing(world_state, character, job)
+	if job.job_type in [&"substage_breakthrough", &"realm_breakthrough"]:
+		return _complete_breakthrough(world_state, character, job)
+	return {"succeeded": false, "result_code": &"unsupported_growth_job", "event_specs": [] as Array[Dictionary]}
+
+
+func _complete_study(world_state: WorldState, character: Variant, job: Variant) -> Dictionary:
+	var item: Variant = world_state.items.get_item(job.target_item_runtime_id)
+	if item == null or item.reserved_job_runtime_id != job.runtime_id or not _item_accessible(world_state, character, item):
+		return _result(false, &"study_book_lost", character.runtime_id, job.runtime_id)
+	item.reserved_job_runtime_id = 0
+	var chapter_id: StringName = job.target_chapter_ids[0]
+	var roll := int(world_state.draw_random_u32(&"technique_learning") % 100)
+	if roll >= 90:
+		job.resolution_audit = {"chapter_id": String(chapter_id), "roll": roll, "success_percent": 90}
+		return _result(false, &"technique_learning_failed", character.runtime_id, job.runtime_id)
+	character.cultivation_state.mastered_chapter_ids.append(chapter_id)
+	character.cultivation_state.mastered_chapter_ids.sort()
+	character.cultivation_state.state_version += 1
+	job.resolution_audit = {"chapter_id": String(chapter_id), "roll": roll, "success_percent": 90}
+	return _result(true, &"technique_chapter_mastered", character.runtime_id, job.runtime_id, {"chapter_id": String(chapter_id)})
+
+
+func _complete_writing(world_state: WorldState, character: Variant, job: Variant) -> Dictionary:
+	for chapter_id: StringName in job.target_chapter_ids:
+		if not character.cultivation_state.mastered_chapter_ids.has(chapter_id):
+			return _result(false, &"writer_lost_chapter_mastery", character.runtime_id, job.runtime_id)
+	var item := ITEM_SCRIPT.new()
+	item.runtime_id = world_state.allocate_runtime_id()
+	item.definition_id = &"item_copied_technique_manual"
+	item.owner_character_runtime_id = character.runtime_id
+	item.claimant_kind = &"character"
+	item.claimant_runtime_id = character.runtime_id
+	item.content_chapter_ids.assign(job.target_chapter_ids)
+	item.created_sim_tick = world_state.absolute_sim_tick
+	item.source_event_id = job.runtime_id
+	if not world_state.items.add(item):
+		return _result(false, &"written_book_creation_failed", character.runtime_id, job.runtime_id)
+	return _result(true, &"technique_manual_written", character.runtime_id, job.runtime_id, {"created_item_runtime_id": item.runtime_id})
+
+
+func _complete_breakthrough(world_state: WorldState, character: Variant, job: Variant) -> Dictionary:
+	var item: Variant = world_state.items.get_item(job.target_item_runtime_id)
+	if item == null or item.reserved_job_runtime_id != job.runtime_id or character.cultivation_state.immortal_qi_units < job.reserved_immortal_qi_units:
+		return _result(false, &"breakthrough_reservation_lost", character.runtime_id, job.runtime_id)
+	character.cultivation_state.immortal_qi_units -= job.reserved_immortal_qi_units
+	_consume_reserved_item(world_state, item)
+	character.cultivation_state.breakthrough_attempt_count += 1
+	var rank: int = int(_realm_rank.get(character.realm_definition_id, 1))
+	var success_percent: int = 75 if job.job_type == &"substage_breakthrough" else maxi(45, 95 - rank * 15)
+	var roll := int(world_state.draw_random_u32(&"cultivation_breakthrough") % 100)
+	var payload := {"roll": roll, "success_percent": success_percent}
+	if roll < success_percent:
+		if job.job_type == &"substage_breakthrough":
+			character.cultivation_state.substage_index = job.target_substage_index
+			character.cultivation_state.progress_to_next_realm = 0
+			character.cultivation_state.last_breakthrough_result_code = &"substage_breakthrough_succeeded"
+			_record_progression(character, world_state, &"substage_breakthrough_succeeded", payload)
+			return _result(true, &"substage_breakthrough_succeeded", character.runtime_id, job.runtime_id, payload)
+		character.realm_definition_id = job.target_realm_definition_id
+		character.cultivation_state.substage_index = 1
+		character.cultivation_state.progress_to_next_realm = 0
+		var bonus: int = rank * 80 * 365 * DAY_TICKS
+		character.cultivation_state.remaining_lifespan_sim_ticks += bonus
+		character.cultivation_state.external_lifespan_extension_sim_ticks += bonus
+		character.cultivation_state.last_breakthrough_result_code = &"realm_breakthrough_succeeded"
+		payload["lifespan_bonus_sim_ticks"] = bonus
+		_record_progression(character, world_state, &"realm_breakthrough_succeeded", payload)
+		return _result(true, &"realm_breakthrough_succeeded", character.runtime_id, job.runtime_id, payload)
+	character.cultivation_state.last_breakthrough_result_code = &"breakthrough_failed"
+	character.vital_state.injury_severity = maxi(character.vital_state.injury_severity, 35 if job.job_type == &"substage_breakthrough" else 70)
+	character.vital_state.health = maxi(1, 100 - character.vital_state.injury_severity)
+	character.vital_state.state_version += 1
+	_record_progression(character, world_state, &"breakthrough_failed", payload)
+	if job.job_type == &"realm_breakthrough" and rank >= 3 and roll >= 95:
+		var death_result: Dictionary = _death.settle_death(world_state, character.runtime_id, &"realm_breakthrough_failed_fatal", job.runtime_id)
+		return {"succeeded": false, "result_code": &"realm_breakthrough_failed_fatal", "event_specs": death_result.get("event_specs", [])}
+	return _result(false, &"breakthrough_failed_injured", character.runtime_id, job.runtime_id, payload)
+
+
+func _start_job(world_state: WorldState, character: Variant, job_type: StringName, workload: int) -> Variant:
+	var job := JOB_SCRIPT.new()
+	job.runtime_id = world_state.allocate_runtime_id()
+	job.job_type = job_type
+	job.status = &"running"
+	job.workload = workload
+	job.created_sim_tick = world_state.absolute_sim_tick
+	job.started_sim_tick = world_state.absolute_sim_tick
+	job.last_update_sim_tick = world_state.absolute_sim_tick
+	job.expected_completion_sim_tick = world_state.absolute_sim_tick + workload
+	job.interrupt_policy = &"locked"
+	job.origin_location_runtime_id = character.location_runtime_id
+	character.decision_state.jobs.append(job)
+	character.decision_state.foreground_job_runtime_id = job.runtime_id
+	character.decision_state.decision_state_version += 1
+	return job
+
+
+func _available_character(world_state: WorldState, runtime_id: int) -> Variant:
+	var character: Variant = world_state.characters.get_character(runtime_id)
+	return character if character != null and character.life_state == &"alive" and character.decision_state.foreground_job_runtime_id <= 0 else null
+
+
+func _item_accessible(world_state: WorldState, character: Variant, item: Variant) -> bool:
+	if item.owner_character_runtime_id == character.runtime_id or item.location_runtime_id == character.location_runtime_id:
+		return true
+	if item.container_item_runtime_id > 0:
+		var container: Variant = world_state.items.get_item(item.container_item_runtime_id)
+		return container != null and (container.owner_character_runtime_id == character.runtime_id or container.location_runtime_id == character.location_runtime_id)
+	return false
+
+
+func _technique_compatible(character: Variant, technique: Dictionary) -> bool:
+	var compatible_paths: Array[String] = []
+	var raw_paths: Variant = technique.get("compatible_path_ids", "")
+	if raw_paths is String:
+		compatible_paths.assign(String(raw_paths).split("|", false))
+	elif raw_paths is Array:
+		for raw_path: Variant in raw_paths:
+			compatible_paths.append(String(raw_path))
+	return compatible_paths.has(String(character.path_definition_id)) and int(_realm_rank.get(StringName(technique["realm_id"]), 99)) <= int(_realm_rank.get(character.realm_definition_id, 0))
+
+
+func _compatible_mastered_chapter_count(character: Variant) -> int:
+	var count: int = 0
+	for chapter_id: StringName in character.cultivation_state.mastered_chapter_ids:
+		var technique: Dictionary = _technique_by_chapter.get(chapter_id, {})
+		if not technique.is_empty() and _technique_compatible(character, technique):
+			count += 1
+	return count
+
+
+func _controlled_material(character: Variant, item: Variant, definition_id: StringName) -> bool:
+	return item != null and item.definition_id == definition_id and item.owner_character_runtime_id == character.runtime_id and item.claimant_kind == &"character" and item.claimant_runtime_id == character.runtime_id and item.reserved_job_runtime_id <= 0 and item.reserved_trade_runtime_id <= 0
+
+
+func _at_organization_base(world_state: WorldState, character: Variant) -> bool:
+	var organization: Variant = world_state.organizations.get_organization(character.organization_runtime_id)
+	return organization != null and character.location_runtime_id == organization.base_location_runtime_id
+
+
+func _substage_progress_required(substage_index: int) -> int:
+	return 3000 if substage_index == 1 else 6000
+
+
+func _consume_reserved_item(world_state: WorldState, item: Variant) -> void:
+	item.reserved_job_runtime_id = 0
+	if item.quantity > 1:
+		item.quantity -= 1
+	else:
+		world_state.items.remove(item.runtime_id)
+
+
+func _record_progression(character: Variant, world_state: WorldState, result_code: StringName, payload: Dictionary) -> void:
+	character.cultivation_state.progression_history.append({"result_code": String(result_code), "sim_tick": world_state.absolute_sim_tick, "payload": payload.duplicate(true)})
+	character.cultivation_state.state_version += 1
+
+
+func _result(succeeded: bool, result_code: StringName, character_id: int, job_id: int, payload: Dictionary = {}) -> Dictionary:
+	var event_payload := payload.duplicate(true)
+	event_payload["character_runtime_id"] = character_id
+	event_payload["job_runtime_id"] = job_id
+	return {"succeeded": succeeded, "result_code": result_code, "event_specs": [{"actor_ids": [character_id], "event_type": &"cultivation_progression_resolved", "payload": event_payload, "priority": 35, "result_code": result_code, "target_ids": [character_id]}]}
+
+
+func _rejected(reason: String) -> Dictionary:
+	return {"accepted": false, "errors": [] as Array[String], "reason_code": reason, "job_runtime_id": 0}

@@ -1,7 +1,8 @@
 class_name CharacterJobState
 extends RefCounted
 
-const ALLOWED_TYPES: Array[StringName] = [&"cultivate", &"move", &"recover", &"gather_resource", &"socialize", &"information", &"routine", &"wilderness_challenge", &"organization_management", &"organization_task_pickup", &"organization_task_deliver"]
+const ALLOWED_TYPES: Array[StringName] = [&"cultivate", &"move", &"recover", &"gather_resource", &"socialize", &"information", &"routine", &"wilderness_challenge", &"organization_management", &"organization_task_pickup", &"organization_task_deliver", &"study_technique", &"write_technique", &"substage_breakthrough", &"realm_breakthrough"]
+const GROWTH_JOB_TYPES: Array[StringName] = [&"study_technique", &"write_technique", &"substage_breakthrough", &"realm_breakthrough"]
 const ALLOWED_STATUSES: Array[StringName] = [&"scheduled", &"running", &"interrupted", &"succeeded", &"failed", &"cancelled"]
 const ALLOWED_INTERRUPT_POLICIES: Array[StringName] = [&"immediate", &"checkpoint", &"locked"]
 
@@ -26,6 +27,11 @@ var origin_location_runtime_id: int = 0
 var target_location_runtime_id: int = 0
 var route_runtime_id: int = 0
 var target_character_runtime_id: int = 0
+var target_item_runtime_id: int = 0
+var target_chapter_ids: Array[StringName] = []
+var target_realm_definition_id: StringName = &""
+var target_substage_index: int = 0
+var reserved_immortal_qi_units: int = 0
 var is_fallback: bool = false
 var fallback_reason_code: StringName = &""
 var challenge_definition_id: StringName = &""
@@ -43,7 +49,7 @@ func validate(context: String) -> Array[String]:
 		errors.append("%s组织管理 Job 必须引用宗门决议。" % context)
 	elif source_organization_task_runtime_id > 0 and source_task_commitment_runtime_id <= 0:
 		errors.append("%s组织任务 Job 必须引用任务承诺。" % context)
-	elif job_type != &"organization_management" and source_organization_task_runtime_id <= 0 and (source_strategy_runtime_id <= 0 or source_plan_step_runtime_id <= 0):
+	elif job_type not in GROWTH_JOB_TYPES and job_type != &"organization_management" and source_organization_task_runtime_id <= 0 and (source_strategy_runtime_id <= 0 or source_plan_step_runtime_id <= 0):
 		errors.append("%s Job 必须引用策略和计划步骤。" % context)
 	if not ALLOWED_STATUSES.has(status) or not ALLOWED_INTERRUPT_POLICIES.has(interrupt_policy):
 		errors.append("%s Job 状态或中断策略非法。" % context)
@@ -85,5 +91,18 @@ func to_canonical_dict() -> Dictionary:
 		"status": String(status),
 		"target_location_runtime_id": target_location_runtime_id,
 		"target_character_runtime_id": target_character_runtime_id,
+		"target_chapter_ids": _canonical_chapters(),
+		"target_item_runtime_id": target_item_runtime_id,
+		"target_realm_definition_id": String(target_realm_definition_id),
+		"target_substage_index": target_substage_index,
+		"reserved_immortal_qi_units": reserved_immortal_qi_units,
 		"workload": workload,
 	}
+
+
+func _canonical_chapters() -> Array[String]:
+	var result: Array[String] = []
+	for chapter_id: StringName in target_chapter_ids:
+		result.append(String(chapter_id))
+	result.sort()
+	return result

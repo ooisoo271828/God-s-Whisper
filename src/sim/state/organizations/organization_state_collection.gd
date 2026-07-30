@@ -337,8 +337,10 @@ func validate_references(map_state: Variant, characters: Variant, items: Variant
 				active_leader_count += 1
 				if appointment.holder_character_runtime_id != organization.manager_character_runtime_id:
 					errors.append("宗门%d活动宗主任职与管理者兼容索引不一致。" % organization.runtime_id)
-		if active_leader_count != 1:
-			errors.append("宗门%d必须恰有一条活动宗主任职。" % organization.runtime_id)
+		var indexed_manager: Variant = characters.get_character(organization.manager_character_runtime_id)
+		var expected_active_leader_count := 1 if indexed_manager != null and indexed_manager.life_state == &"alive" else 0
+		if active_leader_count != expected_active_leader_count:
+			errors.append("宗门%d的活动宗主任职数必须与管理者生命状态一致。" % organization.runtime_id)
 		for report: Variant in organization.reports:
 			errors.append_array(report.validate("宗门%d" % organization.runtime_id))
 			var recipient: Variant = get_appointment(report.recipient_appointment_runtime_id)

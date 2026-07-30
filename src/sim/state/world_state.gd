@@ -23,6 +23,8 @@ var trade_offers: Array[Dictionary] = []
 var time_state_version: int = 0
 var creation_sequence: int = 0
 var scenario_definition_id: StringName = &""
+var last_recruitment_batch_absolute_year: int = 0
+var recruitment_batch_count: int = 0
 
 var absolute_sim_tick: int:
 	get:
@@ -47,6 +49,8 @@ func initialize(seed: int, data_version: String = "", data_manifest_hash: String
 	time_state_version = 0
 	creation_sequence = 0
 	scenario_definition_id = &""
+	last_recruitment_batch_absolute_year = 0
+	recruitment_batch_count = 0
 	world_seed = seed
 	is_initialized = true
 	_record_world_initialized_event(data_version, data_manifest_hash)

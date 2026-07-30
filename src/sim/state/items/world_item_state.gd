@@ -13,6 +13,7 @@ var is_stackable: bool = false
 var max_stack: int = 1
 var container_capacity: int = 0
 var reserved_trade_runtime_id: int = 0
+var reserved_job_runtime_id: int = 0
 var content_chapter_ids: Array[StringName] = []
 var source_challenge_definition_id: StringName = &""
 var source_event_id: int = 0
@@ -32,7 +33,7 @@ func validate(context: String) -> Array[String]:
 		errors.append("%s物品权益归属类型与运行ID不匹配。" % context)
 	if max_stack <= 0 or quantity > max_stack or (not is_stackable and quantity != 1):
 		errors.append("%s物品堆叠数量非法。" % context)
-	if container_capacity < 0 or reserved_trade_runtime_id < 0 or source_event_id < 0:
+	if container_capacity < 0 or reserved_trade_runtime_id < 0 or reserved_job_runtime_id < 0 or source_event_id < 0:
 		errors.append("%s物品容器、交易预留或来源事件非法。" % context)
 	return errors
 
@@ -56,6 +57,7 @@ func to_canonical_dict() -> Dictionary:
 		"owner_character_runtime_id": owner_character_runtime_id,
 		"quantity": quantity,
 		"reserved_trade_runtime_id": reserved_trade_runtime_id,
+		"reserved_job_runtime_id": reserved_job_runtime_id,
 		"runtime_id": runtime_id,
 		"source_challenge_definition_id": String(source_challenge_definition_id),
 		"source_event_id": source_event_id,

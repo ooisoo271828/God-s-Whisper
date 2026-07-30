@@ -21,7 +21,7 @@ func get_errors() -> Array[String]:
 
 func transfer_custody(world_state: WorldState, item_runtime_id: int, custody_kind: StringName, custody_runtime_id: int, claimant_kind: StringName = &"", claimant_runtime_id: int = -1) -> Dictionary:
 	var item: Variant = world_state.items.get_item(item_runtime_id)
-	if item == null or item.reserved_trade_runtime_id > 0:
+	if item == null or item.reserved_trade_runtime_id > 0 or item.reserved_job_runtime_id > 0:
 		return _rejected("item_missing_or_reserved")
 	var validation := _validate_custody(world_state, item, custody_kind, custody_runtime_id)
 	if not validation.is_empty():
@@ -51,7 +51,7 @@ func put_in_container(world_state: WorldState, item_runtime_id: int, container_r
 
 func split_stack(world_state: WorldState, item_runtime_id: int, quantity: int) -> Dictionary:
 	var source: Variant = world_state.items.get_item(item_runtime_id)
-	if source == null or not source.is_stackable or source.reserved_trade_runtime_id > 0 or quantity <= 0 or quantity >= source.quantity:
+	if source == null or not source.is_stackable or source.reserved_trade_runtime_id > 0 or source.reserved_job_runtime_id > 0 or quantity <= 0 or quantity >= source.quantity:
 		return _rejected("stack_split_invalid")
 	var item := ITEM_SCRIPT.new()
 	item.runtime_id = world_state.allocate_runtime_id()
@@ -84,7 +84,7 @@ func merge_stacks(world_state: WorldState, target_runtime_id: int, source_runtim
 		return _rejected("stack_custody_mismatch")
 	if target.claimant_kind != source.claimant_kind or target.claimant_runtime_id != source.claimant_runtime_id or target.quantity + source.quantity > target.max_stack:
 		return _rejected("stack_claim_or_capacity_mismatch")
-	if target.reserved_trade_runtime_id > 0 or source.reserved_trade_runtime_id > 0:
+	if target.reserved_trade_runtime_id > 0 or source.reserved_trade_runtime_id > 0 or target.reserved_job_runtime_id > 0 or source.reserved_job_runtime_id > 0:
 		return _rejected("stack_reserved")
 	target.quantity += source.quantity
 	world_state.items.remove(source.runtime_id)

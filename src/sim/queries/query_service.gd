@@ -170,6 +170,22 @@ func get_location_detail(location_runtime_id: int) -> RefCounted:
 		var item := raw_item.duplicate(true)
 		item["display_name"] = String(item_names.get(StringName(item["definition_id"]), item["definition_id"]))
 		snapshot.dropped_items.append(item)
+	snapshot.cell_abundance = String(cell.get("abundance", ""))
+	snapshot.production_last_settled_sim_tick = int(cell.get("production_last_settled_sim_tick", 0))
+	snapshot.immortal_rice_remainder = int(cell.get("immortal_rice_remainder", 0))
+	snapshot.immortal_qi_remainder = int(cell.get("immortal_qi_remainder", 0))
+	snapshot.item_production_progress_ticks = int(cell.get("item_production_progress_ticks", 0))
+	var cell_storage_location_id := int(cell.get("storage_location_runtime_id", 0))
+	snapshot.is_storage_location = cell_storage_location_id == location_runtime_id
+	if snapshot.is_storage_location:
+		for raw_item: Dictionary in _world_state.items.to_canonical_array():
+			if int(raw_item["location_runtime_id"]) != location_runtime_id:
+				continue
+			if int(raw_item.get("owner_character_runtime_id", 0)) > 0:
+				continue
+			var item := raw_item.duplicate(true)
+			item["display_name"] = String(item_names.get(StringName(item["definition_id"]), item["definition_id"]))
+			snapshot.storage_items.append(item)
 	return snapshot
 
 
@@ -274,8 +290,22 @@ func get_character_detail(character_runtime_id: int) -> RefCounted:
 	snapshot.health = int(vital["health"])
 	snapshot.injury_severity = int(vital["injury_severity"])
 	var cultivation: Dictionary = character["cultivation_state"]
+	snapshot.substage_index = int(cultivation["substage_index"])
 	snapshot.cultivation_progress_to_next_realm = int(cultivation["progress_to_next_realm"])
 	snapshot.total_training_sim_ticks = int(cultivation["total_training_sim_ticks"])
+	snapshot.immortal_rice_units = int(cultivation["immortal_rice_units"])
+	snapshot.immortal_qi_units = int(cultivation["immortal_qi_units"])
+	snapshot.remaining_lifespan_sim_ticks = int(cultivation["remaining_lifespan_sim_ticks"])
+	snapshot.mastered_chapter_ids.assign(cultivation["mastered_chapter_ids"])
+	snapshot.breakthrough_attempt_count = int(cultivation["breakthrough_attempt_count"])
+	snapshot.last_breakthrough_result_code = StringName(cultivation["last_breakthrough_result_code"])
+	snapshot.progression_history.assign(cultivation["progression_history"])
+	snapshot.assigned_inheritance_item_runtime_id = int(cultivation["assigned_inheritance_item_runtime_id"])
+	snapshot.assigned_inheritance_chapter_id = StringName(cultivation["assigned_inheritance_chapter_id"])
+	snapshot.inheritance_assigned_sim_tick = int(cultivation["inheritance_assigned_sim_tick"])
+	snapshot.died_sim_tick = int(character["died_sim_tick"])
+	snapshot.death_cause_code = StringName(character["death_cause_code"])
+	snapshot.estate_settled = bool(character["estate_settled"])
 	var livelihood: Dictionary = character["livelihood_state"]
 	snapshot.basic_resource_units = int(livelihood["basic_resource_units"])
 	snapshot.target_resource_units = int(livelihood["target_resource_units"])
@@ -539,6 +569,7 @@ func get_organization_detail(organization_runtime_id: int) -> RefCounted:
 	snapshot.merit_value_by_character = organization.get("merit_value_by_character", {}).duplicate(true)
 	snapshot.contribution_points_by_character = organization.get("contribution_points_by_character", {}).duplicate(true)
 	snapshot.task_account_entries.assign(organization.get("task_account_entries", []))
+	snapshot.last_recruitment_review = organization.get("last_recruitment_review", {}).duplicate(true)
 	for raw_id: Variant in organization["member_character_runtime_ids"]:
 		var member: Dictionary = character_by_id.get(int(raw_id), {})
 		if not member.is_empty():
@@ -762,7 +793,8 @@ func _append_organization_event_entries(entries: Array[Dictionary], cutoff_tick:
 		&"organization_issue_created", &"organization_decision_drafted", &"organization_decision_activated",
 		&"organization_task_published", &"organization_task_response_recorded", &"organization_task_stance_selected",
 		&"organization_task_item_picked_up", &"organization_task_completed", &"organization_task_evaluated",
-		&"territory_claimed",
+		&"territory_claimed", &"cultivation_progression_resolved", &"character_died",
+		&"newcomer_entered_world", &"newcomer_joined_organization", &"technique_inheritance_assigned", &"recruitment_batch_completed",
 	]
 	for event: Dictionary in _world_state.event_store.to_canonical_array():
 		var event_type := StringName(event["event_type"])
@@ -820,6 +852,10 @@ func _job_action_display(job_type: StringName) -> String:
 		&"information": return "信息整理"
 		&"routine": return "日常行动"
 		&"wilderness_challenge": return "野外挑战"
+		&"study_technique": return "研读功法"
+		&"write_technique": return "撰写功法"
+		&"substage_breakthrough": return "小阶段突破"
+		&"realm_breakthrough": return "大境界突破"
 	return String(job_type)
 
 
@@ -849,6 +885,13 @@ func _job_result_display(result: StringName) -> String:
 		&"routine_completed": return "日常行动完成"
 		&"fallback_routine_completed": return "保底日常完成"
 		&"owner_died": return "人物死亡而取消"
+		&"technique_chapter_mastered": return "掌握功法卷章"
+		&"technique_learning_failed": return "研读未能掌握"
+		&"technique_manual_written": return "功法书写完成"
+		&"substage_breakthrough_succeeded": return "小阶段突破成功"
+		&"realm_breakthrough_succeeded": return "大境界突破成功"
+		&"breakthrough_failed_injured": return "突破失败受伤"
+		&"realm_breakthrough_failed_fatal": return "突破失败身亡"
 	return String(result)
 
 
@@ -874,6 +917,12 @@ func _organization_event_title(event_type: StringName) -> String:
 		&"organization_task_evaluated": return "宗门任务评价记账"
 		&"territory_production_settled": return "宗门领地产出结算"
 		&"territory_claimed": return "宗门建立新领地"
+		&"cultivation_progression_resolved": return "人物修炼进展"
+		&"character_died": return "人物死亡结算"
+		&"newcomer_entered_world": return "胎息新人进入世界"
+		&"newcomer_joined_organization": return "新人投奔宗门"
+		&"technique_inheritance_assigned": return "新人获得传承机会"
+		&"recruitment_batch_completed": return "五年补员批次完成"
 	return String(event_type)
 
 
@@ -1128,6 +1177,14 @@ func _format_event(event: DomainEvent) -> String:
 			return "[事件#%d] 宗门#%d完成领地产出结算：仙稻%d、仙气%d。" % [event.event_id, event.structured_payload.get("organization_runtime_id", 0), event.structured_payload.get("immortal_rice_units", 0), event.structured_payload.get("immortal_qi_units", 0)]
 		&"territory_claimed":
 			return "[事件#%d] 宗门任务#%d完成阵基交付并建立新领地。" % [event.event_id, event.structured_payload.get("task_runtime_id", 0)]
+		&"newcomer_entered_world":
+			return "[事件#%d] 胎息新人#%d进入世界，道途%s，年龄%d岁。" % [event.event_id, event.structured_payload.get("character_runtime_id", 0), event.structured_payload.get("path_definition_id", "-"), event.structured_payload.get("age_years", 0)]
+		&"newcomer_joined_organization":
+			return "[事件#%d] 新人#%d经管理审查加入宗门#%d。" % [event.event_id, event.structured_payload.get("character_runtime_id", 0), event.structured_payload.get("organization_runtime_id", 0)]
+		&"technique_inheritance_assigned":
+			return "[事件#%d] 新人#%d获分配实体书#%d中的卷章%s。" % [event.event_id, event.structured_payload.get("character_runtime_id", 0), event.structured_payload.get("item_runtime_id", 0), event.structured_payload.get("chapter_id", "-")]
+		&"recruitment_batch_completed":
+			return "[事件#%d] 第%d年五年补员完成：人口档%s，新人%s。" % [event.event_id, event.structured_payload.get("absolute_year", 0), event.structured_payload.get("population_band", "-"), JSON.stringify(event.structured_payload.get("created_character_runtime_ids", []))]
 		&"month_completed":
 			return "[事件#%d] 月份#%d完成，到达SimTick %d。" % [
 				event.event_id,

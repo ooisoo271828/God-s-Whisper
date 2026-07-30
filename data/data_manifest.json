@@ -1,7 +1,7 @@
 {
   "manifest_schema_version": 1,
-  "data_version": "m4.4.0",
-  "minimum_rules_version": "0.5.4",
+  "data_version": "m4.9.0",
+  "minimum_rules_version": "0.5.9",
   "maximum_rules_version_exclusive": "0.6.0",
   "calendar_profile": {
     "id": "hko_1984_2043_jiazi_v1",
@@ -231,7 +231,7 @@
       "format": "csv",
       "schema_version": 2,
       "load_order": 48,
-      "sha256": "95085ee01061e2ed30698135e81ef2417024596c29a665507c9eee4025aabcbe",
+      "sha256": "7391f849b8651776d24c5d947a161bf20cccd000aa486664acdf7ad7a6681bfa",
       "columns": [
         {"name": "item_id", "type": "definition_id"},
         {"name": "display_name", "type": "string", "allow_empty": false},
@@ -349,6 +349,33 @@
         {"name": "sort_order", "type": "int", "min": 0}
       ],
       "primary_key": ["template_id"],
+      "references": []
+    },
+    {
+      "id": "recruitment_rules",
+      "path": "res://data/tables/recruitment_rules.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 54,
+      "sha256": "77506c2d1ec730f4d720d5381df0d4ce653dbd0f45099a125c926d6d9e642c47",
+      "columns": [
+        {"name": "rule_id", "type": "definition_id"},
+        {"name": "interval_years", "type": "int", "min": 1, "max": 60},
+        {"name": "low_population_max", "type": "int", "min": 1},
+        {"name": "stable_population_max", "type": "int", "min": 2},
+        {"name": "low_min_newcomers", "type": "int", "min": 0},
+        {"name": "low_max_newcomers", "type": "int", "min": 0},
+        {"name": "stable_min_newcomers", "type": "int", "min": 0},
+        {"name": "stable_max_newcomers", "type": "int", "min": 0},
+        {"name": "high_min_newcomers", "type": "int", "min": 0},
+        {"name": "high_max_newcomers", "type": "int", "min": 0},
+        {"name": "min_entry_age", "type": "int", "min": 1, "max": 119},
+        {"name": "max_entry_age", "type": "int", "min": 1, "max": 119},
+        {"name": "organization_target_alive_members", "type": "int", "min": 1},
+        {"name": "onboarding_rice_cost", "type": "int", "min": 0},
+        {"name": "onboarding_qi_cost", "type": "int", "min": 0}
+      ],
+      "primary_key": ["rule_id"],
       "references": []
     },
     {

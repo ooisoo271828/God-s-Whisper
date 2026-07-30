@@ -240,12 +240,32 @@ func _show_location_detail(runtime_id: int) -> void:
 	var item_lines := PackedStringArray()
 	for item: Dictionary in detail.dropped_items:
 		item_lines.append("• %s ×%d（#%d）" % [item["display_name"], item["quantity"], item["runtime_id"]])
-	_detail_view.text = "[font_size=20][b]%s[/b][/font_size]\n\n类型：%s\n所属格：%s\n主要地点：%s\n内容标签：%s\n\n[b]相邻路线[/b]\n%s\n\n[b]当前人物[/b]\n%s\n\n[b]地点物品/掉落[/b]\n%s" % [
+	var storage_lines := PackedStringArray()
+	if detail.is_storage_location:
+		storage_lines.append("[color=#aaddaa]■ 本地仓储（格子丰度：%s）[/color]" % detail.cell_abundance)
+		var rice_line := "  仙稻余数：%d" % detail.immortal_rice_remainder
+		storage_lines.append(rice_line)
+		var qi_line := "  仙炁余数：%d" % detail.immortal_qi_remainder
+		storage_lines.append(qi_line)
+		var progress_line := "  物品产出进度：%d Tick" % detail.item_production_progress_ticks
+		storage_lines.append(progress_line)
+		storage_lines.append("  最后结算：SimTick %d" % detail.production_last_settled_sim_tick)
+		if not detail.storage_items.is_empty():
+			storage_lines.append("  [b]库存物品：[/b]")
+			for s_item: Dictionary in detail.storage_items:
+				var claimant := ""
+				if int(s_item.get("claimant_runtime_id", 0)) > 0:
+					claimant = " [归属%s#%d]" % [s_item.get("claimant_kind", "?"), s_item.get("claimant_runtime_id", 0)]
+				storage_lines.append("  • %s ×%d（#%d）%s" % [s_item["display_name"], s_item["quantity"], s_item["runtime_id"], claimant])
+		else:
+			storage_lines.append("  [i]库存为空[/i]")
+	_detail_view.text = "[font_size=20][b]%s[/b][/font_size]\n\n类型：%s\n所属格：%s\n主要地点：%s\n内容标签：%s\n\n[b]相邻路线[/b]\n%s\n\n[b]当前人物[/b]\n%s\n\n[b]地点物品/掉落[/b]\n%s\n\n%s" % [
 		detail.display_name, detail.location_type, detail.cell_display_name,
 		"是" if detail.is_primary else "否", "无" if tags.is_empty() else "、".join(tags),
 		"无" if route_lines.is_empty() else "\n".join(route_lines),
 		"无" if character_lines.is_empty() else "\n".join(character_lines),
 		"无" if item_lines.is_empty() else "\n".join(item_lines),
+		"\n".join(storage_lines),
 	]
 
 
@@ -367,6 +387,29 @@ func _show_character_detail(runtime_id: int) -> void:
 		"无" if step_lines.is_empty() else "\n".join(step_lines), active_commitment,
 		foreground_job_text,
 	]
+	_detail_view.text += "\n修炼小阶段：%d · 个人仙稻%d · 个人仙炁%d · 剩余寿元%d SimTick\n已掌握卷章：%d · 突破尝试%d · 最近突破%s" % [
+		detail.substage_index, detail.immortal_rice_units, detail.immortal_qi_units,
+		detail.remaining_lifespan_sim_ticks, detail.mastered_chapter_ids.size(),
+		detail.breakthrough_attempt_count, "尚无" if detail.last_breakthrough_result_code.is_empty() else detail.last_breakthrough_result_code,
+	]
+	if detail.assigned_inheritance_item_runtime_id > 0:
+		_detail_view.text += "\n传承分配：实体书#%d · 卷章%s · SimTick %d（仍需合法接触并研读）" % [detail.assigned_inheritance_item_runtime_id, detail.assigned_inheritance_chapter_id, detail.inheritance_assigned_sim_tick]
+	if character.life_state == &"dead":
+		_detail_view.text += "\n死亡结算：第%d SimTick · 原因%s · 遗产%s" % [detail.died_sim_tick, detail.death_cause_code, "已结算" if detail.estate_settled else "未结算"]
+	if not detail.progression_history.is_empty():
+		var hist_lines := PackedStringArray()
+		for entry: Dictionary in detail.progression_history:
+			var entry_type := StringName(entry.get("type", ""))
+			if entry_type == &"breakthrough":
+				hist_lines.append("• 突破至%s · 结果%s · SimTick %d" % [
+					entry.get("target_realm", "?"), entry.get("result", "?"), entry.get("sim_tick", 0),
+				])
+			elif entry_type == &"realm_change":
+				hist_lines.append("• 迁入%s · SimTick %d" % [entry.get("realm", "?"), entry.get("sim_tick", 0)])
+			elif entry_type == &"death":
+				hist_lines.append("• 死亡 · 原因%s · SimTick %d" % [entry.get("cause", "?"), entry.get("sim_tick", 0)])
+		if not hist_lines.is_empty():
+			_detail_view.text += "\n\n[b]突破/境界历程[/b]\n%s" % "\n".join(hist_lines)
 	_detail_view.text += "\n\n[b]当前活跃议题（%d）[/b]\n%s\n\n[b]历史议题（折叠汇总）[/b]\n%s\n\n[b]本月规划判定[/b]\n深度：%s\n月份：%s\n重规划压力：%d\n理由：%s\n\n[b]合法策略候选[/b]\n%s\n\n[b]被拒策略候选[/b]\n%s" % [
 		active_issue_lines.size(), "无" if active_issue_lines.is_empty() else "\n".join(active_issue_lines),
 		"无" if historical_issue_lines.is_empty() else "\n".join(historical_issue_lines),
@@ -561,7 +604,7 @@ func _show_organization_detail(runtime_id: int) -> void:
 		organization.base_location_display_name, organization.member_count,
 		organization.territory_count, organization.position_count, detail.readable_report_count, organization.active_issue_count,
 		organization.open_decision_count, organization.blocking_reservation_count, organization.open_task_count,
-		JSON.stringify(detail.resources),
+		_format_organization_resources(detail.resources),
 		"无" if position_lines.is_empty() else "\n".join(position_lines),
 		"无" if report_lines.is_empty() else "\n".join(report_lines),
 		"无" if issue_lines.is_empty() else "\n".join(issue_lines),
@@ -575,6 +618,7 @@ func _show_organization_detail(runtime_id: int) -> void:
 		"无" if member_lines.is_empty() else "\n".join(member_lines),
 		"无" if territory_lines.is_empty() else "\n".join(territory_lines),
 	]
+	_detail_view.text += "\n\n[b]最近五年补员审查[/b]\n%s" % ("尚无" if detail.last_recruitment_review.is_empty() else JSON.stringify(detail.last_recruitment_review, "  "))
 
 
 func _format_organization_task_chain(task: Dictionary) -> String:
@@ -627,6 +671,22 @@ func _format_organization_task_chain(task: Dictionary) -> String:
 		"无" if job_labels.is_empty() else "；".join(job_labels), evaluation_text,
 		"无" if account_labels.is_empty() else "；".join(account_labels),
 	]
+
+
+func _format_organization_resources(resources: Dictionary) -> String:
+	var parts := PackedStringArray()
+	var rice := int(resources.get("immortal_rice_units", 0))
+	var qi := int(resources.get("immortal_qi_units", 0))
+	var budget := int(resources.get("management_budget_units", 0))
+	if budget > 0:
+		parts.append("管理预算%d" % budget)
+	if rice > 0:
+		parts.append("仙稻%d" % rice)
+	if qi > 0:
+		parts.append("仙炁%d" % qi)
+	if parts.is_empty():
+		parts.append("无")
+	return "、".join(parts)
 
 
 func _refresh_logs_and_month(flow: RefCounted) -> void:

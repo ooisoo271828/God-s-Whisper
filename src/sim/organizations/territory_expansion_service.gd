@@ -271,7 +271,7 @@ func _select_target_cell(world_state: WorldState, organization: Variant) -> Vari
 
 func _formation_core_at_base(world_state: WorldState, organization: Variant) -> Variant:
 	for item: Variant in world_state.items.get_items_at_location(organization.base_location_runtime_id):
-		if item.definition_id == &"item_formation_core" and item.claimant_kind == &"organization" and item.claimant_runtime_id == organization.runtime_id and item.reserved_trade_runtime_id == 0:
+		if item.definition_id == &"item_formation_core" and item.claimant_kind == &"organization" and item.claimant_runtime_id == organization.runtime_id and item.reserved_trade_runtime_id == 0 and item.reserved_job_runtime_id == 0:
 			var reserved := false
 			for reservation: RefCounted in organization.reservations:
 				if reservation.reservation_kind == &"item_exclusive" and reservation.subject_runtime_id == item.runtime_id and reservation.is_blocking(): reserved = true

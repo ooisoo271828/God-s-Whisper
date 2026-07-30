@@ -19,6 +19,10 @@ var cell_runtime_id: int = 0
 var location_runtime_id: int = 0
 var organization_runtime_id: int = 0
 var is_focus_character: bool = false
+var died_sim_tick: int = -1
+var death_cause_code: StringName = &""
+var death_source_event_id: int = 0
+var estate_settled: bool = false
 var decision_state
 var vital_state
 var cultivation_state
@@ -40,8 +44,12 @@ func to_canonical_dict() -> Dictionary:
 		"cell_runtime_id": cell_runtime_id,
 		"cultivation_state": cultivation_state.to_canonical_dict(),
 		"definition_id": String(definition_id),
+		"death_cause_code": String(death_cause_code),
+		"death_source_event_id": death_source_event_id,
 		"decision_state": {} if decision_state == null else decision_state.to_canonical_dict(),
 		"display_name": display_name,
+		"died_sim_tick": died_sim_tick,
+		"estate_settled": estate_settled,
 		"is_focus_character": is_focus_character,
 		"life_state": String(life_state),
 		"livelihood_state": livelihood_state.to_canonical_dict(),

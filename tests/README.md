@@ -6,12 +6,18 @@
 - `scenarios/`：固定种子场景集成测试；
 - `regression/`：状态哈希、存档和长时间回归。
 
-当前测试入口覆盖 M0—M3 全部既有契约，以及 M4.1 物质状态与存档、M4.2 幂等领地产出、M4.3 原子资产交易、M4.4 真实领地扩张，共 34 个测试套件。
+当前测试入口覆盖 M0—M3 全部既有契约，以及 M4.1—M4.9 的物质状态、领地产出、资产交易、领地扩张、功法传承、大小阶段突破、寿元、统一死亡、遗产、五年补员与组织吸纳，共 39 个测试套件。
 
 从项目根目录运行：
 
 ```powershell
 & .\tools\run_tests.cmd
+```
+
+只运行 M4.5—M4.9 成长、死亡与人口专项套件：
+
+```powershell
+& .\tools\run_tests.cmd "E:\VibeCoding\Godot_v4.7.1-stable_win64.exe\Godot_v4.7.1-stable_win64_console.exe" "res://tests/m4_growth_test_runner.gd"
 ```
 
 只运行 M2 的 A—H 固定验收场景：

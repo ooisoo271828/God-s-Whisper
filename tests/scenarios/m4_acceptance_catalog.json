@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "scenarios": [
+    {
+      "id": "A",
+      "display_name": "领地产出",
+      "test_suite": "res://tests/unit/test_m42_territory_production.gd",
+      "evidence": "丰度、实际Tick、距离损益与本地仓储全部生效"
+    },
+    {
+      "id": "B",
+      "display_name": "飞地运输",
+      "test_suite": "res://tests/unit/test_m42_territory_production.gd",
+      "evidence": "具体物品不远程归集，人物必须真实领取和交付"
+    },
+    {
+      "id": "C",
+      "display_name": "资产与交易",
+      "test_suite": "res://tests/unit/test_m43_asset_trade.gd",
+      "evidence": "灵石部分支付、物品交换、预留冲突和同地成交合法"
+    },
+    {
+      "id": "D",
+      "display_name": "领地占领",
+      "test_suite": "res://tests/unit/test_m44_territory_expansion.gd",
+      "evidence": "真实决议、任务、到场和建阵后才改变归属，上限可拒绝"
+    },
+    {
+      "id": "E",
+      "display_name": "功法学习",
+      "test_suite": "res://tests/unit/test_m45_technique_jobs.gd",
+      "evidence": "有书、有资格、有时间才掌握实际卷章"
+    },
+    {
+      "id": "F",
+      "display_name": "写书传承",
+      "test_suite": "res://tests/unit/test_m45_technique_jobs.gd",
+      "evidence": "作者只能写出已掌握卷章，新书具有真实位置与来源"
+    },
+    {
+      "id": "G",
+      "display_name": "小阶段突破",
+      "test_suite": "res://tests/unit/test_m46_substage_breakthrough.gd",
+      "evidence": "条件检查、真实消耗、成功晋升与失败伤势闭合"
+    },
+    {
+      "id": "H",
+      "display_name": "大阶段与死亡",
+      "test_suite": "res://tests/unit/test_m47_realm_breakthrough.gd",
+      "evidence": "指定功法/物品条件、寿元增长及致死失败统一收口"
+    },
+    {
+      "id": "I",
+      "display_name": "遗产与补员",
+      "test_suite": "res://tests/unit/test_m48_lifespan_and_death.gd",
+      "evidence": "死亡资产不复制，五年新人稳定生成"
+    },
+    {
+      "id": "J",
+      "display_name": "三十年回归确定性",
+      "test_suite": "res://tests/unit/test_m1_long_regression.gd",
+      "evidence": "多种子不空心、无资产违规、连续与中途存读档等价"
+    }
+  ]
+}

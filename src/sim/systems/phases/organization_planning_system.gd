@@ -7,6 +7,7 @@ const DECISION_SCRIPT := preload("res://src/sim/organizations/organization_decis
 const TASK_SCRIPT := preload("res://src/sim/organizations/organization_task_service.gd")
 const TERRITORY_ECONOMY_SCRIPT := preload("res://src/sim/economy/territory_economy_service.gd")
 const TERRITORY_EXPANSION_SCRIPT := preload("res://src/sim/organizations/territory_expansion_service.gd")
+const RECRUITMENT_SCRIPT := preload("res://src/sim/characters/population_recruitment_service.gd")
 
 var _authority: RefCounted
 var _affairs: RefCounted
@@ -14,16 +15,21 @@ var _decisions: RefCounted
 var _tasks: RefCounted
 var _territory_economy: RefCounted
 var _territory_expansion: RefCounted
+var _recruitment: RefCounted
 var _event_specs: Array[Dictionary] = []
 
 
-func _init(catalog: ConfigCatalog) -> void:
+func _init(catalog: ConfigCatalog, calendar: CalendarService = null) -> void:
 	_authority = AUTHORITY_SCRIPT.new(catalog)
 	_affairs = AFFAIR_SCRIPT.new(catalog)
 	_decisions = DECISION_SCRIPT.new(catalog)
 	_tasks = TASK_SCRIPT.new(catalog)
 	_territory_economy = TERRITORY_ECONOMY_SCRIPT.new(catalog)
 	_territory_expansion = TERRITORY_EXPANSION_SCRIPT.new(catalog)
+	if calendar == null:
+		calendar = CalendarService.new()
+		calendar.load_default_tables()
+	_recruitment = RECRUITMENT_SCRIPT.new(catalog, calendar)
 
 
 func execute(world_state: WorldState) -> Array[String]:
@@ -35,8 +41,12 @@ func execute(world_state: WorldState) -> Array[String]:
 	errors.append_array(_tasks.get_errors())
 	errors.append_array(_territory_economy.get_errors())
 	errors.append_array(_territory_expansion.get_errors())
+	errors.append_array(_recruitment.get_errors())
 	if not errors.is_empty():
 		return errors
+	var recruitment_result: Dictionary = _recruitment.settle_due_batches(world_state)
+	errors.append_array(recruitment_result.get("errors", []))
+	_event_specs.append_array(recruitment_result.get("event_specs", []))
 	var economy_result: Dictionary = _territory_economy.settle_upcoming_month(world_state)
 	errors.append_array(economy_result.get("errors", []))
 	_event_specs.append_array(economy_result.get("event_specs", []))

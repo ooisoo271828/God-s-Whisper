@@ -6,6 +6,9 @@ const RELATIONSHIP_STATE_SCRIPT := preload("res://src/sim/state/characters/chara
 const ITEM_STATE_SCRIPT := preload("res://src/sim/state/items/world_item_state.gd")
 const ORGANIZATION_DECISION_SERVICE_SCRIPT := preload("res://src/sim/organizations/organization_decision_service.gd")
 const ORGANIZATION_TASK_EXECUTION_SCRIPT := preload("res://src/sim/organizations/organization_task_execution_service.gd")
+const CULTIVATION_PROGRESSION_SCRIPT := preload("res://src/sim/characters/cultivation_progression_service.gd")
+const LIFESPAN_SCRIPT := preload("res://src/sim/characters/lifespan_service.gd")
+const DEATH_SCRIPT := preload("res://src/sim/characters/character_death_service.gd")
 const MINUTES_PER_STANDARD_DAY: int = 1440
 const CULTIVATION_WORKLOAD: int = 90 * MINUTES_PER_STANDARD_DAY
 const MOVEMENT_DISTANCE_UNIT: int = 1000
@@ -22,6 +25,9 @@ var _item_definitions: Dictionary = {}
 var _realm_rank: Dictionary = {}
 var _organization_decisions: RefCounted
 var _organization_tasks: RefCounted
+var _cultivation_progression: RefCounted
+var _lifespan: RefCounted
+var _death: RefCounted
 
 
 func _init(catalog: ConfigCatalog = null) -> void:
@@ -29,6 +35,9 @@ func _init(catalog: ConfigCatalog = null) -> void:
 		return
 	_organization_decisions = ORGANIZATION_DECISION_SERVICE_SCRIPT.new(catalog)
 	_organization_tasks = ORGANIZATION_TASK_EXECUTION_SCRIPT.new(catalog)
+	_cultivation_progression = CULTIVATION_PROGRESSION_SCRIPT.new(catalog)
+	_lifespan = LIFESPAN_SCRIPT.new()
+	_death = DEATH_SCRIPT.new()
 	for row: Dictionary in catalog.get_csv_rows(&"wilderness_challenges"):
 		_challenge_by_id[StringName(row["challenge_id"])] = row
 		_challenge_by_location_id[StringName(row["location_id"])] = row
@@ -41,10 +50,16 @@ func _init(catalog: ConfigCatalog = null) -> void:
 func execute(world_state: WorldState) -> Array[String]:
 	_event_specs.clear()
 	var errors: Array[String] = []
+	if _lifespan != null:
+		var lifespan_result: Dictionary = _lifespan.settle(world_state)
+		errors.append_array(lifespan_result.get("errors", []))
+		_event_specs.append_array(lifespan_result.get("event_specs", []))
 	if _organization_decisions != null:
 		errors.append_array(_organization_decisions.get_errors())
 	if _organization_tasks != null:
 		errors.append_array(_organization_tasks.get_errors())
+	if _cultivation_progression != null:
+		errors.append_array(_cultivation_progression.get_errors())
 	var actor_ids: Array[int] = []
 	var counts := {"completed": 0, "created": 0, "failed": 0, "interrupted": 0, "progressed": 0}
 	for character_runtime_id: int in world_state.characters.get_runtime_ids():
@@ -195,6 +210,11 @@ func _complete_job(world_state: WorldState, character: Variant, job: Variant) ->
 			succeeded = bool(task_result.get("succeeded", false))
 			job.result_code = StringName(task_result.get("result_code", "organization_task_job_failed"))
 			_event_specs.append_array(task_result.get("event_specs", []))
+		&"study_technique", &"write_technique", &"substage_breakthrough", &"realm_breakthrough":
+			var growth_result: Dictionary = _cultivation_progression.complete_growth_job(world_state, character, job)
+			succeeded = bool(growth_result.get("succeeded", false))
+			job.result_code = StringName(growth_result.get("result_code", "growth_job_failed"))
+			_event_specs.append_array(growth_result.get("event_specs", []))
 	job.status = &"succeeded" if succeeded else &"failed"
 	job.revision += 1
 	decision.foreground_job_runtime_id = 0
@@ -523,12 +543,9 @@ func _resolve_wilderness_challenge(world_state: WorldState, character: Variant, 
 			created_item_ids.append(item.runtime_id)
 		elif raw_roll < int(challenge["min_fatal_roll"]):
 			result_code = &"challenge_failed_dead"
-			character.vital_state.health = 0
-			character.vital_state.injury_severity = 100
-			character.vital_state.state_version += 1
-			character.life_state = &"dead"
-			dropped_item_ids = world_state.items.drop_owned_items(character.runtime_id, character.location_runtime_id)
-			_cancel_character_plans_after_death(character.decision_state, job.runtime_id)
+			var death_result: Dictionary = _death.settle_death(world_state, character.runtime_id, &"wilderness_challenge_fatal", job.runtime_id)
+			dropped_item_ids.assign(death_result.get("dropped_item_runtime_ids", []))
+			_event_specs.append_array(death_result.get("event_specs", []))
 		else:
 			result_code = &"challenge_failed_injured"
 			var severity: int = int(challenge["injury_severity"])
