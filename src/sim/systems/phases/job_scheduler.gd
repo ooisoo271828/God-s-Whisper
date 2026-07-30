@@ -100,6 +100,16 @@ func execute(world_state: WorldState) -> Array[String]:
 			"priority": 44,
 			"result_code": &"character_jobs_updated",
 		})
+	if world_state != null and world_state.combat_service != null:
+		var combat_results: Array[Dictionary] = world_state.combat_service.process_all_combat_ticks(5)
+		for result: Dictionary in combat_results:
+			_event_specs.append({
+				"actor_ids": [int(result.get("winner_runtime_id", 0))],
+				"event_type": &"combat_resolved",
+				"payload": result,
+				"priority": 41,
+				"result_code": &"combat_finished",
+			})
 	for event_spec: Dictionary in _event_specs:
 		var payload: Dictionary = event_spec.get("payload", {})
 		if not payload.has("month_index"):
