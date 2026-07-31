@@ -141,11 +141,11 @@ func _attempt_motivated_plunder(world_state: WorldState, chars: Array) -> void:
 		var eff: Dictionary = attacker.decision_state.personality.get_effective_values()
 		var risk: int = int(eff.get("risk_taking", 50))
 		var harm: int = int(eff.get("harm_attitude", 50))
-		var base_chance := 70  # 有明确需求时抢夺倾向较高
+		var base_chance := 35  # 有明确需求时的抢夺倾向（调参：70→35，避免战斗挤占修炼）
 		if risk < 40:
-			base_chance -= 25
+			base_chance -= 15
 		if harm < 30:
-			base_chance -= 20
+			base_chance -= 10
 		var roll: int = world_state.draw_random_u32(&"combat_initiation") % 100
 		if roll >= base_chance:
 			continue
