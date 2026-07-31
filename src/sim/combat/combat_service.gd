@@ -35,10 +35,15 @@ func _finish_result(instance: Variant) -> Dictionary:
 	var winner: Dictionary = instance.get_winner()
 	var logs: Array = instance.combat_log.duplicate()
 	var loot: Array = instance.loot_results.duplicate()
+	var fatal_ids: Array[int] = []
+	for participant: Dictionary in instance.participants:
+		if bool(participant.get("fatal", false)):
+			fatal_ids.append(int(participant["runtime_id"]))
 	return {
 		"combat_runtime_id": instance.runtime_id,
 		"winner_runtime_id": int(winner.get("runtime_id", 0)),
 		"winner_name": String(winner.get("name", "")),
+		"fatal_runtime_ids": fatal_ids,
 		"tick_count": instance.tick_count,
 		"log": logs,
 		"loot_results": loot,

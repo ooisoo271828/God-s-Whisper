@@ -52,6 +52,7 @@ var mastered_chapter_ids: Array[StringName] = []
 var breakthrough_attempt_count: int = 0
 var last_breakthrough_result_code: StringName = &""
 var progression_history: Array[Dictionary] = []
+var history_footprints: Array[Dictionary] = []
 var assigned_inheritance_item_runtime_id: int = 0
 var assigned_inheritance_chapter_id: StringName = &""
 var inheritance_assigned_sim_tick: int = -1

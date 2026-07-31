@@ -14,6 +14,7 @@ const MONTH_SUMMARY_SCRIPT := preload("res://src/sim/queries/snapshots/month_sum
 const WORLD_EVENT_FEED_SCRIPT := preload("res://src/sim/queries/snapshots/world_event_feed_snapshot.gd")
 const CHARACTER_ACTIVITY_HISTORY_SCRIPT := preload("res://src/sim/queries/snapshots/character_activity_history_snapshot.gd")
 const ORGANIZATION_AUTHORITY_SCRIPT := preload("res://src/sim/organizations/organization_authority_service.gd")
+const WORLD_HISTORY_SCRIPT := preload("res://src/sim/history/world_history_service.gd")
 
 var _world_state: WorldState
 var _calendar_service: CalendarService
@@ -338,6 +339,7 @@ func get_character_detail(character_runtime_id: int) -> RefCounted:
 		var strategy_id := StringName(rejected.get("strategy_id", ""))
 		rejected["display_name"] = String(strategy_names.get(strategy_id, strategy_id))
 	snapshot.replanning_pressure = int(decision["replanning_pressure"])
+	snapshot.history_footprints = WORLD_HISTORY_SCRIPT.new().build_character_footprints(_world_state, character_runtime_id, 12)
 	return snapshot
 
 

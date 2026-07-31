@@ -136,6 +136,8 @@ func _complete_study(world_state: WorldState, character: Variant, job: Variant) 
 	character.cultivation_state.mastered_chapter_ids.append(chapter_id)
 	character.cultivation_state.mastered_chapter_ids.sort()
 	character.cultivation_state.state_version += 1
+	if character.knowledge_state != null:
+		character.knowledge_state.gain_knowledge(&"technique", chapter_id, character.knowledge_state.LEVEL_KNOWN, &"study_mastery", world_state.absolute_sim_tick)
 	job.resolution_audit = {"chapter_id": String(chapter_id), "roll": roll, "success_percent": 90}
 	return _result(true, &"technique_chapter_mastered", character.runtime_id, job.runtime_id, {"chapter_id": String(chapter_id)})
 

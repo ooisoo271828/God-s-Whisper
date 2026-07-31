@@ -198,6 +198,9 @@ func _resolve_skill(attacker: Dictionary, defender: Dictionary, skill: int) -> v
 	defender["current_hp"] = maxi(0, int(defender["current_hp"]) - damage)
 	if int(defender["current_hp"]) <= 0:
 		defender["is_incapacitated"] = true
+		# 重击致死例外：HP 归零且最后技能为重击时标记致命
+		if skill == Skill.HEAVY_ATTACK:
+			defender["fatal"] = true
 	var msg: String = "%s 使用%s攻击 %s，造成 %d 伤害" % [attacker["name"], skill_name, defender["name"], damage]
 	if bool(defender["is_incapacitated"]):
 		msg += "，%s 失去战斗能力" % defender["name"]

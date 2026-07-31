@@ -4,6 +4,7 @@ extends RefCounted
 const VITAL_STATE_SCRIPT := preload("res://src/sim/state/characters/character_vital_state.gd")
 const CULTIVATION_STATE_SCRIPT := preload("res://src/sim/state/characters/character_cultivation_state.gd")
 const LIVELIHOOD_STATE_SCRIPT := preload("res://src/sim/state/characters/character_livelihood_state.gd")
+const KNOWLEDGE_STATE_SCRIPT := preload("res://src/sim/state/characters/character_knowledge_state.gd")
 
 var runtime_id: int = 0
 var definition_id: StringName = &""
@@ -27,12 +28,14 @@ var decision_state
 var vital_state
 var cultivation_state
 var livelihood_state
+var knowledge_state
 
 
 func _init() -> void:
 	vital_state = VITAL_STATE_SCRIPT.new()
 	cultivation_state = CULTIVATION_STATE_SCRIPT.new()
 	livelihood_state = LIVELIHOOD_STATE_SCRIPT.new()
+	knowledge_state = KNOWLEDGE_STATE_SCRIPT.new()
 
 
 func to_canonical_dict() -> Dictionary:
@@ -51,6 +54,7 @@ func to_canonical_dict() -> Dictionary:
 		"died_sim_tick": died_sim_tick,
 		"estate_settled": estate_settled,
 		"is_focus_character": is_focus_character,
+		"knowledge_state": {} if knowledge_state == null else knowledge_state.to_canonical_dict(),
 		"life_state": String(life_state),
 		"livelihood_state": livelihood_state.to_canonical_dict(),
 		"location_runtime_id": location_runtime_id,

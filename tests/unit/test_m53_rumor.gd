@@ -25,8 +25,10 @@ func run() -> Array[String]:
 	var field: Variant = world.rumor_fields.get_or_create_field(location_id)
 	field.add_rumor(&"test_rumor", first_id, 0, 0, world.absolute_sim_tick, &"important", "测试传闻")
 
-	# 再跑一个阶段，触发人物听闻
-	orchestrator.run_next_phase()
+	# 再跑一个月，触发人物听闻（interaction_resolver 阶段）
+	orchestrator.start_month()
+	for _phase_index: int in range(6):
+		orchestrator.run_next_phase()
 
 	# 验证同地点人物听到了该传闻
 	var heard_count := 0
@@ -34,15 +36,20 @@ func run() -> Array[String]:
 		var c: Variant = world.characters.get_character(character_runtime_id)
 		if c == null:
 			continue
-		for rumor: Dictionary in c.cognition_state.recent_rumors:
+		for rumor: Dictionary in c.decision_state.cognition.recent_rumors:
 			if String(rumor.get("event_type", "")) == "test_rumor" and int(rumor.get("actor_id", 0)) == first_id:
 				heard_count += 1
 				break
 	_expect_true(failures, heard_count >= 1, "同地点人物应至少有一人听闻测试事件（实际%d人）。" % heard_count)
 
-	# 传播场本身持有该传闻
+	# 传播场本身持有该传闻（可能同时有自动注入的其他事件）
 	var field_rumors: Array[Dictionary] = field.get_recent_rumors()
-	_expect_equal(failures, field_rumors.size(), 1, "传播场应持有注入的传闻。")
+	var has_test_rumor := false
+	for rumor: Dictionary in field_rumors:
+		if String(rumor.get("event_type", "")) == "test_rumor":
+			has_test_rumor = true
+			break
+	_expect_true(failures, has_test_rumor, "传播场应持有注入的测试传闻（实际%d条）。" % field_rumors.size())
 
 	# 存档恢复后传播场与人物见闻保持一致
 	var catalog: ConfigCatalog = context["catalog"]
@@ -59,7 +66,13 @@ func run() -> Array[String]:
 	var restored_field: Variant = restored.rumor_fields.get_field(location_id)
 	_expect_true(failures, restored_field != null, "读档后应恢复传播场。")
 	if restored_field != null:
-		_expect_equal(failures, restored_field.get_recent_rumors().size(), 1, "读档后传播场应保留传闻。")
+		var restored_rumors: Array[Dictionary] = restored_field.get_recent_rumors()
+		var restored_has_test := false
+		for rumor: Dictionary in restored_rumors:
+			if String(rumor.get("event_type", "")) == "test_rumor":
+				restored_has_test = true
+				break
+		_expect_true(failures, restored_has_test, "读档后传播场应保留注入的测试传闻。")
 	var hash_service := StateHashService.new()
 	_expect_equal(failures, hash_service.calculate(restored, catalog), hash_service.calculate(world, catalog), "传播场读档后权威哈希必须一致。")
 

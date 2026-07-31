@@ -73,7 +73,7 @@ func _characters_hear_rumors(world_state: WorldState) -> void:
 			continue
 		var rumors: Array[Dictionary] = field.get_recent_rumors(3)
 		for rumor: Dictionary in rumors:
-			character.cognition_state.hear_rumor(rumor)
+			character.decision_state.cognition.hear_rumor(rumor)
 
 
 func _attempt_combat_initiations(world_state: WorldState) -> void:

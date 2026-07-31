@@ -175,12 +175,23 @@ func _restore_map(world: WorldState, data: Dictionary, errors: Array[String]) ->
 func _restore_characters(world: WorldState, values: Array, errors: Array[String]) -> void:
 	for raw: Dictionary in values:
 		var character := CHARACTER_SCRIPT.new()
-		_assign(character, raw, ["decision_state", "vital_state", "cultivation_state", "livelihood_state"])
+		_assign(character, raw, ["decision_state", "vital_state", "cultivation_state", "livelihood_state", "knowledge_state"])
 		character.decision_state = _restore_decision(raw.get("decision_state", {}))
 		_assign(character.vital_state, raw.get("vital_state", {}))
 		_assign(character.cultivation_state, raw.get("cultivation_state", {}))
 		_assign(character.livelihood_state, raw.get("livelihood_state", {}))
+		_restore_knowledge(character.knowledge_state, raw.get("knowledge_state", {}))
 		if not world.characters.add(character): errors.append("读档重建人物失败：%s。" % raw.get("runtime_id", 0))
+
+
+func _restore_knowledge(knowledge: Variant, data: Dictionary) -> void:
+	if knowledge == null or data.is_empty():
+		return
+	for entry: Dictionary in data.get("entries", []):
+		knowledge.gain_knowledge(
+			StringName(entry.get("kind", "")), StringName(entry.get("object_id", "")),
+			int(entry.get("level", 1)), StringName(entry.get("source", "")), int(entry.get("updated_sim_tick", 0))
+		)
 
 
 func _restore_decision(data: Dictionary) -> Variant:

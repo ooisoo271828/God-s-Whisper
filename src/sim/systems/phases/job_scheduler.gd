@@ -103,6 +103,13 @@ func execute(world_state: WorldState) -> Array[String]:
 	if world_state != null and world_state.combat_service != null:
 		var combat_results: Array[Dictionary] = world_state.combat_service.process_all_combat_ticks(5)
 		for result: Dictionary in combat_results:
+			var fatal_ids: Array = result.get("fatal_runtime_ids", [])
+			for fatal_id: Variant in fatal_ids:
+				if _death != null:
+					var death_result: Dictionary = _death.settle_death(world_state, int(fatal_id), &"combat_defeat")
+					errors.append_array(death_result.get("errors", []))
+					_event_specs.append_array(death_result.get("event_specs", []))
+			_propagate_combat_rumor(world_state, result)
 			_event_specs.append({
 				"actor_ids": [int(result.get("winner_runtime_id", 0))],
 				"event_type": &"combat_resolved",
@@ -116,6 +123,30 @@ func execute(world_state: WorldState) -> Array[String]:
 			payload["month_index"] = world_state.flow_state.month_index
 		event_spec["payload"] = payload
 	return errors
+
+
+func _investigate_local_rumors(world_state: WorldState, character: Variant) -> void:
+	# 调查：完成信息行为时，读取所在地传播场传闻并纳入认知（痕迹→见闻）
+	if world_state == null or world_state.rumor_fields == null or character == null or character.life_state != &"alive":
+		return
+	var field: Variant = world_state.rumor_fields.get_field(character.location_runtime_id)
+	if field == null:
+		return
+	var rumors: Array[Dictionary] = field.get_recent_rumors(3)
+	for rumor: Dictionary in rumors:
+		character.decision_state.cognition.hear_rumor(rumor)
+
+
+func _propagate_combat_rumor(world_state: WorldState, result: Dictionary) -> void:
+	if world_state == null or world_state.rumor_fields == null:
+		return
+	var winner_id := int(result.get("winner_runtime_id", 0))
+	var winner_char: Variant = world_state.characters.get_character(winner_id)
+	if winner_char == null:
+		return
+	var field: Variant = world_state.rumor_fields.get_or_create_field(winner_char.location_runtime_id)
+	field.add_rumor(&"combat_resolved", winner_id, 0, 0, world_state.absolute_sim_tick, &"important",
+		"战斗结束：%s 获胜，%d 名败者死亡" % [String(result.get("winner_name", "?")), (result.get("fatal_runtime_ids", []) as Array).size()])
 
 
 func _has_active_organization_task_commitment(decision: Variant) -> bool:
@@ -182,6 +213,7 @@ func _complete_job(world_state: WorldState, character: Variant, job: Variant) ->
 		&"information":
 			_apply_information_result(world_state, character, job.target_character_runtime_id)
 			job.result_code = &"information_action_completed"
+			_investigate_local_rumors(world_state, character)
 		&"routine":
 			character.livelihood_state.routine_action_count += 1
 			if job.is_fallback:
