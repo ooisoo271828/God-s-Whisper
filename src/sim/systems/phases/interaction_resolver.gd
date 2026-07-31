@@ -246,9 +246,19 @@ func _find_holder_among(world_state: WorldState, attacker: Variant, chars: Array
 		# 有限认知：只抢夺自己已知的人物
 		if not attacker.decision_state.cognition.known_character_runtime_ids.has(candidate.runtime_id):
 			continue
+		# 道义：不抢信任度高的熟人（社交沉淀出的关系会保护目标）
+		if _character_trust(attacker, candidate.runtime_id) >= 30:
+			continue
 		if _owns_definition(world_state, candidate, definition_id):
 			return candidate
 	return null
+
+
+func _character_trust(character: Variant, target_runtime_id: int) -> int:
+	for relationship: Variant in character.decision_state.relationships:
+		if relationship.target_kind == &"character" and relationship.target_runtime_id == target_runtime_id:
+			return relationship.trust
+	return 0
 
 
 # 从见闻中寻找"已知某人物在某地持有目标物"的追猎线索

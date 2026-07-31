@@ -744,8 +744,9 @@ func _apply_social_result(world_state: WorldState, character: Variant, target_ru
 		relationship.target_kind = &"character"
 		relationship.target_runtime_id = target_runtime_id
 		character.decision_state.relationships.append(relationship)
-	relationship.trust = mini(100, relationship.trust + 1)
-	relationship.closeness = mini(100, relationship.closeness + 1)
+	relationship.trust = mini(100, relationship.trust + 2)
+	relationship.closeness = mini(100, relationship.closeness + 2)
+	relationship.respect = mini(100, relationship.respect + 1)
 	character.livelihood_state.social_interaction_count += 1
 	character.livelihood_state.last_result_code = &"social_interaction_completed"
 	character.livelihood_state.version += 1

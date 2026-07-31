@@ -41,7 +41,15 @@ func filter(world_state: WorldState, character: Variant, candidates: Array[Dicti
 	var rejected: Array[Dictionary] = []
 	for candidate: Dictionary in candidates:
 		var reason: StringName = &""
-		if not SUPPORTED_PLAN_STEP_KINDS.has(StringName(candidate["plan_step_kind"])):
+		var effective: Dictionary = character.decision_state.personality.get_effective_values()
+		var risk: int = int(effective.get("risk_taking", 50))
+		var candidate_risk_weight := int(candidate.get("risk_weight", 0))
+		# 人格门槛：极端冒险策略不适合谨慎者，极端稳妥策略不适合冒险者
+		if candidate_risk_weight >= 3 and risk < 40:
+			reason = &"personality_too_cautious"
+		elif candidate_risk_weight <= -3 and risk > 60:
+			reason = &"personality_too_bold"
+		if reason.is_empty() and not SUPPORTED_PLAN_STEP_KINDS.has(StringName(candidate["plan_step_kind"])):
 			reason = &"unsupported_plan_step_kind"
 		elif bool(candidate["requires_organization"]) and character.organization_runtime_id <= 0:
 			reason = &"organization_membership_required"
