@@ -5,8 +5,8 @@ const REGRESSION_SEED: int = 271828
 const TARGET_YEAR_COUNT: int = 10
 const PHASES_PER_MONTH: int = 6
 const EXPECTED_EVENT_COUNT: int = 2781
-const EXPECTED_NEXT_RUNTIME_ID: int = 10058
-const EXPECTED_STATE_HASH: String = "f3e9489ea898244c9d10ea6e714db81882ee664c1a8dda69779a1bf7026af2c5"
+const EXPECTED_NEXT_RUNTIME_ID: int = 9969
+const EXPECTED_STATE_HASH: String = "91412d50bdab1d814edefa5b0e8ed3c54bd10cdcdad55dbe6c165ebf345a48b4"
 
 
 func run() -> Array[String]:

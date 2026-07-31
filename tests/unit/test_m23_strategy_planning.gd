@@ -54,16 +54,28 @@ func run() -> Array[String]:
 	var second_pei := session.get_character_detail(pei.summary.runtime_id)
 	_expect_equal(failures, second_pei.last_strategy_planning.get("selected_score_factors", {}).get("continuity_bonus"), 16, "现有策略应获得明确连续性优势。")
 
-	var filter_result: Dictionary = LEGALITY_FILTER_SCRIPT.new().filter(
-		{"organization_runtime_id": 0},
-		[{
-			"plan_step_kind": "organization_support",
-			"requires_organization": true,
-			"strategy_id": "strategy_illegal_without_organization",
-		}]
-	)
-	_expect_equal(failures, filter_result["legal"].size(), 0, "散修不得通过要求宗门身份的策略合法性检查。")
-	_expect_equal(failures, filter_result["rejected"][0]["reason_code"], "organization_membership_required", "非法候选应记录稳定拒绝原因。")
+	var world: Variant = session.get_world_state_reference()
+	var rogue: Variant = null
+	if world != null:
+		for runtime_id: int in world.characters.get_runtime_ids():
+			var candidate_char: Variant = world.characters.get_character(runtime_id)
+			if candidate_char != null and candidate_char.organization_runtime_id <= 0:
+				rogue = candidate_char
+				break
+	if rogue == null:
+		failures.append("M2.3测试需要至少一名无宗门人物来验证身份过滤。")
+	else:
+		var filter_result: Dictionary = LEGALITY_FILTER_SCRIPT.new().filter(
+			world,
+			rogue,
+			[{
+				"plan_step_kind": "organization_support",
+				"requires_organization": true,
+				"strategy_id": "strategy_illegal_without_organization",
+			}]
+		)
+		_expect_equal(failures, filter_result["legal"].size(), 0, "散修不得通过要求宗门身份的策略合法性检查。")
+		_expect_equal(failures, filter_result["rejected"][0]["reason_code"], "organization_membership_required", "非法候选应记录稳定拒绝原因。")
 	return failures
 
 

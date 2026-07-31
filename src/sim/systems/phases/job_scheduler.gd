@@ -385,6 +385,24 @@ func _create_job_for_current_step(world_state: WorldState, character: Variant) -
 			else:
 				job_type = &"wilderness_challenge"
 				workload = int(challenge["workload_days"]) * MINUTES_PER_STANDARD_DAY
+		&"substage_breakthrough":
+			var pill_id := _find_owned_item_id(world_state, character, &"item_breakthrough_pill")
+			if pill_id <= 0:
+				return {"created": false, "errors": []}
+			var substage_result: Dictionary = _cultivation_progression.start_substage_breakthrough(world_state, character.runtime_id, pill_id)
+			if bool(substage_result.get("accepted", false)):
+				_link_started_job(character, step)
+				return {"created": true, "errors": [], "job_runtime_id": int(substage_result.get("job_runtime_id", 0))}
+			return {"created": false, "errors": []}
+		&"realm_breakthrough":
+			var core_id := _find_owned_item_id(world_state, character, &"item_realm_core")
+			if core_id <= 0:
+				return {"created": false, "errors": []}
+			var realm_result: Dictionary = _cultivation_progression.start_realm_breakthrough(world_state, character.runtime_id, core_id)
+			if bool(realm_result.get("accepted", false)):
+				_link_started_job(character, step)
+				return {"created": true, "errors": [], "job_runtime_id": int(realm_result.get("job_runtime_id", 0))}
+			return {"created": false, "errors": []}
 		_:
 			return {"created": false, "errors": []}
 	var job := JOB_STATE_SCRIPT.new()
@@ -505,6 +523,22 @@ func _select_resource_movement(world_state: WorldState, character: Variant) -> D
 				return {"distance": first.distance, "route_runtime_id": first.runtime_id, "target_location_runtime_id": next_location}
 			pending.append({"first_route": first_route, "location": neighbor})
 	return {}
+
+
+func _find_owned_item_id(world_state: WorldState, character: Variant, definition_id: StringName) -> int:
+	for item: Variant in world_state.items.get_items_owned_by(character.runtime_id):
+		if item.definition_id == definition_id:
+			return item.runtime_id
+	return 0
+
+
+func _link_started_job(character: Variant, step: Variant) -> void:
+	var decision: Variant = character.decision_state
+	for job: Variant in decision.jobs:
+		if job.runtime_id == decision.foreground_job_runtime_id:
+			job.source_plan_step_runtime_id = step.runtime_id
+			job.source_strategy_runtime_id = step.strategy_runtime_id
+			break
 
 
 func _select_colocated_character(character: Variant, world_state: WorldState) -> int:
