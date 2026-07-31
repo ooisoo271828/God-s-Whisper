@@ -50,9 +50,25 @@ func _propagate_rumors(world_state: WorldState) -> void:
 		var actor_id: int = int(payload.get("character_runtime_id", 0)) if payload.has("character_runtime_id") else (int(event.actor_ids[0]) if not event.actor_ids.is_empty() else 0)
 		field.add_rumor(
 			event.event_type, actor_id,
-			int(payload.get("target_runtime_id", 0)), int(payload.get("item_runtime_id", 0)),
+			int(payload.get("target_runtime_id", 0)), _extract_item_id(payload),
 			int(event.world_tick), importance, _rumor_summary(event)
 		)
+
+
+# 从事件负载中提取物品信息：多种物品事件字段统一识别
+func _extract_item_id(payload: Dictionary) -> int:
+	if payload.has("item_runtime_id"):
+		return int(payload["item_runtime_id"])
+	var created: Array = payload.get("created_item_runtime_ids", [])
+	if not created.is_empty():
+		return int(created[0])
+	var gained: Array = payload.get("gained_ids", [])
+	if not gained.is_empty():
+		return int(gained[0])
+	var dropped: Array = payload.get("dropped_item_runtime_ids", [])
+	if not dropped.is_empty():
+		return int(dropped[0])
+	return 0
 
 
 func _rumor_summary(event: DomainEvent) -> String:

@@ -244,6 +244,11 @@ func _grant_initial_breakthrough_materials(world_state: WorldState, catalog: Con
 			item.container_capacity = int(definition.get("container_capacity", 0))
 			item.created_sim_tick = world_state.absolute_sim_tick
 			world_state.items.add(item)
+			# 持有者信息进入当地传播场：需要材料的人可借此知晓"谁持有"，形成追猎线索
+			if grant["definition_id"] == &"item_realm_core" and world_state.rumor_fields != null:
+				var field: Variant = world_state.rumor_fields.get_or_create_field(character.location_runtime_id)
+				field.add_rumor(&"item_obtained", character.runtime_id, 0, item.runtime_id,
+					world_state.absolute_sim_tick, &"important", "持有者持有突破核心")
 	_grant_base_technique_manuals(world_state, catalog)
 
 
