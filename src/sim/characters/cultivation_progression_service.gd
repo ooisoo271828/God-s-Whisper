@@ -157,6 +157,12 @@ func _complete_writing(world_state: WorldState, character: Variant, job: Variant
 	item.source_event_id = job.runtime_id
 	if not world_state.items.add(item):
 		return _result(false, &"written_book_creation_failed", character.runtime_id, job.runtime_id)
+	# 熟知：写出功法书 → 对书中卷章获得"熟知"档知识
+	if character.knowledge_state != null:
+		for chapter_id: StringName in job.target_chapter_ids:
+			character.knowledge_state.gain_knowledge(
+				&"technique", chapter_id, character.knowledge_state.LEVEL_FAMILIAR, &"writing", world_state.absolute_sim_tick
+			)
 	return _result(true, &"technique_manual_written", character.runtime_id, job.runtime_id, {"created_item_runtime_id": item.runtime_id})
 
 
@@ -167,6 +173,11 @@ func _complete_breakthrough(world_state: WorldState, character: Variant, job: Va
 	character.cultivation_state.immortal_qi_units -= job.reserved_immortal_qi_units
 	_consume_reserved_item(world_state, item)
 	character.cultivation_state.breakthrough_attempt_count += 1
+	# 通晓：大阶段突破消耗突破核心 → 对该物品获得"通晓"档知识
+	if job.job_type == &"realm_breakthrough" and character.knowledge_state != null and item != null:
+		character.knowledge_state.gain_knowledge(
+			&"item", item.definition_id, character.knowledge_state.LEVEL_MASTERED, &"breakthrough", world_state.absolute_sim_tick
+		)
 	var rank: int = int(_realm_rank.get(character.realm_definition_id, 1))
 	var success_percent: int = 75 if job.job_type == &"substage_breakthrough" else maxi(45, 95 - rank * 15)
 	var roll := int(world_state.draw_random_u32(&"cultivation_breakthrough") % 100)

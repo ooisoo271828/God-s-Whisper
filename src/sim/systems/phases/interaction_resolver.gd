@@ -90,6 +90,13 @@ func _characters_hear_rumors(world_state: WorldState) -> void:
 		var rumors: Array[Dictionary] = field.get_recent_rumors(3)
 		for rumor: Dictionary in rumors:
 			character.decision_state.cognition.hear_rumor(rumor)
+			# 听闻→知识：听到带物品的传闻 → 对该物品获得"听闻"档知识
+			if character.knowledge_state != null and int(rumor.get("item_id", 0)) > 0:
+				var item: Variant = world_state.items.get_item(int(rumor["item_id"]))
+				if item != null:
+					character.knowledge_state.gain_knowledge(
+						&"item", item.definition_id, character.knowledge_state.LEVEL_HEARD, &"rumor", world_state.absolute_sim_tick
+					)
 
 
 func _attempt_combat_initiations(world_state: WorldState) -> void:
