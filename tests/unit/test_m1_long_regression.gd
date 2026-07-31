@@ -6,7 +6,7 @@ const TARGET_YEAR_COUNT: int = 10
 const PHASES_PER_MONTH: int = 6
 const EXPECTED_EVENT_COUNT: int = 2781
 const EXPECTED_NEXT_RUNTIME_ID: int = 10058
-const EXPECTED_STATE_HASH: String = "a979d36956fcbf50bb9ebccc0cf2f98e1ce58679901bcc5739e340a28a652958"
+const EXPECTED_STATE_HASH: String = "f3e9489ea898244c9d10ea6e714db81882ee664c1a8dda69779a1bf7026af2c5"
 
 
 func run() -> Array[String]:

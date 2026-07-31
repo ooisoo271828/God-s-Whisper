@@ -552,7 +552,7 @@
    "format": "csv",
    "schema_version": 2,
    "load_order": 48,
-   "sha256": "7391f849b8651776d24c5d947a161bf20cccd000aa486664acdf7ad7a6681bfa",
+   "sha256": "1c1f06c98c79728e4e557952c64cd28f8dba86feeb60ba1700bd189861a3f088",
    "columns": [
     {
      "name": "item_id",

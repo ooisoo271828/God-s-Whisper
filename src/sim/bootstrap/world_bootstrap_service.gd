@@ -207,15 +207,22 @@ func _build_initial_items(world_state: WorldState, entries: Array[Dictionary], r
 
 
 func _grant_initial_breakthrough_materials(world_state: WorldState, catalog: ConfigCatalog) -> void:
-	# 演化加速：按境界向人物发放突破材料，打通"修为满→突破"的供应链
+	# 演化加速：按境界向人物发放突破材料与初始仙炁，打通"修为满→突破"的供应链
 	var definitions: Dictionary = {}
 	for row: Dictionary in catalog.get_csv_rows(&"item_definitions"):
 		definitions[StringName(row["item_id"])] = row
+	var initial_qi := {
+		&"realm_zifu": 1000,
+		&"realm_foundation": 500,
+		&"realm_qi_refining": 200,
+		&"realm_fetal_breath": 50,
+	}
 	for character_runtime_id: int in world_state.characters.get_runtime_ids():
 		var character: Variant = world_state.characters.get_character(character_runtime_id)
 		if character == null:
 			continue
 		var rank: int = _realm_rank_of(character.realm_definition_id)
+		character.cultivation_state.immortal_qi_units += int(initial_qi.get(character.realm_definition_id, 50))
 		var grants: Array[Dictionary] = []
 		if rank >= 3:  # 筑基及以上：小阶段丹 + 大阶段核
 			grants.append({"definition_id": &"item_breakthrough_pill", "quantity": 2})
@@ -236,6 +243,51 @@ func _grant_initial_breakthrough_materials(world_state: WorldState, catalog: Con
 			item.container_capacity = int(definition.get("container_capacity", 0))
 			item.created_sim_tick = world_state.absolute_sim_tick
 			world_state.items.add(item)
+	_grant_base_technique_manuals(world_state, catalog)
+
+
+func _grant_base_technique_manuals(world_state: WorldState, catalog: ConfigCatalog) -> void:
+	# 演化加速：在宗门基地放置本宗道途的入门功法书，供弟子研读以解锁大阶段突破
+	var definitions: Dictionary = {}
+	for row: Dictionary in catalog.get_csv_rows(&"item_definitions"):
+		definitions[StringName(row["item_id"])] = row
+	var manual_by_path := {
+		&"path_taixu_sword": &"item_foundation_manual_taixu",
+		&"path_qingmu_vitality": &"item_manual_qingmu",
+		&"path_xuanyue_body": &"item_manual_xuanyue",
+		&"path_chixiao_fire": &"item_manual_chixiao",
+		&"path_liuyun_talisman": &"item_manual_liuyun",
+		&"path_hanyuan_water": &"item_manual_hanyuan",
+	}
+	var placed: Dictionary = {}
+	for organization_runtime_id: int in world_state.organizations.get_runtime_ids():
+		var organization: Variant = world_state.organizations.get_organization(organization_runtime_id)
+		if organization == null:
+			continue
+		var path_manual: StringName = &""
+		for member_id: int in organization.member_character_runtime_ids:
+			var member: Variant = world_state.characters.get_character(member_id)
+			if member != null and manual_by_path.has(member.path_definition_id):
+				path_manual = manual_by_path[member.path_definition_id]
+				break
+		if path_manual.is_empty() or placed.has(path_manual):
+			continue
+		placed[path_manual] = true
+		var item := ITEM_STATE_SCRIPT.new()
+		item.runtime_id = world_state.allocate_runtime_id()
+		item.definition_id = path_manual
+		item.quantity = 1
+		item.location_runtime_id = organization.base_location_runtime_id
+		item.claimant_kind = &"organization"
+		item.claimant_runtime_id = organization.runtime_id
+		var definition: Dictionary = definitions.get(item.definition_id, {})
+		item.is_stackable = bool(definition.get("is_stackable", false))
+		item.max_stack = int(definition.get("max_stack", 1))
+		item.container_capacity = int(definition.get("container_capacity", 0))
+		for raw_chapter: String in String(definition.get("content_chapter_ids", "")).split("|", false):
+			item.content_chapter_ids.append(StringName(raw_chapter))
+		item.created_sim_tick = world_state.absolute_sim_tick
+		world_state.items.add(item)
 
 
 func _realm_rank_of(realm_id: StringName) -> int:

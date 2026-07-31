@@ -8,3 +8,8 @@ item_formation_core,聚灵阵基,territory_material,false,1,0,,建立新领地�
 item_copied_technique_manual,手抄功法册,technique_manual,false,1,0,,由人物写书Job创建并携带作者实际掌握卷章的实体书
 item_breakthrough_pill,小境破关丹,breakthrough_material,true,99,0,,小阶段突破消耗的具体物品
 item_realm_core,大境晋升核心,realm_breakthrough_material,true,99,0,,大阶段突破消耗的具体物品
+item_manual_qingmu,青木呼吸法要诀,important_manual,false,1,0,chapter_qingmu_breathing_1|chapter_qingmu_breathing_2,青木生机途的入门功法书
+item_manual_xuanyue,玄岳炼体真经,important_manual,false,1,0,chapter_xuanyue_body_1|chapter_xuanyue_body_2,玄岳炼体途的入门功法书
+item_manual_chixiao,赤霄御火诀,important_manual,false,1,0,chapter_chixiao_flame_1|chapter_chixiao_flame_2,赤霄御火途的入门功法书
+item_manual_liuyun,流云符箓集,important_manual,false,1,0,chapter_liuyun_talisman_1|chapter_liuyun_talisman_2,流云符箓途的入门功法书
+item_manual_hanyuan,寒渊御水经,important_manual,false,1,0,chapter_hanyuan_water_1|chapter_hanyuan_water_2,寒渊御水途的入门功法书

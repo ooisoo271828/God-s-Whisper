@@ -26,7 +26,7 @@ func run() -> Array[String]:
 	_expect_equal(failures, catalog.get_csv_rows(&"life_axes").size(), 6, "人生主轴表应有6行。")
 	_expect_equal(failures, catalog.get_csv_rows(&"long_term_goal_types").size(), 6, "长期目标类型表应有6行。")
 	_expect_equal(failures, catalog.get_csv_rows(&"wilderness_challenges").size(), 2, "M2.6应加载两个野外挑战定义。")
-	_expect_equal(failures, catalog.get_csv_rows(&"item_definitions").size(), 9, "M4.8应加载九种物品定义。")
+	_expect_equal(failures, catalog.get_csv_rows(&"item_definitions").size(), 14, "M5演化加速应加载十四种物品定义（含5本入门功法书）。")
 	_expect_equal(failures, catalog.get_csv_rows(&"cultivation_substages").size(), 3, "M4.1应加载三个修炼小阶段。")
 	_expect_equal(failures, catalog.get_csv_rows(&"technique_definitions").size(), 6, "M4.1应加载六个功法定义。")
 	_expect_equal(failures, catalog.get_csv_rows(&"technique_chapters").size(), 13, "M4.1应加载十三个功法章节。")
