@@ -227,8 +227,9 @@ func _grant_initial_breakthrough_materials(world_state: WorldState, catalog: Con
 		if rank >= 3:  # 筑基及以上：小阶段丹 + 大阶段核
 			grants.append({"definition_id": &"item_breakthrough_pill", "quantity": 2})
 			grants.append({"definition_id": &"item_realm_core", "quantity": 1})
-		elif rank == 2:  # 练气：小阶段丹
+		elif rank == 2:  # 练气：小阶段丹 + 大阶段核（练气→筑基同样需要）
 			grants.append({"definition_id": &"item_breakthrough_pill", "quantity": 1})
+			grants.append({"definition_id": &"item_realm_core", "quantity": 1})
 		for grant: Dictionary in grants:
 			var item := ITEM_STATE_SCRIPT.new()
 			item.runtime_id = world_state.allocate_runtime_id()
