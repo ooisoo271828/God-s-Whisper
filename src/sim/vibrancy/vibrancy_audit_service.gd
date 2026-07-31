@@ -24,7 +24,7 @@ func build_report(session: RefCounted, months: int, character_count: int = 40) -
 	var overview: RefCounted = session.get_world_overview()
 	report["world_seed"] = overview.world_seed
 	_collect_diversity(session, months, report)
-	_collect_differentiation(session, report)
+	_collect_differentiation(session, report, months)
 	_collect_social(session, report)
 	_collect_temporal(session, months, report)
 	_collect_narrative(session, months, report)
@@ -155,7 +155,7 @@ func _collect_diversity(session: RefCounted, months: int, report: Dictionary) ->
 
 
 # ---- B. 人物差异化 ----
-func _collect_differentiation(session: RefCounted, report: Dictionary) -> void:
+func _collect_differentiation(session: RefCounted, report: Dictionary, months: int) -> void:
 	var m: Dictionary = report["metrics"]
 	var high_risk: Dictionary = {}
 	var low_risk: Dictionary = {}
@@ -164,8 +164,11 @@ func _collect_differentiation(session: RefCounted, report: Dictionary) -> void:
 		var detail: RefCounted = session.get_character_detail(summary.runtime_id)
 		if detail == null:
 			continue
+		var history: RefCounted = session.get_character_activity_history(summary.runtime_id, months)
+		var job_type := _history_dominant_job_type(history)
+		if job_type.is_empty():
+			continue
 		var risk: int = int(detail.personality_effective.get("risk_taking", 50))
-		var job_type := _dominant_job_type(detail)
 		var target: Variant = null
 		if risk >= 60:
 			target = high_risk
@@ -375,6 +378,16 @@ func _entropy(counts: Dictionary) -> float:
 		var p := float(int(count)) / total
 		entropy -= p * log(p) / log(2.0)
 	return entropy
+
+
+func _history_dominant_job_type(history: RefCounted) -> String:
+	if history == null or history.entries.is_empty():
+		return ""
+	var counts: Dictionary = {}
+	for entry: Dictionary in history.entries:
+		var t := String(entry.get("job_type", "unknown"))
+		counts[t] = int(counts.get(t, 0)) + 1
+	return _top_key(counts)
 
 
 func _top_key(counts: Dictionary) -> String:
