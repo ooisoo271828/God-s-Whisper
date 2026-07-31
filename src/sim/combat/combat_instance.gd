@@ -229,10 +229,17 @@ func _realm_rank(realm_id: StringName) -> int:
 
 
 func _resolve_retreat(p: Dictionary) -> void:
+	# 撤退成功率：同级同速基准 40%；速度差与境界差修正（战力越低越难逃，从 40% 往下修正）
+	var escape_chance := 40
+	var opponent: Dictionary = _find_target(p)
+	if not opponent.is_empty():
+		escape_chance += int(p["speed"]) - int(opponent["speed"])
+		escape_chance += (_realm_rank(StringName(p["realm_id"])) - _realm_rank(StringName(opponent["realm_id"]))) * 10
+	escape_chance = clampi(escape_chance, 10, 60)
 	var stream_name: StringName = &"combat"
 	if world_state != null:
 		var roll: int = world_state.draw_random_u32(stream_name) % 100
-		var success: bool = roll < 40 + int(p["speed"]) * 2
+		var success: bool = roll < escape_chance
 		if success:
 			p["is_incapacitated"] = true
 			combat_log.append({"tick": tick_count, "actor_id": p["runtime_id"], "msg": "%s 成功撤退" % p["name"]})
