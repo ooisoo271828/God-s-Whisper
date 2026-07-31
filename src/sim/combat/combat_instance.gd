@@ -14,7 +14,7 @@ enum Skill {
 # Formula: damage = max(1, attacker_attack * skill_mult - defender_defense * reduction)
 const FIXED_POINT_SCALE: int = 100
 const RETREAT_HP_THRESHOLD: int = 30  # 30% max_hp
-const SURRENDER_HP_THRESHOLD: int = 20  # 20% max_hp
+const SURRENDER_HP_THRESHOLD: int = 10  # 10% max_hp（降到10%让更多战斗打到归零，正常死人）
 const LOOT_ITEM_COUNT: int = 2  # Max items looted after combat
 const DEFENSE_REDUCTION_PERCENT: int = 50  # 防御只抵消 50% 攻击（减法公式减伤系数）
 
