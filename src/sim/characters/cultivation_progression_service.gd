@@ -102,7 +102,7 @@ func start_realm_breakthrough(world_state: WorldState, character_runtime_id: int
 	var material: Variant = world_state.items.get_item(material_item_runtime_id)
 	if character.cultivation_state.immortal_qi_units < qi_cost or character.vital_state.health < 80:
 		return _rejected("realm_resources_health_or_place_invalid")
-	if not _controlled_material(character, material, &"item_realm_core") or _compatible_mastered_chapter_count(character) < mini(3, current_rank):
+	if not _controlled_material(character, material, &"item_realm_core") or _compatible_mastered_chapter_count(character) < 1:
 		return _rejected("realm_material_or_technique_invalid")
 	var job: Variant = _start_job(world_state, character, &"realm_breakthrough", 45 * DAY_TICKS)
 	job.target_item_runtime_id = material.runtime_id

@@ -58,6 +58,8 @@ func filter(world_state: WorldState, character: Variant, candidates: Array[Dicti
 				reason = &"substage_not_late"
 			elif character.cultivation_state.progress_to_next_realm < 8000:
 				reason = &"realm_progress_insufficient"
+			elif character.cultivation_state.mastered_chapter_ids.is_empty():
+				reason = &"technique_not_mastered"
 			elif not _owns_item(world_state, character, &"item_realm_core"):
 				reason = &"breakthrough_material_missing"
 			elif character.vital_state.health < 80:
