@@ -108,7 +108,7 @@ func _job_type_for_step(step_kind: StringName) -> StringName:
 		&"recover": return &"recover"
 		&"mentor": return &"socialize"
 		&"organization_support", &"maintain": return &"routine"
-		&"move_explore", &"move_resource": return &"move"
+		&"move_explore", &"move_resource", &"move_base": return &"move"
 		&"gather_resource": return &"gather_resource"
 		&"study": return &"information"
 		&"attempt_challenge": return &"wilderness_challenge"

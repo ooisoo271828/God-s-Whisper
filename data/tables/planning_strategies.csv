@@ -21,5 +21,7 @@ strategy_build_reserve,主动积累安全余量,survival,survival,,bottleneck_st
 strategy_review_life_risks,盘点风险与生活储备,survival,survival,,bottleneck_stability_risk,study,71,-2,0,-1,3,1,false,105
 strategy_systematic_study,系统整理知识,knowledge,knowledge,,bottleneck_knowledge_gap,study,74,-2,1,-2,1,2,false,110
 strategy_field_inquiry,外出求证见闻,knowledge,knowledge,,bottleneck_knowledge_gap,move_explore,68,2,2,2,0,-1,false,120
+strategy_study_technique,研读本道途功法,cultivation,cultivation,,bottleneck_technique_learning,study_technique,80,-1,2,-1,2,0,false,28
+strategy_return_to_base,返回宗门基地,cultivation,cultivation,,bottleneck_realm_breakthrough_ready,move_base,88,-2,1,0,1,1,false,27
 strategy_attempt_substage_breakthrough,尝试小阶段突破,cultivation,cultivation,,bottleneck_breakthrough_ready,substage_breakthrough,90,1,3,0,1,0,false,26
 strategy_attempt_realm_breakthrough,尝试大阶段突破,cultivation,cultivation,,bottleneck_realm_breakthrough_ready,realm_breakthrough,95,2,4,1,0,-1,false,27

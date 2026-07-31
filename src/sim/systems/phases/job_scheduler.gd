@@ -22,6 +22,7 @@ const ROUTINE_WORKLOAD: int = 5 * MINUTES_PER_STANDARD_DAY
 var _event_specs: Array[Dictionary] = []
 var _challenge_by_id: Dictionary = {}
 var _challenge_by_location_id: Dictionary = {}
+var _chapter_technique_by_id: Dictionary = {}
 var _item_definitions: Dictionary = {}
 var _realm_rank: Dictionary = {}
 var _organization_decisions: RefCounted
@@ -46,6 +47,16 @@ func _init(catalog: ConfigCatalog = null) -> void:
 		_realm_rank[StringName(row["realm_id"])] = int(row["rank"])
 	for row: Dictionary in catalog.get_csv_rows(&"item_definitions"):
 		_item_definitions[StringName(row["item_id"])] = row
+	var technique_by_id: Dictionary = {}
+	for row: Dictionary in catalog.get_csv_rows(&"technique_definitions"):
+		technique_by_id[StringName(row["technique_id"])] = {
+			"compatible_path_ids": _split_paths(String(row.get("compatible_path_ids", ""))),
+			"realm_id": StringName(row.get("realm_id", "")),
+		}
+	for row: Dictionary in catalog.get_csv_rows(&"technique_chapters"):
+		var technique: Dictionary = technique_by_id.get(StringName(row["technique_id"]), {})
+		if not technique.is_empty():
+			_chapter_technique_by_id[StringName(row["chapter_id"])] = technique
 
 
 func execute(world_state: WorldState) -> Array[String]:
@@ -403,6 +414,25 @@ func _create_job_for_current_step(world_state: WorldState, character: Variant) -
 				_link_started_job(character, step)
 				return {"created": true, "errors": [], "job_runtime_id": int(realm_result.get("job_runtime_id", 0))}
 			return {"created": false, "errors": []}
+		&"study_technique":
+			var study_target: Dictionary = _select_study_target(world_state, character)
+			if study_target.is_empty():
+				return {"created": false, "errors": []}
+			var study_result: Dictionary = _cultivation_progression.start_study(
+				world_state, character.runtime_id, int(study_target["item_runtime_id"]), StringName(study_target["chapter_id"])
+			)
+			if bool(study_result.get("accepted", false)):
+				_link_started_job(character, step)
+				return {"created": true, "errors": [], "job_runtime_id": int(study_result.get("job_runtime_id", 0))}
+			return {"created": false, "errors": []}
+		&"move_base":
+			var base_movement: Dictionary = _select_base_movement(world_state, character)
+			if base_movement.is_empty():
+				return {"created": false, "errors": []}
+			job_type = &"move"
+			target_location_runtime_id = int(base_movement["target_location_runtime_id"])
+			route_runtime_id = int(base_movement["route_runtime_id"])
+			workload = maxi(1, ceili(float(base_movement["distance"]) * MOVEMENT_WORKLOAD_PER_DISTANCE_UNIT / MOVEMENT_DISTANCE_UNIT))
 		_:
 			return {"created": false, "errors": []}
 	var job := JOB_STATE_SCRIPT.new()
@@ -523,6 +553,65 @@ func _select_resource_movement(world_state: WorldState, character: Variant) -> D
 				return {"distance": first.distance, "route_runtime_id": first.runtime_id, "target_location_runtime_id": next_location}
 			pending.append({"first_route": first_route, "location": neighbor})
 	return {}
+
+
+func _select_base_movement(world_state: WorldState, character: Variant) -> Dictionary:
+	# 返回宗门基地：选择一条已知路线通往宗门基地所在位置
+	if character.organization_runtime_id <= 0:
+		return {}
+	var organization: Variant = world_state.organizations.get_organization(character.organization_runtime_id)
+	if organization == null:
+		return {}
+	var base_location_id: int = organization.base_location_runtime_id
+	var location: Variant = world_state.map_state.get_location(character.location_runtime_id)
+	if location == null or location.runtime_id == base_location_id:
+		return {}
+	var route_ids: Array[int] = location.route_runtime_ids.duplicate()
+	route_ids.sort()
+	for route_runtime_id: int in route_ids:
+		if not character.decision_state.cognition.known_route_runtime_ids.has(route_runtime_id):
+			continue
+		var route: Variant = world_state.map_state.get_route(route_runtime_id)
+		if route == null:
+			continue
+		var target_id: int = route.to_location_runtime_id if route.from_location_runtime_id == character.location_runtime_id else route.from_location_runtime_id
+		if target_id == base_location_id and character.decision_state.cognition.known_location_runtime_ids.has(base_location_id):
+			return {"distance": route.distance, "route_runtime_id": route.runtime_id, "target_location_runtime_id": base_location_id}
+	return {}
+
+
+func _select_study_target(world_state: WorldState, character: Variant) -> Dictionary:
+	# 在宗门基地找一本本道途兼容且含未掌握章节的功法书
+	if character.organization_runtime_id <= 0:
+		return {}
+	var organization: Variant = world_state.organizations.get_organization(character.organization_runtime_id)
+	if organization == null:
+		return {}
+	var base_id: int = organization.base_location_runtime_id
+	for item: Variant in world_state.items.get_items_at_location(base_id):
+		if item.reserved_job_runtime_id > 0 or item.content_chapter_ids.is_empty():
+			continue
+		for chapter_id: StringName in item.content_chapter_ids:
+			if character.cultivation_state.mastered_chapter_ids.has(chapter_id):
+				continue
+			if not _technique_path_compatible(chapter_id, character.path_definition_id):
+				continue
+			return {"item_runtime_id": item.runtime_id, "chapter_id": chapter_id}
+	return {}
+
+
+func _technique_path_compatible(chapter_id: StringName, path_id: StringName) -> bool:
+	var technique: Dictionary = _chapter_technique_by_id.get(chapter_id, {})
+	if technique.is_empty():
+		return false
+	return (technique.get("compatible_path_ids") as Array[StringName]).has(path_id)
+
+
+func _split_paths(value: String) -> Array[StringName]:
+	var result: Array[StringName] = []
+	for part: String in value.split("|", false):
+		result.append(StringName(part))
+	return result
 
 
 func _find_owned_item_id(world_state: WorldState, character: Variant, definition_id: StringName) -> int:

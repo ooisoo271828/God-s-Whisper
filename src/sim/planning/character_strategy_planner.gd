@@ -8,7 +8,7 @@ const SELECTOR_SCRIPT := preload("res://src/sim/planning/strategy_selector.gd")
 const BUILDER_SCRIPT := preload("res://src/sim/planning/rolling_plan_builder.gd")
 
 var _provider: RefCounted
-var _filter := FILTER_SCRIPT.new()
+var _filter: RefCounted
 var _scorer := SCORER_SCRIPT.new()
 var _selector := SELECTOR_SCRIPT.new()
 var _builder := BUILDER_SCRIPT.new()
@@ -16,6 +16,7 @@ var _builder := BUILDER_SCRIPT.new()
 
 func _init(catalog: ConfigCatalog) -> void:
 	_provider = PROVIDER_SCRIPT.new(catalog)
+	_filter = FILTER_SCRIPT.new(catalog)
 
 
 func plan(
