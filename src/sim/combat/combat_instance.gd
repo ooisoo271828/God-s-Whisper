@@ -16,6 +16,15 @@ const FIXED_POINT_SCALE: int = 100
 const RETREAT_HP_THRESHOLD: int = 30  # 30% max_hp
 const SURRENDER_HP_THRESHOLD: int = 20  # 20% max_hp
 const LOOT_ITEM_COUNT: int = 2  # Max items looted after combat
+const DEFENSE_REDUCTION_PERCENT: int = 50  # 防御只抵消 50% 攻击（减法公式减伤系数）
+
+# 境界战斗属性表（一版基本合理数值：境界差距=碾压，同级有来有回）
+const REALM_COMBAT_ATTRIBUTES: Dictionary = {
+	&"realm_fetal_breath": {"max_hp": 60, "attack": 8, "defense": 6, "speed": 10},
+	&"realm_qi_refining": {"max_hp": 90, "attack": 14, "defense": 10, "speed": 12},
+	&"realm_foundation": {"max_hp": 130, "attack": 20, "defense": 14, "speed": 14},
+	&"realm_zifu": {"max_hp": 180, "attack": 28, "defense": 19, "speed": 16},
+}
 
 # Skill definitions: {mult, defense_penalty_pct, speed_mod, cooldown}
 const SKILL_DEFS: Dictionary = {
@@ -60,17 +69,17 @@ func _get_character_dict(character_runtime_id: int) -> Dictionary:
 	var char_state: Variant = world_state.characters.get_character(character_runtime_id)
 	if char_state == null or char_state.decision_state == null or char_state.decision_state.personality == null:
 		return {}
-	var vital = char_state.vital_state
 	var effective: Dictionary = char_state.decision_state.personality.get_effective_values()
 	var risk: int = int(effective.get("risk_taking", 50))
+	var attrs: Dictionary = REALM_COMBAT_ATTRIBUTES.get(char_state.realm_definition_id, REALM_COMBAT_ATTRIBUTES[&"realm_fetal_breath"])
 	return {
 		"runtime_id": character_runtime_id,
 		"name": char_state.display_name,
-		"max_hp": vital.max_hp,
-		"current_hp": vital.current_hp,
-		"attack": vital.attack,
-		"defense": vital.defense,
-		"speed": vital.speed,
+		"max_hp": int(attrs["max_hp"]),
+		"current_hp": int(attrs["max_hp"]),
+		"attack": int(attrs["attack"]),
+		"defense": int(attrs["defense"]),
+		"speed": int(attrs["speed"]),
 		"skill": Skill.NONE,
 		"skill_cooldown": 0,
 		"skill_target": 0,
@@ -78,15 +87,6 @@ func _get_character_dict(character_runtime_id: int) -> Dictionary:
 		"is_incapacitated": false,
 		"risk_taking": risk,
 	}
-
-
-func _apply_combat_attributes(char_state: Variant, vital: Variant) -> void:
-	var realm_rank: int = char_state.cultivation_state.realm_rank if char_state.has("cultivation_state") else 0
-	vital.max_hp = 80 + realm_rank * 20
-	vital.current_hp = vital.max_hp
-	vital.attack = 8 + realm_rank * 4
-	vital.defense = 5 + realm_rank * 3
-	vital.speed = 8 + realm_rank * 2
 
 
 func start() -> bool:
@@ -192,7 +192,7 @@ func _resolve_skill(attacker: Dictionary, defender: Dictionary, skill: int) -> v
 	var atk: int = int(attacker["attack"])
 	var dfn: int = int(defender["defense"])
 	var def_bonus: int = 50 if bool(defender["is_defending"]) else 0
-	var effective_def: int = dfn * (FIXED_POINT_SCALE - def_penalty + def_bonus) / FIXED_POINT_SCALE
+	var effective_def: int = dfn * (DEFENSE_REDUCTION_PERCENT - def_penalty + def_bonus) / FIXED_POINT_SCALE
 	var raw_damage: int = atk * mult / FIXED_POINT_SCALE - effective_def
 	var damage: int = maxi(1, raw_damage)
 	defender["current_hp"] = maxi(0, int(defender["current_hp"]) - damage)
@@ -234,6 +234,7 @@ func _finish(reason: StringName) -> void:
 		var char_state: Variant = world_state.characters.get_character(int(p["runtime_id"])) if world_state != null else null
 		if char_state == null:
 			continue
+		char_state.vital_state.max_hp = int(p["max_hp"])
 		char_state.vital_state.current_hp = int(p["current_hp"])
 		if bool(p["is_incapacitated"]):
 			char_state.vital_state.health = maxi(0, char_state.vital_state.health - 30)
