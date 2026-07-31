@@ -181,7 +181,7 @@ func _complete_breakthrough(world_state: WorldState, character: Variant, job: Va
 		character.realm_definition_id = job.target_realm_definition_id
 		character.cultivation_state.substage_index = 1
 		character.cultivation_state.progress_to_next_realm = 0
-		var bonus: int = rank * 80 * 365 * DAY_TICKS
+		var bonus: int = rank * 15 * 365 * DAY_TICKS
 		character.cultivation_state.remaining_lifespan_sim_ticks += bonus
 		character.cultivation_state.external_lifespan_extension_sim_ticks += bonus
 		character.cultivation_state.last_breakthrough_result_code = &"realm_breakthrough_succeeded"
