@@ -34,6 +34,7 @@ func initialize(world_seed: int = 0) -> Array[String]:
 		))
 	if errors.is_empty():
 		_world_state.initialize(world_seed, _config_catalog.data_version, _config_catalog.manifest_hash)
+		_world_state.combat_enabled = true  # 真实模拟开启自动战斗（固定场景测试直接用 WorldState 则保持关闭）
 		errors.append_array(WORLD_BOOTSTRAP_SERVICE_SCRIPT.new().bootstrap(_world_state, _config_catalog))
 	if errors.is_empty():
 		_command_processor = CommandProcessor.new(_world_state)
@@ -78,6 +79,7 @@ func load_game(path: String) -> Array[String]:
 	_config_catalog = catalog
 	_calendar_service = calendar
 	_world_state = restored_world
+	_world_state.combat_enabled = true  # 真实模拟读档后保持自动战斗开启
 	_command_processor = CommandProcessor.new(_world_state)
 	_orchestrator = SIMULATION_ORCHESTRATOR_SCRIPT.new(_world_state, _calendar_service, _config_catalog)
 	_query_service = QueryService.new(_world_state, _calendar_service, _config_catalog)

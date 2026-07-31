@@ -112,7 +112,7 @@ func execute(world_state: WorldState) -> Array[String]:
 			"priority": 44,
 			"result_code": &"character_jobs_updated",
 		})
-	if world_state != null and world_state.combat_service != null:
+	if world_state != null and world_state.combat_service != null and world_state.combat_enabled:
 		var combat_results: Array[Dictionary] = world_state.combat_service.process_all_combat_ticks(5)
 		for result: Dictionary in combat_results:
 			var fatal_ids: Array = result.get("fatal_runtime_ids", [])

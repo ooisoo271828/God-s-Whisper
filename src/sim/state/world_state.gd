@@ -30,6 +30,7 @@ var last_recruitment_batch_absolute_year: int = 0
 var recruitment_batch_count: int = 0
 var combat_service: Variant  # CombatService
 var rumor_fields: Variant  # RumorFieldCollection
+var combat_enabled: bool = false  # 默认关闭；真实模拟入口（SimulationSession）开启，固定场景测试保持关闭
 
 var absolute_sim_tick: int:
 	get:

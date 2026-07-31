@@ -77,7 +77,7 @@ func _characters_hear_rumors(world_state: WorldState) -> void:
 
 
 func _attempt_combat_initiations(world_state: WorldState) -> void:
-	if world_state == null or world_state.combat_service == null:
+	if world_state == null or world_state.combat_service == null or not world_state.combat_enabled:
 		return
 	var characters_by_location: Dictionary = {}
 	for character_runtime_id: int in world_state.characters.get_runtime_ids():
@@ -92,7 +92,9 @@ func _attempt_combat_initiations(world_state: WorldState) -> void:
 		var chars: Array = characters_by_location[loc_id]
 		if chars.size() < 2:
 			continue
-		# Sort by risk_taking descending - more aggressive characters act first
+		# 先处理"动机抢夺"：人物需要某物品且知晓他人持有 → 发起抢夺
+		_attempt_motivated_plunder(world_state, chars)
+		# 再处理随机冲突（无明确动机但同处一地、高冒险者可能滋事）
 		chars.sort_custom(func(a: Variant, b: Variant) -> bool:
 			var a_eff: Dictionary = a.decision_state.personality.get_effective_values()
 			var b_eff: Dictionary = b.decision_state.personality.get_effective_values()
@@ -102,6 +104,8 @@ func _attempt_combat_initiations(world_state: WorldState) -> void:
 			var attacker: Variant = chars[i]
 			if attacker.decision_state.foreground_job_runtime_id > 0:
 				continue  # Busy characters don't start fights
+			if _has_active_combat(world_state, attacker.runtime_id):
+				continue
 			for j in range(i + 1, chars.size()):
 				var target: Variant = chars[j]
 				if target.decision_state.foreground_job_runtime_id > 0:
@@ -117,18 +121,91 @@ func _attempt_combat_initiations(world_state: WorldState) -> void:
 					var combat_id: int = world_state.combat_service.initiate_combat(attacker.runtime_id, target.runtime_id, world_state)
 					if combat_id > 0:
 						world_state.event_store.append(_combat_event(combat_id, attacker.runtime_id, target.runtime_id, world_state))
-				break  # Only one combat per location per phase
 
 
-func _combat_event(combat_runtime_id: int, attacker_id: int, target_id: int, world_state: WorldState) -> Variant:
+# 动机抢夺：人物有明确资源需求（突破材料等），知晓同地他人持有，即发起抢夺战斗
+func _attempt_motivated_plunder(world_state: WorldState, chars: Array) -> void:
+	var already_combat: Dictionary = {}
+	for p: Variant in chars:
+		if _has_active_combat(world_state, p.runtime_id):
+			already_combat[p.runtime_id] = true
+	for attacker: Variant in chars:
+		if attacker.decision_state.foreground_job_runtime_id > 0 or already_combat.has(attacker.runtime_id):
+			continue
+		var needed_definition := _plunder_need(world_state, attacker)
+		if needed_definition.is_empty():
+			continue
+		var target: Variant = _find_holder_among(world_state, attacker, chars, needed_definition, already_combat)
+		if target == null:
+			continue
+		var eff: Dictionary = attacker.decision_state.personality.get_effective_values()
+		var risk: int = int(eff.get("risk_taking", 50))
+		var harm: int = int(eff.get("harm_attitude", 50))
+		var base_chance := 70  # 有明确需求时抢夺倾向较高
+		if risk < 40:
+			base_chance -= 25
+		if harm < 30:
+			base_chance -= 20
+		var roll: int = world_state.draw_random_u32(&"combat_initiation") % 100
+		if roll >= base_chance:
+			continue
+		var combat_id: int = world_state.combat_service.initiate_combat(attacker.runtime_id, target.runtime_id, world_state)
+		if combat_id > 0:
+			world_state.event_store.append(_combat_event(combat_id, attacker.runtime_id, target.runtime_id, world_state, &"plunder"))
+			already_combat[attacker.runtime_id] = true
+
+
+# 人物最急需的抢夺物：优先大阶段核心，其次小阶段丹
+func _plunder_need(world_state: WorldState, character: Variant) -> StringName:
+	var cultivation: Variant = character.cultivation_state
+	if cultivation.substage_index == 3 and cultivation.progress_to_next_realm >= 8000 and not _owns_definition(world_state, character, &"item_realm_core"):
+		return &"item_realm_core"
+	if cultivation.substage_index < 3 and cultivation.progress_to_next_realm >= 1500 and not _owns_definition(world_state, character, &"item_breakthrough_pill"):
+		return &"item_breakthrough_pill"
+	return &""
+
+
+func _owns_definition(world_state: WorldState, character: Variant, definition_id: StringName) -> bool:
+	for item: Variant in world_state.items.get_items_owned_by(character.runtime_id):
+		if item.definition_id == definition_id:
+			return true
+	return false
+
+
+func _find_holder_among(world_state: WorldState, attacker: Variant, chars: Array, definition_id: StringName, already_combat: Dictionary) -> Variant:
+	for candidate: Variant in chars:
+		if candidate.runtime_id == attacker.runtime_id or already_combat.has(candidate.runtime_id):
+			continue
+		if candidate.decision_state.foreground_job_runtime_id > 0:
+			continue
+		# 有限认知：只抢夺自己已知的人物
+		if not attacker.decision_state.cognition.known_character_runtime_ids.has(candidate.runtime_id):
+			continue
+		if _owns_definition(world_state, candidate, definition_id):
+			return candidate
+	return null
+
+
+func _has_active_combat(world_state: WorldState, character_runtime_id: int) -> bool:
+	var instances: Array = world_state.combat_service.to_canonical_array()
+	for instance: Dictionary in instances:
+		if int(instance["state"]) == CombatInstance.State.ACTIVE:
+			for participant: Dictionary in instance["participants"]:
+				if int(participant["runtime_id"]) == character_runtime_id:
+					return true
+	return false
+
+
+func _combat_event(combat_runtime_id: int, attacker_id: int, target_id: int, world_state: WorldState, reason: StringName = &"conflict") -> Variant:
 	var event := DomainEvent.new()
 	event.event_id = world_state.allocate_runtime_id()
 	event.event_type = &"combat_initiated"
 	event.world_tick = world_state.absolute_sim_tick
 	event.result_code = &"combat_started"
 	event.structured_payload = {
-		"combat_runtime_id": combat_runtime_id,
 		"attacker_runtime_id": attacker_id,
+		"combat_runtime_id": combat_runtime_id,
+		"reason": String(reason),
 		"target_runtime_id": target_id,
 	}
 	var attacker: Variant = world_state.characters.get_character(attacker_id)
