@@ -4,9 +4,9 @@ extends RefCounted
 const CONTINUITY_BONUS: int = 16
 const ACCUMULATION_GAIN_PER_ACTION: int = 4
 const MAX_ACCUMULATION_GAIN: int = 16
-const SATIATION_START_AFTER: int = 3  # 第 3 次连续后开始渐进厌倦
+const SATIATION_START_AFTER: int = 2  # 第 2 次连续后开始渐进厌倦（调参 3→2）
 const SATIATION_PENALTY_PER_ACTION: int = 12
-const SATIATION_HARD_LIMIT: int = 4   # 连续 4 次同行为后强制切换方向
+const SATIATION_HARD_LIMIT: int = 3   # 连续 3 次同行为后强制切换方向（调参 4→3）
 const SATIATION_HARD_PENALTY: int = -200
 
 # 投入型行为：持续重复体现积累成长
