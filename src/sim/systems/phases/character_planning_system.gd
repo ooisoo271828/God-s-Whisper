@@ -16,6 +16,7 @@ var _strategy_planner: RefCounted
 var _event_specs: Array[Dictionary] = []
 var _challenge_by_location_definition_id: Dictionary = {}
 var _organization_tasks: RefCounted
+var _goal_category_by_type: Dictionary = {}
 
 
 func _init(calendar_service: CalendarService, catalog: ConfigCatalog) -> void:
@@ -24,6 +25,8 @@ func _init(calendar_service: CalendarService, catalog: ConfigCatalog) -> void:
 	_organization_tasks = ORGANIZATION_TASK_EXECUTION_SCRIPT.new(catalog)
 	for row: Dictionary in catalog.get_csv_rows(&"wilderness_challenges"):
 		_challenge_by_location_definition_id[StringName(row["location_id"])] = row
+	for row: Dictionary in catalog.get_csv_rows(&"long_term_goal_types"):
+		_goal_category_by_type[StringName(row["goal_type_id"])] = StringName(row["category"])
 
 
 func execute(world_state: WorldState) -> Array[String]:
@@ -179,7 +182,132 @@ func _collect_stimuli(world_state: WorldState, character: Variant, date: LunarDa
 			0, &"critical_timed", &"deep_replan", 0, &"scheduled_life_review_due",
 			{"review_month_sequence": decision.next_life_review_month_sequence, "review_year_index": decision.next_life_review_year_index}
 		))
+	# ---- A. 新增生活层次刺激源（让六类目标各有牵引）----
+	_append_stability_stimulus(result, world_state, character, decision)
+	_append_junior_stimulus(result, world_state, character, decision)
+	_append_organization_stimulus(result, world_state, character, decision)
+	_append_exploration_stimulus(result, world_state, character, decision)
+	_append_knowledge_stimulus(result, world_state, character, decision)
 	return result
+
+
+# 生存稳定：寿元剩余偏低或资源长期低于目标时，强化生活维持动机
+func _append_stability_stimulus(result: Array, world_state: WorldState, character: Variant, decision: Variant) -> void:
+	var goal: Variant = _active_goal_of_category(decision, &"survival")
+	if goal == null:
+		return
+	var lifespan_ratio := 0.0
+	if character.cultivation_state.remaining_lifespan_sim_ticks > 0:
+		lifespan_ratio = float(character.cultivation_state.remaining_lifespan_sim_ticks) / float(maxi(1, _lifespan_cap(character)))
+	var resource_low: bool = character.livelihood_state.basic_resource_units < character.livelihood_state.target_resource_units
+	if lifespan_ratio < 0.20 or resource_low:
+		result.append(_make_stimulus(
+			&"issue_stability_risk", &"survival_pressure", &"self_state", character.runtime_id,
+			goal.runtime_id, &"free", &"local_repair", 0, &"stability_risk_detected",
+			{"lifespan_ratio": lifespan_ratio, "resource_low": resource_low}
+		))
+
+
+# 培养后辈：身边存在更低境界的可培养对象
+func _append_junior_stimulus(result: Array, world_state: WorldState, character: Variant, decision: Variant) -> void:
+	var goal: Variant = _active_goal_of_category(decision, &"relationship")
+	if goal == null:
+		return
+	var has_junior := false
+	var my_rank: int = _realm_rank_of(character)
+	if my_rank <= 0:
+		return
+	for character_runtime_id: int in world_state.characters.get_runtime_ids():
+		if character_runtime_id == character.runtime_id:
+			continue
+		var other: Variant = world_state.characters.get_character(character_runtime_id)
+		if other == null or other.life_state != &"alive":
+			continue
+		if other.location_runtime_id != character.location_runtime_id:
+			continue
+		if _realm_rank_of(other) < my_rank:
+			has_junior = true
+			break
+	if has_junior:
+		result.append(_make_stimulus(
+			&"issue_junior_development", &"mentorship_opportunity", &"social_context", character.runtime_id,
+			goal.runtime_id, &"free", &"local_repair", 0, &"junior_candidate_nearby",
+			{"has_junior": true}
+		))
+
+
+# 组织事务：所属组织有活跃议题时下沉给成员
+func _append_organization_stimulus(result: Array, world_state: WorldState, character: Variant, decision: Variant) -> void:
+	var goal: Variant = _active_goal_of_category(decision, &"organization")
+	if goal == null or character.organization_runtime_id <= 0:
+		return
+	var organization: Variant = world_state.organizations.get_organization(character.organization_runtime_id)
+	if organization == null:
+		return
+	var has_issues := false
+	for issue: Variant in organization.issues:
+		if issue.is_active():
+			has_issues = true
+			break
+	if has_issues:
+		result.append(_make_stimulus(
+			&"issue_organization_capacity", &"organization_need", &"organization_context", character.runtime_id,
+			goal.runtime_id, &"free", &"local_repair", 0, &"organization_has_active_issues",
+			{"organization_runtime_id": character.organization_runtime_id}
+		))
+
+
+# 探索未知：认知已知地点少于地图地点一半时触发好奇
+func _append_exploration_stimulus(result: Array, world_state: WorldState, character: Variant, decision: Variant) -> void:
+	var goal: Variant = _active_goal_of_category(decision, &"exploration")
+	if goal == null:
+		return
+	var known_count: int = decision.cognition.known_location_runtime_ids.size()
+	var total_count: int = world_state.map_state.get_location_count()
+	if total_count > 0 and known_count < total_count / 2:
+		result.append(_make_stimulus(
+			&"issue_unknown_world", &"curiosity", &"cognition_state", character.runtime_id,
+			goal.runtime_id, &"free", &"local_repair", 0, &"world_largely_unknown",
+			{"known_locations": known_count, "total_locations": total_count}
+		))
+
+
+# 知识缺口：掌握卷章或见闻不足时触发求知
+func _append_knowledge_stimulus(result: Array, world_state: WorldState, character: Variant, decision: Variant) -> void:
+	var goal: Variant = _active_goal_of_category(decision, &"knowledge")
+	if goal == null:
+		return
+	var mastered_count: int = character.cultivation_state.mastered_chapter_ids.size()
+	var known_character_count: int = decision.cognition.known_character_runtime_ids.size()
+	if mastered_count < 2 and known_character_count < 5:
+		result.append(_make_stimulus(
+			&"issue_knowledge_gap", &"curiosity", &"cognition_state", character.runtime_id,
+			goal.runtime_id, &"free", &"local_repair", 0, &"knowledge_gap_detected",
+			{"mastered_chapters": mastered_count, "known_characters": known_character_count}
+		))
+
+
+func _active_goal_of_category(decision: Variant, category: StringName) -> Variant:
+	for goal: Variant in decision.long_term_goals:
+		if goal.status != &"primary_active" and goal.status != &"secondary_active":
+			continue
+		var goal_category: StringName = _goal_category_by_type.get(goal.goal_type_definition_id, &"")
+		if goal_category == category:
+			return goal
+	return null
+
+
+func _lifespan_cap(character: Variant) -> int:
+	return 500 * 365 * 1440
+
+
+func _realm_rank_of(character: Variant) -> int:
+	match String(character.realm_definition_id):
+		&"realm_fetal_breath": return 1
+		&"realm_qi_refining": return 2
+		&"realm_foundation": return 3
+		&"realm_zifu": return 4
+	return 0
 
 
 func _make_stimulus(

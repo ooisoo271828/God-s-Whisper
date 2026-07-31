@@ -18,12 +18,18 @@ func run() -> Array[String]:
 	for _phase_index: int in range(6):
 		orchestrator.run_next_phase()
 
-	# 向某个人物所在地注入一条测试传闻
-	var first_id: int = world.characters.get_runtime_ids()[0]
-	var character: Variant = world.characters.get_character(first_id)
-	var location_id: int = character.location_runtime_id
+	# 向宗门基地注入测试传闻（基地人物密集且稳定，确保听闻生效）
+	var first_org_id: int = world.organizations.get_runtime_ids()[0]
+	var first_org: Variant = world.organizations.get_organization(first_org_id)
+	var location_id: int = first_org.base_location_runtime_id
+	var injected_actor_id := 0
+	for character_runtime_id: int in world.characters.get_runtime_ids():
+		var c: Variant = world.characters.get_character(character_runtime_id)
+		if c != null and c.location_runtime_id == location_id:
+			injected_actor_id = character_runtime_id
+			break
 	var field: Variant = world.rumor_fields.get_or_create_field(location_id)
-	field.add_rumor(&"test_rumor", first_id, 0, 0, world.absolute_sim_tick, &"important", "测试传闻")
+	field.add_rumor(&"test_rumor", injected_actor_id, 0, 0, world.absolute_sim_tick, &"important", "测试传闻")
 
 	# 再跑一个月，触发人物听闻（interaction_resolver 阶段）
 	orchestrator.start_month()
@@ -37,7 +43,7 @@ func run() -> Array[String]:
 		if c == null:
 			continue
 		for rumor: Dictionary in c.decision_state.cognition.recent_rumors:
-			if String(rumor.get("event_type", "")) == "test_rumor" and int(rumor.get("actor_id", 0)) == first_id:
+			if String(rumor.get("event_type", "")) == "test_rumor" and int(rumor.get("actor_id", 0)) == injected_actor_id:
 				heard_count += 1
 				break
 	_expect_true(failures, heard_count >= 1, "同地点人物应至少有一人听闻测试事件（实际%d人）。" % heard_count)

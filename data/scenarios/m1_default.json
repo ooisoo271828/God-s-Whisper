@@ -2255,7 +2255,7 @@
           "suspicion": 50
         },
         "life_axis_id": "life_axis_support_juniors",
-        "initial_goal_type_id": "goal_type_support_juniors",
+        "initial_goal_type_id": "goal_type_advance_cultivation",
         "next_life_review_year_index": 2,
         "next_life_review_month_sequence": 5
       }
@@ -2342,7 +2342,7 @@
           "suspicion": 76
         },
         "life_axis_id": "life_axis_preserve_stability",
-        "initial_goal_type_id": "goal_type_preserve_stable_life",
+        "initial_goal_type_id": "goal_type_advance_cultivation",
         "next_life_review_year_index": 7,
         "next_life_review_month_sequence": 12
       }
@@ -2371,7 +2371,7 @@
           "suspicion": 36
         },
         "life_axis_id": "life_axis_preserve_stability",
-        "initial_goal_type_id": "goal_type_preserve_stable_life",
+        "initial_goal_type_id": "goal_type_advance_cultivation",
         "next_life_review_year_index": 2,
         "next_life_review_month_sequence": 8
       }
@@ -2632,7 +2632,7 @@
           "suspicion": 39
         },
         "life_axis_id": "life_axis_self_ascension",
-        "initial_goal_type_id": "goal_type_advance_cultivation",
+        "initial_goal_type_id": "goal_type_explore_world",
         "next_life_review_year_index": 8,
         "next_life_review_month_sequence": 3
       }
@@ -2661,7 +2661,7 @@
           "suspicion": 42
         },
         "life_axis_id": "life_axis_self_ascension",
-        "initial_goal_type_id": "goal_type_advance_cultivation",
+        "initial_goal_type_id": "goal_type_explore_world",
         "next_life_review_year_index": 6,
         "next_life_review_month_sequence": 9
       }
@@ -2690,7 +2690,7 @@
           "suspicion": 27
         },
         "life_axis_id": "life_axis_preserve_stability",
-        "initial_goal_type_id": "goal_type_preserve_stable_life",
+        "initial_goal_type_id": "goal_type_explore_world",
         "next_life_review_year_index": 4,
         "next_life_review_month_sequence": 9
       }
@@ -2719,7 +2719,7 @@
           "suspicion": 36
         },
         "life_axis_id": "life_axis_self_ascension",
-        "initial_goal_type_id": "goal_type_advance_cultivation",
+        "initial_goal_type_id": "goal_type_explore_world",
         "next_life_review_year_index": 7,
         "next_life_review_month_sequence": 10
       }
@@ -2748,7 +2748,7 @@
           "suspicion": 26
         },
         "life_axis_id": "life_axis_self_ascension",
-        "initial_goal_type_id": "goal_type_advance_cultivation",
+        "initial_goal_type_id": "goal_type_explore_world",
         "next_life_review_year_index": 7,
         "next_life_review_month_sequence": 12
       }
@@ -2806,7 +2806,7 @@
           "suspicion": 51
         },
         "life_axis_id": "life_axis_self_ascension",
-        "initial_goal_type_id": "goal_type_advance_cultivation",
+        "initial_goal_type_id": "goal_type_preserve_stable_life",
         "next_life_review_year_index": 4,
         "next_life_review_month_sequence": 3
       }
@@ -2864,7 +2864,7 @@
           "suspicion": 68
         },
         "life_axis_id": "life_axis_self_ascension",
-        "initial_goal_type_id": "goal_type_advance_cultivation",
+        "initial_goal_type_id": "goal_type_preserve_stable_life",
         "next_life_review_year_index": 2,
         "next_life_review_month_sequence": 11
       }
@@ -2922,7 +2922,7 @@
           "suspicion": 78
         },
         "life_axis_id": "life_axis_self_ascension",
-        "initial_goal_type_id": "goal_type_advance_cultivation",
+        "initial_goal_type_id": "goal_type_strengthen_organization",
         "next_life_review_year_index": 5,
         "next_life_review_month_sequence": 11
       }
@@ -2951,7 +2951,7 @@
           "suspicion": 29
         },
         "life_axis_id": "life_axis_self_ascension",
-        "initial_goal_type_id": "goal_type_advance_cultivation",
+        "initial_goal_type_id": "goal_type_strengthen_organization",
         "next_life_review_year_index": 6,
         "next_life_review_month_sequence": 4
       }
@@ -3009,7 +3009,7 @@
           "suspicion": 70
         },
         "life_axis_id": "life_axis_pursue_knowledge",
-        "initial_goal_type_id": "goal_type_accumulate_knowledge",
+        "initial_goal_type_id": "goal_type_strengthen_organization",
         "next_life_review_year_index": 8,
         "next_life_review_month_sequence": 4
       }
@@ -3038,7 +3038,7 @@
           "suspicion": 36
         },
         "life_axis_id": "life_axis_pursue_knowledge",
-        "initial_goal_type_id": "goal_type_accumulate_knowledge",
+        "initial_goal_type_id": "goal_type_strengthen_organization",
         "next_life_review_year_index": 2,
         "next_life_review_month_sequence": 10
       }
@@ -3125,7 +3125,7 @@
           "suspicion": 65
         },
         "life_axis_id": "life_axis_seek_freedom",
-        "initial_goal_type_id": "goal_type_explore_world",
+        "initial_goal_type_id": "goal_type_accumulate_knowledge",
         "next_life_review_year_index": 6,
         "next_life_review_month_sequence": 10
       }
@@ -3154,7 +3154,7 @@
           "suspicion": 65
         },
         "life_axis_id": "life_axis_seek_freedom",
-        "initial_goal_type_id": "goal_type_explore_world",
+        "initial_goal_type_id": "goal_type_accumulate_knowledge",
         "next_life_review_year_index": 3,
         "next_life_review_month_sequence": 12
       }
@@ -3183,7 +3183,7 @@
           "suspicion": 24
         },
         "life_axis_id": "life_axis_seek_freedom",
-        "initial_goal_type_id": "goal_type_explore_world",
+        "initial_goal_type_id": "goal_type_accumulate_knowledge",
         "next_life_review_year_index": 4,
         "next_life_review_month_sequence": 10
       }
@@ -3212,7 +3212,7 @@
           "suspicion": 25
         },
         "life_axis_id": "life_axis_seek_freedom",
-        "initial_goal_type_id": "goal_type_explore_world",
+        "initial_goal_type_id": "goal_type_support_juniors",
         "next_life_review_year_index": 8,
         "next_life_review_month_sequence": 6
       }
@@ -3241,7 +3241,7 @@
           "suspicion": 51
         },
         "life_axis_id": "life_axis_seek_freedom",
-        "initial_goal_type_id": "goal_type_explore_world",
+        "initial_goal_type_id": "goal_type_support_juniors",
         "next_life_review_year_index": 7,
         "next_life_review_month_sequence": 8
       }
@@ -3270,7 +3270,7 @@
           "suspicion": 48
         },
         "life_axis_id": "life_axis_seek_freedom",
-        "initial_goal_type_id": "goal_type_explore_world",
+        "initial_goal_type_id": "goal_type_support_juniors",
         "next_life_review_year_index": 2,
         "next_life_review_month_sequence": 3
       }
@@ -3299,7 +3299,7 @@
           "suspicion": 59
         },
         "life_axis_id": "life_axis_seek_freedom",
-        "initial_goal_type_id": "goal_type_explore_world",
+        "initial_goal_type_id": "goal_type_support_juniors",
         "next_life_review_year_index": 4,
         "next_life_review_month_sequence": 11
       }
@@ -3328,7 +3328,7 @@
           "suspicion": 46
         },
         "life_axis_id": "life_axis_seek_freedom",
-        "initial_goal_type_id": "goal_type_explore_world",
+        "initial_goal_type_id": "goal_type_support_juniors",
         "next_life_review_year_index": 3,
         "next_life_review_month_sequence": 11
       }
@@ -3357,7 +3357,7 @@
           "suspicion": 59
         },
         "life_axis_id": "life_axis_seek_freedom",
-        "initial_goal_type_id": "goal_type_explore_world",
+        "initial_goal_type_id": "goal_type_support_juniors",
         "next_life_review_year_index": 10,
         "next_life_review_month_sequence": 3
       }

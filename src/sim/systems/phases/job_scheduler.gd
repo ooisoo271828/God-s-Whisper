@@ -334,10 +334,30 @@ func _create_job_for_current_step(world_state: WorldState, character: Variant) -
 		&"mentor":
 			target_character_runtime_id = _select_colocated_character(character, world_state)
 			if target_character_runtime_id <= 0:
-				job_type = &"routine"
-				workload = ROUTINE_WORKLOAD
-				is_fallback = true
-				fallback_reason_code = &"no_colocated_social_target"
+				# 没有社交对象：主动移动去寻找他处人物，而非原地空转
+				var social_movement: Dictionary = _select_social_movement(world_state, character)
+				if not social_movement.is_empty():
+					job_type = &"move"
+					target_location_runtime_id = int(social_movement["target_location_runtime_id"])
+					route_runtime_id = int(social_movement["route_runtime_id"])
+					workload = maxi(1, ceili(float(social_movement["distance"]) * MOVEMENT_WORKLOAD_PER_DISTANCE_UNIT / MOVEMENT_DISTANCE_UNIT))
+					is_fallback = true
+					fallback_reason_code = &"seeking_social_target"
+				else:
+					# 彻底无人可社交时，轮换多种生活行为，避免单一机械空转
+					var fallback_index: int = (character.runtime_id + decision.jobs.size()) % 3
+					match fallback_index:
+						1:
+							job_type = &"cultivate"
+							workload = CULTIVATION_WORKLOAD
+						2:
+							job_type = &"routine"
+							workload = ROUTINE_WORKLOAD
+						_:
+							job_type = &"information"
+							workload = INFORMATION_WORKLOAD
+					is_fallback = true
+					fallback_reason_code = &"no_social_target_anywhere"
 			else:
 				job_type = &"socialize"
 				workload = SOCIAL_WORKLOAD
@@ -491,6 +511,32 @@ func _select_colocated_character(character: Variant, world_state: WorldState) ->
 		if runtime_id != character.runtime_id and character.decision_state.cognition.known_character_runtime_ids.has(runtime_id):
 			return runtime_id
 	return 0
+
+
+func _select_social_movement(world_state: WorldState, character: Variant) -> Dictionary:
+	# 找一个"有其他活人且可通过已知路线到达"的地点作为社交目的地
+	var current_location: Variant = world_state.map_state.get_location(character.location_runtime_id)
+	if current_location == null:
+		return {}
+	var route_ids: Array[int] = current_location.route_runtime_ids.duplicate()
+	route_ids.sort()
+	for route_runtime_id: int in route_ids:
+		if not character.decision_state.cognition.known_route_runtime_ids.has(route_runtime_id):
+			continue
+		var route: Variant = world_state.map_state.get_route(route_runtime_id)
+		if route == null:
+			continue
+		var target_id: int = route.to_location_runtime_id if route.from_location_runtime_id == character.location_runtime_id else route.from_location_runtime_id
+		if not character.decision_state.cognition.known_location_runtime_ids.has(target_id):
+			continue
+		var has_people := false
+		for other_id: int in world_state.characters.get_runtime_ids_at_location(target_id):
+			if other_id != character.runtime_id:
+				has_people = true
+				break
+		if has_people:
+			return {"distance": route.distance, "route_runtime_id": route.runtime_id, "target_location_runtime_id": target_id}
+	return {}
 
 
 func _apply_social_result(world_state: WorldState, character: Variant, target_runtime_id: int) -> void:
