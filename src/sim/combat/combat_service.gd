@@ -67,3 +67,15 @@ func to_canonical_array() -> Array[Dictionary]:
 	for instance: Variant in _instances.values():
 		result.append(instance.to_canonical_dict())
 	return result
+
+
+func restore_from_canonical_array(data: Array, world_state: Variant) -> void:
+	# 从存档恢复全部战斗实例（含进行中的实例，保证存读档确定性）
+	_instances.clear()
+	_next_instance_id = 1
+	for raw: Dictionary in data:
+		var instance: Variant = COMBAT_INSTANCE_SCRIPT.restore_from_canonical(raw, world_state)
+		if instance == null or int(instance.runtime_id) <= 0:
+			continue
+		_instances[int(instance.runtime_id)] = instance
+		_next_instance_id = maxi(_next_instance_id, int(instance.runtime_id) + 1)

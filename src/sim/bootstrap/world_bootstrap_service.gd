@@ -397,12 +397,12 @@ func _substage_for_progress(progress: int) -> int:
 
 
 func _initial_lifespan_ticks(realm_id: StringName, birth_year_offset: int = 0) -> int:
-	# 演化加速：寿元压缩（原 120/200/300/500 → 60/90/130/200 → 45/65/90/140）
+	# 演化加速：寿元压缩（原 120/200/300/500 → 60/90/130/200 → 45/65/90/140 → 55/75/105/160 调参）
 	var years := {
-		&"realm_fetal_breath": 45,
-		&"realm_qi_refining": 65,
-		&"realm_foundation": 90,
-		&"realm_zifu": 140,
+		&"realm_fetal_breath": 55,
+		&"realm_qi_refining": 75,
+		&"realm_foundation": 105,
+		&"realm_zifu": 160,
 	}
 	var realm_lifespan_years: int = int(years.get(realm_id, 60))
 	# 年龄扣减：出生越早的人物已消耗越多寿元，剩余寿元 = 境界寿元 - 已活年数

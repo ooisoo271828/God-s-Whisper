@@ -13,6 +13,7 @@ func build_canonical_state(world_state: WorldState, config_catalog: ConfigCatalo
 		"calendar_profile_id": String(config_catalog.calendar_profile_id),
 		"calendar_profile_version": config_catalog.calendar_profile_version,
 		"characters": world_state.characters.to_canonical_array(),
+		"combat": world_state.combat_service.to_canonical_array() if world_state.combat_service != null else [],
 		"creation_sequence": world_state.creation_sequence,
 		"data_manifest_hash": config_catalog.manifest_hash,
 		"data_version": config_catalog.data_version,

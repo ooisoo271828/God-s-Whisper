@@ -303,3 +303,19 @@ func to_canonical_dict() -> Dictionary:
 		"combat_log": combat_log.duplicate(),
 		"loot_results": loot_results.duplicate(),
 	}
+
+
+static func restore_from_canonical(data: Dictionary, ws: Variant) -> Variant:
+	# 从存档恢复战斗实例（含参与者当前HP、胜负状态等）
+	var instance := CombatInstance.new(
+		int(data.get("runtime_id", 0)),
+		int(data.get("initiator_runtime_id", 0)),
+		int(data.get("target_runtime_id", 0)),
+		ws
+	)
+	instance.state = int(data.get("state", State.PENDING))
+	instance.tick_count = int(data.get("tick_count", 0))
+	instance.participants.assign(data.get("participants", []))
+	instance.combat_log.assign(data.get("combat_log", []))
+	instance.loot_results.assign(data.get("loot_results", []))
+	return instance

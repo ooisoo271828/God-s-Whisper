@@ -2,7 +2,7 @@ class_name InteractionResolver
 extends RefCounted
 
 const TRADE_SCRIPT := preload("res://src/sim/economy/trade_service.gd")
-const COMBAT_INITIATION_CHANCE: int = 0  # 0% - disabled by default, set >0 after M5 combat parameter tuning
+const COMBAT_INITIATION_CHANCE: int = 5  # 5% per phase when conditions met - 战斗参数待调
 const RUMOR_WINDOW_TICKS: int = 30 * 1440 * 2  # 2 个标准月内的新事件进入传播场
 
 var _trades: RefCounted
@@ -88,7 +88,6 @@ func _attempt_combat_initiations(world_state: WorldState) -> void:
 		if not characters_by_location.has(loc_id):
 			characters_by_location[loc_id] = []
 		(characters_by_location[loc_id] as Array).append(character)
-	var personality_seed: int = world_state.draw_random_u32(&"personality")
 	for loc_id: int in characters_by_location.keys():
 		var chars: Array = characters_by_location[loc_id]
 		if chars.size() < 2:
