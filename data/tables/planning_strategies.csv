@@ -16,9 +16,8 @@ strategy_strengthen_self_for_organization,增强自身以反哺宗门,organizati
 strategy_cautious_exploration,谨慎踏查周边,exploration,exploration,,bottleneck_unknown_world,move_explore,72,-3,0,-1,0,2,false,70
 strategy_bold_exploration,主动深入未知,exploration,exploration,,bottleneck_unknown_world,move_explore,68,4,2,2,0,-1,false,80
 strategy_record_expedition,整理沿途见闻与路线,exploration,exploration,,bottleneck_unknown_world,study,60,-1,1,-1,1,2,false,85
-strategy_consolidate_safely,稳固现有生活,survival,survival,,bottleneck_stability_risk,maintain,76,-4,0,-2,1,2,false,90
-strategy_build_reserve,主动积累安全余量,survival,survival,,bottleneck_stability_risk,maintain,70,-1,2,-1,2,1,false,100
-strategy_review_life_risks,盘点风险与生活储备,survival,survival,,bottleneck_stability_risk,study,64,-2,0,-1,3,1,false,105
+strategy_seek_resource_site,外出寻找资源点,survival,survival,,bottleneck_stability_risk,move_explore,68,-2,1,0,1,1,false,101
+strategy_build_reserve,采集储备资源,survival,survival,,bottleneck_stability_risk,gather_resource,70,-1,2,-1,2,1,false,100
 strategy_systematic_study,系统整理知识,knowledge,knowledge,,bottleneck_knowledge_gap,study,66,-2,1,-2,1,2,false,110
 strategy_field_inquiry,外出求证见闻,knowledge,knowledge,,bottleneck_knowledge_gap,move_explore,68,2,2,2,0,-1,false,120
 strategy_pursue_plunder,追猎目标夺取材料,cultivation,any,issue_plunder_pursuit,bottleneck_breakthrough_material,move_hunt,90,3,2,0,0,-1,false,28

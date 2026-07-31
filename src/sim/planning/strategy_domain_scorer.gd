@@ -2,17 +2,24 @@ class_name StrategyDomainScorer
 extends RefCounted
 
 const CONTINUITY_BONUS: int = 16
-const ACCUMULATION_GAIN_PER_ACTION: int = 4
-const MAX_ACCUMULATION_GAIN: int = 16
-const SATIATION_START_AFTER: int = 2  # 第 2 次连续后开始渐进厌倦（调参 3→2）
 const SATIATION_PENALTY_PER_ACTION: int = 12
-const SATIATION_HARD_LIMIT: int = 3   # 连续 3 次同行为后强制切换方向（调参 4→3）
 const SATIATION_HARD_PENALTY: int = -200
 
-# 投入型行为：持续重复体现积累成长
-const ACCUMULATING_JOB_TYPES: Array[StringName] = [
-	&"cultivate", &"information", &"routine", &"recover",
-]
+# 行为重复厌倦的数值差异：不同行为类型有不同厌倦节奏。
+# [start_after, hard_limit]：连续 start_after 次后开始渐进厌倦，hard_limit 次后强制换向。
+# 设计原则：所有行为都被重复厌倦覆盖（制作人批示），数值体现行为特性——
+# 修炼是长周期沉浸（可坚持较久），移动/整理等快节奏行为更快厌倦。
+const SATIATION_BY_JOB_TYPE: Dictionary = {
+	&"cultivate": [3, 4],
+	&"study_technique": [2, 3],
+	&"gather_resource": [2, 3],
+	&"recover": [3, 4],
+	&"socialize": [2, 3],
+	&"move": [2, 3],
+	&"information": [2, 3],
+	&"routine": [2, 3],
+}
+const DEFAULT_SATIATION: Array[int] = [2, 3]
 
 
 func score(character: Variant, candidates: Array[Dictionary]) -> Array[Dictionary]:
@@ -32,19 +39,18 @@ func score(character: Variant, candidates: Array[Dictionary]) -> Array[Dictionar
 		if character.decision_state.current_strategy_definition_id == StringName(candidate["strategy_id"]):
 			continuity_bonus = CONTINUITY_BONUS
 		factors["continuity_bonus"] = continuity_bonus
-		# 积累收益 + 饱和厌倦（行为类型级）：坚持有回报，但长期单一会强制换向
+		# 行为重复厌倦：所有行为都受饱和覆盖，数值按行为类型差异化
 		var expected_job_type := _job_type_for_step(StringName(candidate["plan_step_kind"]))
 		var consecutive := _recent_consecutive_same_job_count(character.decision_state.jobs, expected_job_type)
-		var accumulation_gain := 0
 		var satiation_penalty := 0
 		if consecutive > 0:
-			if ACCUMULATING_JOB_TYPES.has(expected_job_type):
-				accumulation_gain = mini(MAX_ACCUMULATION_GAIN, consecutive * ACCUMULATION_GAIN_PER_ACTION)
-			if consecutive >= SATIATION_HARD_LIMIT:
+			var thresholds: Array = SATIATION_BY_JOB_TYPE.get(expected_job_type, DEFAULT_SATIATION)
+			var start_after := int(thresholds[0])
+			var hard_limit := int(thresholds[1])
+			if consecutive >= hard_limit:
 				satiation_penalty = SATIATION_HARD_PENALTY
-			elif consecutive > SATIATION_START_AFTER:
-				satiation_penalty = -((consecutive - SATIATION_START_AFTER) * SATIATION_PENALTY_PER_ACTION)
-		factors["accumulation_gain"] = accumulation_gain
+			elif consecutive > start_after:
+				satiation_penalty = -((consecutive - start_after) * SATIATION_PENALTY_PER_ACTION)
 		factors["satiation_penalty"] = satiation_penalty
 		# 社交受挫：连续无法找到社交对象时，社交策略失分，人物转向其他方向
 		var social_frustration_penalty := 0
@@ -112,4 +118,5 @@ func _job_type_for_step(step_kind: StringName) -> StringName:
 		&"gather_resource": return &"gather_resource"
 		&"study": return &"information"
 		&"attempt_challenge": return &"wilderness_challenge"
+		&"study_technique": return &"study_technique"
 	return &""

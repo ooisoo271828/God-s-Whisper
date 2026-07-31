@@ -231,16 +231,9 @@ func _complete_job(world_state: WorldState, character: Variant, job: Variant) ->
 			_apply_social_result(world_state, character, job.target_character_runtime_id)
 			job.result_code = &"social_interaction_completed"
 		&"information":
-			_apply_information_result(world_state, character, job.target_character_runtime_id)
+			# 打听消息：几率获得世界流言/情报（真实信息产出，见 _apply_information_result）
+			succeeded = _apply_information_result(world_state, character, job.target_character_runtime_id)
 			job.result_code = &"information_action_completed"
-			_investigate_local_rumors(world_state, character)
-		&"routine":
-			character.livelihood_state.routine_action_count += 1
-			if job.is_fallback:
-				character.livelihood_state.fallback_action_count += 1
-			character.livelihood_state.last_result_code = &"fallback_routine_completed" if job.is_fallback else &"routine_completed"
-			character.livelihood_state.version += 1
-			job.result_code = character.livelihood_state.last_result_code
 		&"wilderness_challenge":
 			var challenge_result: Dictionary = _resolve_wilderness_challenge(world_state, character, job)
 			succeeded = bool(challenge_result["job_succeeded"])
@@ -329,8 +322,9 @@ func _create_job_for_current_step(world_state: WorldState, character: Variant) -
 		&"move_resource":
 			var resource_movement: Dictionary = _select_resource_movement(world_state, character)
 			if resource_movement.is_empty():
-				job_type = &"routine"
-				workload = ROUTINE_WORKLOAD
+				# 无已知资源路径：改为打听消息（真实信息产出），而非空转
+				job_type = &"information"
+				workload = INFORMATION_WORKLOAD
 				is_fallback = true
 				fallback_reason_code = &"no_known_resource_path"
 			else:
@@ -344,8 +338,9 @@ func _create_job_for_current_step(world_state: WorldState, character: Variant) -
 		&"gather_resource":
 			var current_location: Variant = world_state.map_state.get_location(character.location_runtime_id)
 			if current_location == null or current_location.location_type != &"resource_site":
-				job_type = &"routine"
-				workload = ROUTINE_WORKLOAD
+				# 不在资源点：改为打听消息（真实信息产出）
+				job_type = &"information"
+				workload = INFORMATION_WORKLOAD
 				is_fallback = true
 				fallback_reason_code = &"resource_site_unavailable"
 			else:
@@ -371,8 +366,8 @@ func _create_job_for_current_step(world_state: WorldState, character: Variant) -
 							job_type = &"cultivate"
 							workload = CULTIVATION_WORKLOAD
 						2:
-							job_type = &"routine"
-							workload = ROUTINE_WORKLOAD
+							job_type = &"recover"
+							workload = maxi(MINUTES_PER_STANDARD_DAY, character.vital_state.injury_severity * MINUTES_PER_STANDARD_DAY)
 						_:
 							job_type = &"information"
 							workload = INFORMATION_WORKLOAD
@@ -386,19 +381,23 @@ func _create_job_for_current_step(world_state: WorldState, character: Variant) -
 			workload = INFORMATION_WORKLOAD
 			target_character_runtime_id = _select_colocated_character(character, world_state)
 		&"maintain":
-			job_type = &"routine"
-			workload = ROUTINE_WORKLOAD
+			# 维持步骤（防御残留）：改为打听消息（真实信息产出）
+			job_type = &"information"
+			workload = INFORMATION_WORKLOAD
+			is_fallback = true
+			fallback_reason_code = &"maintain_legacy_step"
 		&"organization_support":
-			job_type = &"routine"
-			workload = ROUTINE_WORKLOAD
+			# 组织事务步骤（无专门实现）：改为打听消息（真实信息产出）
+			job_type = &"information"
+			workload = INFORMATION_WORKLOAD
 			is_fallback = true
 			fallback_reason_code = &"organization_job_not_implemented"
 		&"attempt_challenge":
 			var location: Variant = world_state.map_state.get_location(character.location_runtime_id)
 			var challenge: Dictionary = {} if location == null else _challenge_by_location_id.get(location.definition_id, {})
 			if challenge.is_empty():
-				job_type = &"routine"
-				workload = ROUTINE_WORKLOAD
+				job_type = &"information"
+				workload = INFORMATION_WORKLOAD
 				is_fallback = true
 				fallback_reason_code = &"challenge_no_longer_available"
 			else:
@@ -752,29 +751,40 @@ func _apply_social_result(world_state: WorldState, character: Variant, target_ru
 	character.livelihood_state.version += 1
 
 
-func _apply_information_result(world_state: WorldState, character: Variant, target_runtime_id: int) -> void:
-	var cognition: Variant = character.decision_state.cognition
-	var target: Variant = world_state.characters.get_character(target_runtime_id)
-	if target != null:
-		var route_ids: Array[int] = target.decision_state.cognition.known_route_runtime_ids.duplicate()
-		route_ids.sort()
-		for route_runtime_id: int in route_ids:
-			if cognition.known_route_runtime_ids.has(route_runtime_id):
-				continue
-			var route: Variant = world_state.map_state.get_route(route_runtime_id)
-			if route == null:
-				continue
-			cognition.add_known_route(route_runtime_id)
-			for location_runtime_id: int in [route.from_location_runtime_id, route.to_location_runtime_id]:
-				cognition.add_known_location(location_runtime_id)
-				var location: Variant = world_state.map_state.get_location(location_runtime_id)
-				if location != null:
-					cognition.add_known_cell(location.cell_runtime_id)
-			cognition.version += 1
-			break
+func _apply_information_result(world_state: WorldState, character: Variant, target_runtime_id: int) -> bool:
+	# 打听消息：从所在地传播场打探流言（真实信息产出）
+	# 结果：50% 几率获得一条流言（进见闻）；若传播场有物品传闻，额外 15% 几率获得具体情报（谁在某地有某物 → 追猎线索）
+	if world_state == null or character == null:
+		return false
+	var gained := false
+	var field: Variant = world_state.rumor_fields.get_field(character.location_runtime_id)
+	if field != null:
+		var rumors: Array[Dictionary] = field.get_recent_rumors(4)
+		var rumor_roll: int = world_state.draw_random_u32(&"combat_initiation") % 100
+		if rumor_roll < 50 and not rumors.is_empty():
+			var rumor: Dictionary = rumors[rumor_roll % rumors.size()]
+			character.decision_state.cognition.hear_rumor(rumor)
+			gained = true
+		# 具体情报：从传播场提取"谁持有某物"线索（与追猎/抢夺联动）
+		var intel_roll: int = world_state.draw_random_u32(&"combat_initiation") % 100
+		if intel_roll < 15:
+			for candidate: Dictionary in rumors:
+				var item_id := int(candidate.get("item_id", 0))
+				if item_id <= 0:
+					continue
+				var item: Variant = world_state.items.get_item(item_id)
+				if item == null:
+					continue
+				# 情报进入认知：人物知道"某人持有某物"（后续追猎议题可据此生成）
+				character.knowledge_state.gain_knowledge(
+					&"item", item.definition_id, character.knowledge_state.LEVEL_HEARD, &"intel", world_state.absolute_sim_tick
+				)
+				gained = true
+				break
 	character.livelihood_state.information_action_count += 1
 	character.livelihood_state.last_result_code = &"information_action_completed"
 	character.livelihood_state.version += 1
+	return gained
 
 
 func _resolve_resource_issues(decision: Variant) -> void:

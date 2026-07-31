@@ -39,8 +39,8 @@ func run() -> Array[String]:
 	_expect_equal(failures, first_job.job_type, &"move", "资源不足且已知资源地点时应先创建前往资源点的移动 Job。")
 	_expect_equal(failures, first_job.target_location_runtime_id, resource_site_runtime_id, "资源移动 Job 应指向已知资源地点。")
 	_expect_true(failures, _has_job_type(world, &"socialize"), "关系目标人物应产生基础社交 Job。")
-	_expect_true(failures, _has_job_type(world, &"information"), "知识目标人物应产生基础信息 Job。")
-	_expect_true(failures, _has_job_type(world, &"routine"), "生存目标或不可执行步骤应产生可见日常 Job。")
+	_expect_true(failures, _has_job_type(world, &"information"), "知识目标或生存目标人物应产生打听消息/整理行为 Job。")
+	_expect_true(failures, _has_job_type(world, &"gather_resource") or _has_job_type(world, &"information"), "生存目标应产生真实行为 Job（采集或打听）。")
 	_expect_true(failures, _has_visible_fallback(world), "没有普通执行目标时应生成带稳定原因码的可见保底 Job。")
 
 	_run_month(failures, orchestrator, "抵达资源点月")

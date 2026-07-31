@@ -463,7 +463,7 @@
    "format": "csv",
    "schema_version": 1,
    "load_order": 47,
-   "sha256": "c11d45ce6c429246ae040025feca25c5a7723a383521e4c03c2fea078eec9ee5",
+   "sha256": "d007ab7107b91f21191bb7c6f50ff660e46fa40421af4b0be0c3cad68afe43b6",
    "columns": [
     {
      "name": "strategy_id",
