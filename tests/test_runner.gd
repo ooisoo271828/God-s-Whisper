@@ -38,6 +38,7 @@ const TEST_SUITES: Array[Script] = [
 	preload("res://tests/unit/test_m48_lifespan_and_death.gd"),
 	preload("res://tests/unit/test_m49_population_recruitment.gd"),
 	preload("res://tests/unit/test_m51_combat.gd"),
+	preload("res://tests/unit/test_m53_rumor.gd"),
 	preload("res://tests/unit/test_observation_information_windows.gd"),
 	preload("res://tests/unit/test_m1_workbench_scene.gd"),
 	preload("res://tests/unit/test_m1_long_regression.gd"),

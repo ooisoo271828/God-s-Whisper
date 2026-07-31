@@ -8,6 +8,7 @@ const FLOW_STATE_SCRIPT := preload("res://src/sim/state/flow/simulation_flow_sta
 const ITEM_COLLECTION_SCRIPT := preload("res://src/sim/state/items/world_item_collection.gd")
 
 const COMBAT_SERVICE_SCRIPT := preload("res://src/sim/combat/combat_service.gd")
+const RUMOR_FIELD_COLLECTION_SCRIPT := preload("res://src/sim/state/world/rumor_field_collection.gd")
 
 var world_seed: int = 0
 var is_initialized: bool = false
@@ -28,6 +29,7 @@ var scenario_definition_id: StringName = &""
 var last_recruitment_batch_absolute_year: int = 0
 var recruitment_batch_count: int = 0
 var combat_service: Variant  # CombatService
+var rumor_fields: Variant  # RumorFieldCollection
 
 var absolute_sim_tick: int:
 	get:
@@ -55,6 +57,7 @@ func initialize(seed: int, data_version: String = "", data_manifest_hash: String
 	last_recruitment_batch_absolute_year = 0
 	recruitment_batch_count = 0
 	combat_service = COMBAT_SERVICE_SCRIPT.new()
+	rumor_fields = RUMOR_FIELD_COLLECTION_SCRIPT.new()
 	world_seed = seed
 	is_initialized = true
 	_record_world_initialized_event(data_version, data_manifest_hash)

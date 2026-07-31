@@ -26,6 +26,7 @@ func build_canonical_state(world_state: WorldState, config_catalog: ConfigCatalo
 		"pending_events": world_state.event_queue.to_canonical_array(),
 		"random": world_state.random_streams.get_authoritative_state_snapshot(),
 		"recruitment_batch_count": world_state.recruitment_batch_count,
+		"rumor_fields": world_state.rumor_fields.to_canonical_array() if world_state.rumor_fields != null else [],
 		"rules_version": ConfigService.CURRENT_RULES_VERSION,
 		"scenario_definition_id": String(world_state.scenario_definition_id),
 		"sim_tick": world_state.absolute_sim_tick,

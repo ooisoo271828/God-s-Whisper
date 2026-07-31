@@ -127,8 +127,7 @@ func _binary_payload_hash(payload: Dictionary) -> String:
 
 
 func _restore_world(payload: Dictionary, errors: Array[String]) -> WorldState:
-	for key: String in ["world_seed", "sim_tick", "next_runtime_id", "creation_sequence", "time_state_version", "scenario_definition_id", "last_recruitment_batch_absolute_year", "recruitment_batch_count", "map", "characters", "organizations", "items", "trade_offers", "flow", "events", "pending_events", "random_full"]:
-		if not payload.has(key):
+	for key: String in ["world_seed", "sim_tick", "next_runtime_id", "creation_sequence", "time_state_version", "scenario_definition_id", "last_recruitment_batch_absolute_year", "recruitment_batch_count", "map", "characters", "organizations", "items", "trade_offers", "flow", "events", "pending_events", "random_full"]:		if not payload.has(key):
 			errors.append("存档payload缺少字段：%s。" % key)
 	if not errors.is_empty():
 		return null
@@ -150,6 +149,7 @@ func _restore_world(payload: Dictionary, errors: Array[String]) -> WorldState:
 	_restore_organizations(world, payload["organizations"], errors)
 	_restore_items(world, payload["items"], errors)
 	world.trade_offers.assign(payload["trade_offers"])
+	_restore_rumor_fields(world, payload.get("rumor_fields", []), errors)
 	_restore_flow(world, payload["flow"])
 	_restore_events(world, payload["events"], payload["pending_events"], errors)
 	return world
@@ -265,6 +265,23 @@ func _restore_items(world: WorldState, values: Array, errors: Array[String]) -> 
 		var item := ITEM_SCRIPT.new()
 		_assign(item, raw)
 		if not world.items.add(item): errors.append("读档重建物品失败：%s。" % raw.get("runtime_id", 0))
+
+
+func _restore_rumor_fields(world: WorldState, data: Array, errors: Array[String]) -> void:
+	if not data is Array:
+		return
+	for raw: Dictionary in data:
+		var location_id := int(raw.get("location_runtime_id", 0))
+		if location_id <= 0:
+			continue
+		var field: Variant = world.rumor_fields.get_or_create_field(location_id)
+		for rumor: Dictionary in raw.get("rumors", []):
+			field.add_rumor(
+				StringName(rumor.get("event_type", "")),
+				int(rumor.get("actor_id", 0)), int(rumor.get("target_id", 0)), int(rumor.get("item_id", 0)),
+				int(rumor.get("sim_tick", 0)), StringName(rumor.get("importance", "important")),
+				String(rumor.get("summary", ""))
+			)
 
 
 func _restore_flow(world: WorldState, data: Dictionary) -> void:

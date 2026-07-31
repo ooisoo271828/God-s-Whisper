@@ -3,6 +3,7 @@ extends RefCounted
 
 const TRADE_SCRIPT := preload("res://src/sim/economy/trade_service.gd")
 const COMBAT_INITIATION_CHANCE: int = 0  # 0% - disabled by default, set >0 after M5 combat parameter tuning
+const RUMOR_WINDOW_TICKS: int = 30 * 1440 * 2  # 2 个标准月内的新事件进入传播场
 
 var _trades: RefCounted
 
@@ -16,7 +17,63 @@ func execute(world_state: WorldState) -> Array[String]:
 	if errors.is_empty():
 		_trades.expire_due_offers(world_state)
 	_attempt_combat_initiations(world_state)
+	_propagate_rumors(world_state)
+	_characters_hear_rumors(world_state)
 	return errors
+
+
+# 传播场：从事件库取出本Tick及之前的重要事件，注入对应地点传播场
+func _propagate_rumors(world_state: WorldState) -> void:
+	if world_state == null or world_state.rumor_fields == null:
+		return
+	world_state.rumor_fields.expire_all(world_state.absolute_sim_tick)
+	var recent: Array = world_state.event_store.get_recent_events(64)
+	for event: DomainEvent in recent:
+		if int(event.world_tick) < world_state.absolute_sim_tick - RUMOR_WINDOW_TICKS:
+			continue
+		var payload: Dictionary = event.structured_payload
+		var location_id := int(payload.get("location_runtime_id", 0))
+		if location_id <= 0:
+			location_id = int(payload.get("cell_runtime_id", 0))
+			if location_id > 0:
+				location_id = 0  # cell 不是 location，跳过
+		if location_id <= 0:
+			# 尝试从 actor 位置推导
+			if not event.actor_ids.is_empty():
+				var actor: Variant = world_state.characters.get_character(int(event.actor_ids[0]))
+				if actor != null:
+					location_id = actor.location_runtime_id
+		if location_id <= 0:
+			continue
+		var importance: StringName = &"important"
+		var field: Variant = world_state.rumor_fields.get_or_create_field(location_id)
+		var actor_id: int = int(payload.get("character_runtime_id", 0)) if payload.has("character_runtime_id") else (int(event.actor_ids[0]) if not event.actor_ids.is_empty() else 0)
+		field.add_rumor(
+			event.event_type, actor_id,
+			int(payload.get("target_runtime_id", 0)), int(payload.get("item_runtime_id", 0)),
+			int(event.world_tick), importance, _rumor_summary(event)
+		)
+
+
+func _rumor_summary(event: DomainEvent) -> String:
+	var payload: Dictionary = event.structured_payload
+	return "%s: %s" % [String(event.result_code), JSON.stringify(payload).left(60)]
+
+
+# 人物见闻：同地点人物听闻传播场中的近期事件
+func _characters_hear_rumors(world_state: WorldState) -> void:
+	if world_state == null or world_state.rumor_fields == null:
+		return
+	for character_runtime_id: int in world_state.characters.get_runtime_ids():
+		var character: Variant = world_state.characters.get_character(character_runtime_id)
+		if character == null or character.life_state != &"alive":
+			continue
+		var field: Variant = world_state.rumor_fields.get_field(character.location_runtime_id)
+		if field == null:
+			continue
+		var rumors: Array[Dictionary] = field.get_recent_rumors(3)
+		for rumor: Dictionary in rumors:
+			character.cognition_state.hear_rumor(rumor)
 
 
 func _attempt_combat_initiations(world_state: WorldState) -> void:
