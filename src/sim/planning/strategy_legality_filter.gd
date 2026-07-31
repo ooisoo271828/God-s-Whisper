@@ -113,19 +113,13 @@ func _has_studyable_technique(world_state: WorldState, character: Variant) -> bo
 
 
 func _has_hunt_target(world_state: WorldState, character: Variant) -> bool:
-	# 存在活跃追猎议题且目标地点已知路线可达
+	# 存在活跃追猎议题且目标地点与当前位置不同（路线未知也可探索式接近）
 	for issue: Variant in character.decision_state.issues:
 		if issue.issue_type_id != &"issue_plunder_pursuit" or not issue.is_active():
 			continue
 		var target_location_id := int(issue.evidence.get("holder_location_runtime_id", 0))
-		if target_location_id <= 0 or target_location_id == character.location_runtime_id:
-			continue
-		var location: Variant = world_state.map_state.get_location(character.location_runtime_id)
-		if location == null:
-			continue
-		for route_runtime_id: int in location.route_runtime_ids:
-			if character.decision_state.cognition.known_route_runtime_ids.has(route_runtime_id):
-				return true
+		if target_location_id > 0 and target_location_id != character.location_runtime_id:
+			return true
 	return false
 
 

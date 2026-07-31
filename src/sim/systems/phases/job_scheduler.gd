@@ -571,7 +571,8 @@ func _select_resource_movement(world_state: WorldState, character: Variant) -> D
 
 
 func _select_hunt_movement(world_state: WorldState, character: Variant) -> Dictionary:
-	# 追猎定向移动：前往活跃追猎议题所指的持有者所在地点
+	# 追猎定向移动：前往活跃追猎议题所指的持有者所在地点。
+	# 直达路线优先；否则选"朝目标方向最近"的已知路线，逐步接近未知地点。
 	for issue: Variant in character.decision_state.issues:
 		if issue.issue_type_id != &"issue_plunder_pursuit" or not issue.is_active():
 			continue
@@ -583,6 +584,7 @@ func _select_hunt_movement(world_state: WorldState, character: Variant) -> Dicti
 			continue
 		var route_ids: Array[int] = location.route_runtime_ids.duplicate()
 		route_ids.sort()
+		# 1) 直达目标地点
 		for route_runtime_id: int in route_ids:
 			if not character.decision_state.cognition.known_route_runtime_ids.has(route_runtime_id):
 				continue
@@ -592,6 +594,38 @@ func _select_hunt_movement(world_state: WorldState, character: Variant) -> Dicti
 			var other_id: int = route.to_location_runtime_id if route.from_location_runtime_id == character.location_runtime_id else route.from_location_runtime_id
 			if other_id == target_location_id:
 				return {"distance": route.distance, "route_runtime_id": route.runtime_id, "target_location_runtime_id": target_location_id}
+		# 2) 启发式：朝目标方向最近的已知路线（需要目标格子坐标）
+		var target_location: Variant = world_state.map_state.get_location(target_location_id)
+		if target_location == null:
+			return {}
+		var target_cell: Variant = world_state.map_state.get_cell(target_location.cell_runtime_id)
+		if target_cell == null:
+			return {}
+		var current_cell: Variant = world_state.map_state.get_cell(location.cell_runtime_id)
+		if current_cell == null:
+			return {}
+		var best: Dictionary = {}
+		var best_score := 0
+		for route_runtime_id: int in route_ids:
+			if not character.decision_state.cognition.known_route_runtime_ids.has(route_runtime_id):
+				continue
+			var route: Variant = world_state.map_state.get_route(route_runtime_id)
+			if route == null:
+				continue
+			var other_id: int = route.to_location_runtime_id if route.from_location_runtime_id == character.location_runtime_id else route.from_location_runtime_id
+			var other_location: Variant = world_state.map_state.get_location(other_id)
+			if other_location == null:
+				continue
+			var other_cell: Variant = world_state.map_state.get_cell(other_location.cell_runtime_id)
+			if other_cell == null:
+				continue
+			var before_distance: int = absi(int(target_cell.x) - int(current_cell.x)) + absi(int(target_cell.y) - int(current_cell.y))
+			var after_distance: int = absi(int(target_cell.x) - int(other_cell.x)) + absi(int(target_cell.y) - int(other_cell.y))
+			var score := before_distance - after_distance
+			if score > best_score:
+				best_score = score
+				best = {"distance": route.distance, "route_runtime_id": route.runtime_id, "target_location_runtime_id": other_id}
+		return best
 	return {}
 
 
