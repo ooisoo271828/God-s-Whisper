@@ -19,6 +19,7 @@ func build_canonical_state(world_state: WorldState, config_catalog: ConfigCatalo
 		"data_version": config_catalog.data_version,
 		"events": world_state.event_store.to_canonical_array(),
 		"flow": world_state.flow_state.to_canonical_dict(),
+		"hatred_entries": world_state.hatred_entries.duplicate(true),
 		"items": world_state.items.to_canonical_array(),
 		"last_recruitment_batch_absolute_year": world_state.last_recruitment_batch_absolute_year,
 		"map": world_state.map_state.to_canonical_dict(),

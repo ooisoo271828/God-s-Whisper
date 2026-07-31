@@ -23,6 +23,7 @@ var is_focus_character: bool = false
 var died_sim_tick: int = -1
 var death_cause_code: StringName = &""
 var death_source_event_id: int = 0
+var murdered_by_runtime_id: int = 0  # 战斗致死的凶手（复仇种子）
 var estate_settled: bool = false
 var decision_state
 var vital_state
@@ -49,6 +50,7 @@ func to_canonical_dict() -> Dictionary:
 		"definition_id": String(definition_id),
 		"death_cause_code": String(death_cause_code),
 		"death_source_event_id": death_source_event_id,
+		"murdered_by_runtime_id": murdered_by_runtime_id,
 		"decision_state": {} if decision_state == null else decision_state.to_canonical_dict(),
 		"display_name": display_name,
 		"died_sim_tick": died_sim_tick,

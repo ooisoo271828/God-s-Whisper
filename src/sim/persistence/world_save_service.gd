@@ -152,6 +152,7 @@ func _restore_world(payload: Dictionary, errors: Array[String]) -> WorldState:
 	_restore_rumor_fields(world, payload.get("rumor_fields", []), errors)
 	if world.combat_service != null:
 		world.combat_service.restore_from_canonical_array(payload.get("combat", []), world)
+	world.hatred_entries.assign(payload.get("hatred_entries", []))
 	_restore_flow(world, payload["flow"])
 	_restore_events(world, payload["events"], payload["pending_events"], errors)
 	return world

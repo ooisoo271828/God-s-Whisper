@@ -108,7 +108,9 @@ func _attempt_combat_initiations(world_state: WorldState) -> void:
 		var chars: Array = characters_by_location[loc_id]
 		if chars.size() < 2:
 			continue
-		# 先处理"动机抢夺"：人物需要某物品且知晓他人持有 → 发起抢夺
+		# 先处理复仇：同地存在仇恨目标时高概率发起战斗
+		_attempt_vengeance_combat(world_state, chars)
+		# 再处理"动机抢夺"：人物需要某物品且知晓他人持有 → 发起抢夺
 		_attempt_motivated_plunder(world_state, chars)
 		# 再处理随机冲突（无明确动机但同处一地、高冒险者可能滋事）
 		chars.sort_custom(func(a: Variant, b: Variant) -> bool:
@@ -137,6 +139,46 @@ func _attempt_combat_initiations(world_state: WorldState) -> void:
 					var combat_id: int = world_state.combat_service.initiate_combat(attacker.runtime_id, target.runtime_id, world_state)
 					if combat_id > 0:
 						world_state.event_store.append(_combat_event(combat_id, attacker.runtime_id, target.runtime_id, world_state))
+
+
+# 复仇：同地存在仇恨目标（死者亲友）时，高概率向凶手发起战斗
+func _attempt_vengeance_combat(world_state: WorldState, chars: Array) -> void:
+	if world_state == null or world_state.hatred_entries.is_empty():
+		return
+	var already_combat: Dictionary = {}
+	for p: Variant in chars:
+		if _has_active_combat(world_state, p.runtime_id):
+			already_combat[p.runtime_id] = true
+	for avenger: Variant in chars:
+		if avenger.decision_state.foreground_job_runtime_id > 0 or already_combat.has(avenger.runtime_id):
+			continue
+		var target_id := 0
+		for hatred: Dictionary in world_state.hatred_entries:
+			if int(hatred["hater_runtime_id"]) == avenger.runtime_id:
+				target_id = int(hatred["target_runtime_id"])
+				break
+		if target_id <= 0 or already_combat.has(target_id):
+			continue
+		var found := false
+		for candidate: Variant in chars:
+			if candidate.runtime_id == target_id and candidate.life_state == &"alive":
+				found = true
+				break
+		if not found:
+			continue
+		var eff: Dictionary = avenger.decision_state.personality.get_effective_values()
+		var risk: int = int(eff.get("risk_taking", 50))
+		var base_chance := 60
+		if risk < 40:
+			base_chance -= 20
+		var roll: int = world_state.draw_random_u32(&"combat_initiation") % 100
+		if roll >= base_chance:
+			continue
+		var combat_id: int = world_state.combat_service.initiate_combat(avenger.runtime_id, target_id, world_state)
+		if combat_id > 0:
+			world_state.event_store.append(_combat_event(combat_id, avenger.runtime_id, target_id, world_state, &"vengeance"))
+			already_combat[avenger.runtime_id] = true
+			already_combat[target_id] = true
 
 
 # 动机抢夺：人物有明确资源需求（突破材料等），知晓同地他人持有，即发起抢夺战斗

@@ -31,6 +31,7 @@ var recruitment_batch_count: int = 0
 var combat_service: Variant  # CombatService
 var rumor_fields: Variant  # RumorFieldCollection
 var combat_enabled: bool = false  # 默认关闭；真实模拟入口（SimulationSession）开启，固定场景测试保持关闭
+var hatred_entries: Array[Dictionary] = []  # 复仇仇恨表 {hater_runtime_id, target_runtime_id, established_sim_tick, reason}
 
 var absolute_sim_tick: int:
 	get:
@@ -59,6 +60,7 @@ func initialize(seed: int, data_version: String = "", data_manifest_hash: String
 	recruitment_batch_count = 0
 	combat_service = COMBAT_SERVICE_SCRIPT.new()
 	rumor_fields = RUMOR_FIELD_COLLECTION_SCRIPT.new()
+	hatred_entries.clear()
 	world_seed = seed
 	is_initialized = true
 	_record_world_initialized_event(data_version, data_manifest_hash)

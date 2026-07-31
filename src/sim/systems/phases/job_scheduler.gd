@@ -116,9 +116,10 @@ func execute(world_state: WorldState) -> Array[String]:
 		var combat_results: Array[Dictionary] = world_state.combat_service.process_all_combat_ticks(5)
 		for result: Dictionary in combat_results:
 			var fatal_ids: Array = result.get("fatal_runtime_ids", [])
+			var winner_id := int(result.get("winner_runtime_id", 0))
 			for fatal_id: Variant in fatal_ids:
 				if _death != null:
-					var death_result: Dictionary = _death.settle_death(world_state, int(fatal_id), &"combat_defeat")
+					var death_result: Dictionary = _death.settle_death(world_state, int(fatal_id), &"combat_defeat", 0, winner_id)
 					errors.append_array(death_result.get("errors", []))
 					_event_specs.append_array(death_result.get("event_specs", []))
 			_propagate_combat_rumor(world_state, result)
