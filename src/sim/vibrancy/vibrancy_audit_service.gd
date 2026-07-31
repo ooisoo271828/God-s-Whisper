@@ -29,6 +29,7 @@ func build_report(session: RefCounted, months: int, character_count: int = 40) -
 	_collect_temporal(session, months, report)
 	_collect_narrative(session, months, report)
 	_collect_growth(session, report)
+	_collect_territory(session, report)
 	_collect_robots(session, months, report)
 	_collect_trajectories(session, months, report, character_count)
 	return report
@@ -82,6 +83,12 @@ func format_markdown(report: Dictionary) -> String:
 			float(m.get("avg_cultivation_progress", 0.0)), int(m.get("max_cultivation_progress", 0)),
 			int(m.get("total_progression_history_entries", 0)), int(m.get("technique_mastered_count", 0)),
 			int(m.get("total_knowledge_entries", 0)),
+		],
+		"",
+		"## F+. 领地与宗门扩张",
+		"- 总领地格：%d；领地扩张事件：%d；各宗门领地：%s" % [
+			int(m.get("total_territory_cells", 0)), int(m.get("territory_claimed_count", 0)),
+			str(m.get("territory_per_organization", {})),
 		],
 		"",
 		"## G. 机器人特征（硬伤）",
@@ -294,6 +301,35 @@ func _collect_growth(session: RefCounted, report: Dictionary) -> void:
 	m["total_progression_history_entries"] = total_history
 	m["technique_mastered_count"] = mastered
 	m["total_knowledge_entries"] = total_knowledge
+
+
+# ---- 领地与宗门扩张 ----
+func _collect_territory(session: RefCounted, report: Dictionary) -> void:
+	var m: Dictionary = report["metrics"]
+	var world: Variant = session.get_world_state_reference() if session.has_method("get_world_state_reference") else null
+	var org_territories: Dictionary = {}
+	var total_territory := 0
+	if world != null:
+		for org_id: int in world.organizations.get_runtime_ids():
+			var org: Variant = world.organizations.get_organization(org_id)
+			if org == null:
+				continue
+			org_territories[org.display_name] = org.territory_cell_runtime_ids.size()
+			total_territory += org.territory_cell_runtime_ids.size()
+	m["territory_per_organization"] = org_territories
+	m["total_territory_cells"] = total_territory
+	# 领地扩张事件统计
+	var claimed_events := 0
+	var territory_event_types := {}
+	if world != null:
+		for event in world.event_store.to_canonical_array():
+			var et := String(event.get("event_type", ""))
+			if et == "territory_claimed":
+				claimed_events += 1
+				var org_display := str(event.get("structured_payload", {}).get("organization_runtime_id", "?"))
+				territory_event_types[et] = int(territory_event_types.get(et, 0)) + 1
+	m["territory_claimed_count"] = claimed_events
+	m["territory_event_types"] = territory_event_types
 
 
 # ---- G. 机器人特征 ----
