@@ -154,6 +154,11 @@ func calculate_state_hash() -> String:
 	return StateHashService.new().calculate(_world_state, _config_catalog)
 
 
+func get_world_state_reference() -> Variant:
+	# 只读诊断访问：供健康审计与测试使用，调用方不得修改权威状态
+	return _world_state
+
+
 func start_month() -> CommandExecutionResult:
 	if _orchestrator == null:
 		return _make_uninitialized_result()

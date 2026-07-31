@@ -36,6 +36,7 @@ func build_report(session: RefCounted, months: int = 24) -> Dictionary:
 	_audit_world_feed(session, observed_months, report)
 	_audit_organizations(session, overview.absolute_sim_tick, report)
 	_audit_m4_metrics(session, report)
+	_audit_m5_metrics(session, report)
 	_finalize_status(report)
 	return report
 
@@ -68,6 +69,11 @@ func format_markdown(report: Dictionary) -> String:
 		"- 人口：%d；负资源人物：%d；超长突破：%d；SimTick %d" % [
 			int(metrics.get("population_count", 0)), int(metrics.get("resource_negative_count", 0)),
 			int(metrics.get("long_breakthrough_count", 0)), int(metrics.get("total_sim_tick", 0)),
+		],
+		"- 传播场：%d 个，%d 条传闻；人物见闻 %d 条；知识条目 %d；活动战斗 %d" % [
+			int(metrics.get("rumor_field_count", 0)), int(metrics.get("total_rumors_in_fields", 0)),
+			int(metrics.get("total_rumors_heard_by_characters", 0)), int(metrics.get("total_knowledge_entries", 0)),
+			int(metrics.get("active_combat_count", 0)),
 		],
 	]
 	_append_markdown_findings(lines, "失败", report.get("failures", []))
@@ -273,6 +279,42 @@ func _audit_m4_metrics(session: RefCounted, report: Dictionary) -> void:
 		total_items += int(metrics.get("organization_item_count", 0))
 	var world_overview: RefCounted = session.get_world_overview()
 	metrics["total_sim_tick"] = world_overview.absolute_sim_tick
+
+
+func _audit_m5_metrics(session: RefCounted, report: Dictionary) -> void:
+	var metrics: Dictionary = report["metrics"]
+	var rumor_field_count := 0
+	var total_rumors := 0
+	var total_knowledge_entries := 0
+	var total_rumors_heard := 0
+	var world: Variant = _access_world(session)
+	if world != null:
+		if world.rumor_fields != null:
+			for field: Variant in world.rumor_fields.get_all_fields():
+				rumor_field_count += 1
+				total_rumors += field.get_recent_rumors(64).size()
+		for character_runtime_id: int in world.characters.get_runtime_ids():
+			var character: Variant = world.characters.get_character(character_runtime_id)
+			if character == null:
+				continue
+			if character.knowledge_state != null:
+				total_knowledge_entries += character.knowledge_state.get_entry_count()
+			if character.decision_state != null and character.decision_state.cognition != null:
+				total_rumors_heard += character.decision_state.cognition.recent_rumors.size()
+	metrics["rumor_field_count"] = rumor_field_count
+	metrics["total_rumors_in_fields"] = total_rumors
+	metrics["total_knowledge_entries"] = total_knowledge_entries
+	metrics["total_rumors_heard_by_characters"] = total_rumors_heard
+	var combat_count := 0
+	if world != null and world.combat_service != null:
+		combat_count = world.combat_service.get_active_combat_count()
+	metrics["active_combat_count"] = combat_count
+
+
+func _access_world(session: RefCounted) -> Variant:
+	if session == null or not session.has_method("get_world_state_reference"):
+		return null
+	return session.get_world_state_reference()
 
 
 func _dominant_count(counts: Dictionary) -> Dictionary:

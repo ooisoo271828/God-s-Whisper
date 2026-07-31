@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "scenarios": [
+    {
+      "id": "A",
+      "display_name": "战斗属性与技能",
+      "test_suite": "res://tests/unit/test_m51_combat.gd",
+      "evidence": "4属性、Tick制交战、减法公式与技能选择正常运行"
+    },
+    {
+      "id": "B",
+      "display_name": "战斗收口与致死",
+      "test_suite": "res://tests/unit/test_m54_57_integration.gd",
+      "evidence": "战斗致死接入统一死亡服务并记录原因"
+    },
+    {
+      "id": "C",
+      "display_name": "战利品与遗产",
+      "test_suite": "res://tests/unit/test_m54_57_integration.gd",
+      "evidence": "战斗后物品转移与遗产收口不复制"
+    },
+    {
+      "id": "D",
+      "display_name": "信息传播场",
+      "test_suite": "res://tests/unit/test_m53_rumor.gd",
+      "evidence": "事件注入传播场、同地点人物听闻、TTL过期"
+    },
+    {
+      "id": "E",
+      "display_name": "痕迹调查",
+      "test_suite": "res://tests/unit/test_m53_rumor.gd",
+      "evidence": "信息行为读取传播场传闻纳入认知"
+    },
+    {
+      "id": "F",
+      "display_name": "知识库四档",
+      "test_suite": "res://tests/unit/test_m54_57_integration.gd",
+      "evidence": "稀疏知识条目、档位升降、功法掌握自动获知识"
+    },
+    {
+      "id": "G",
+      "display_name": "历史沉淀",
+      "test_suite": "res://tests/unit/test_m54_57_integration.gd",
+      "evidence": "人物五类足迹从事件库聚合可下钻"
+    },
+    {
+      "id": "H",
+      "display_name": "存读档等价",
+      "test_suite": "res://tests/unit/test_m28_save_load.gd",
+      "evidence": "连续与中途存读档权威哈希一致"
+    },
+    {
+      "id": "I",
+      "display_name": "十年确定性回归",
+      "test_suite": "res://tests/unit/test_m1_long_regression.gd",
+      "evidence": "固定种子十年事件/运行ID/哈希稳定"
+    },
+    {
+      "id": "J",
+      "display_name": "健康审计",
+      "test_suite": "res://tests/unit/test_m39_simulation_health_audit.gd",
+      "evidence": "人口/资源/行为活性无硬失败"
+    }
+  ]
+}
