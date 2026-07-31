@@ -75,6 +75,7 @@ func _get_character_dict(character_runtime_id: int) -> Dictionary:
 	return {
 		"runtime_id": character_runtime_id,
 		"name": char_state.display_name,
+		"realm_id": String(char_state.realm_definition_id),
 		"max_hp": int(attrs["max_hp"]),
 		"current_hp": int(attrs["max_hp"]),
 		"attack": int(attrs["attack"]),
@@ -198,13 +199,33 @@ func _resolve_skill(attacker: Dictionary, defender: Dictionary, skill: int) -> v
 	defender["current_hp"] = maxi(0, int(defender["current_hp"]) - damage)
 	if int(defender["current_hp"]) <= 0:
 		defender["is_incapacitated"] = true
-		# 重击致死例外：HP 归零且最后技能为重击时标记致命
-		if skill == Skill.HEAVY_ATTACK:
-			defender["fatal"] = true
+		# 致死判定：按境界差给概率（碾压易致死、同级小概率、弱者几乎不致死）
+		_maybe_mark_fatal(attacker, defender)
 	var msg: String = "%s 使用%s攻击 %s，造成 %d 伤害" % [attacker["name"], skill_name, defender["name"], damage]
 	if bool(defender["is_incapacitated"]):
 		msg += "，%s 失去战斗能力" % defender["name"]
 	combat_log.append({"tick": tick_count, "actor_id": attacker["runtime_id"], "skill": skill, "damage": damage, "target_id": defender["runtime_id"], "msg": msg})
+
+
+func _maybe_mark_fatal(attacker: Dictionary, defender: Dictionary) -> void:
+	var rank_gap: int = _realm_rank(StringName(attacker["realm_id"])) - _realm_rank(StringName(defender["realm_id"]))
+	var fatal_chance := 10
+	if rank_gap >= 2:
+		fatal_chance = 60
+	elif rank_gap == 1:
+		fatal_chance = 35
+	if world_state != null:
+		var roll: int = world_state.draw_random_u32(&"combat") % 100
+		if roll < fatal_chance:
+			defender["fatal"] = true
+
+
+func _realm_rank(realm_id: StringName) -> int:
+	match realm_id:
+		&"realm_zifu": return 4
+		&"realm_foundation": return 3
+		&"realm_qi_refining": return 2
+		_: return 1
 
 
 func _resolve_retreat(p: Dictionary) -> void:
