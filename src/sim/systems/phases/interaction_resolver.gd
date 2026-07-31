@@ -2,7 +2,7 @@ class_name InteractionResolver
 extends RefCounted
 
 const TRADE_SCRIPT := preload("res://src/sim/economy/trade_service.gd")
-const COMBAT_INITIATION_CHANCE: int = 5  # 5% per phase when conditions met - 战斗参数待调
+const COMBAT_INITIATION_CHANCE: int = 3  # 3% 随机冲突（调参：5→3）
 const RUMOR_WINDOW_TICKS: int = 30 * 1440 * 2  # 2 个标准月内的新事件进入传播场
 
 var _trades: RefCounted
@@ -141,7 +141,7 @@ func _attempt_motivated_plunder(world_state: WorldState, chars: Array) -> void:
 		var eff: Dictionary = attacker.decision_state.personality.get_effective_values()
 		var risk: int = int(eff.get("risk_taking", 50))
 		var harm: int = int(eff.get("harm_attitude", 50))
-		var base_chance := 35  # 有明确需求时的抢夺倾向（调参：70→35，避免战斗挤占修炼）
+		var base_chance := 25  # 有明确需求时的抢夺倾向（调参：70→35→25）
 		if risk < 40:
 			base_chance -= 15
 		if harm < 30:
