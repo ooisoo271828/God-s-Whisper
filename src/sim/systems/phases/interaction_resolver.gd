@@ -186,6 +186,30 @@ func _find_holder_among(world_state: WorldState, attacker: Variant, chars: Array
 	return null
 
 
+# 从见闻中寻找"已知某人物在某地持有目标物"的追猎线索
+func _find_holder_from_rumors(world_state: WorldState, attacker: Variant, definition_id: StringName) -> Dictionary:
+	for rumor: Dictionary in attacker.decision_state.cognition.recent_rumors:
+		var item_id := int(rumor.get("item_id", 0))
+		if item_id <= 0:
+			continue
+		var holder_id := int(rumor.get("actor_id", 0))
+		if holder_id <= 0 or holder_id == attacker.runtime_id:
+			continue
+		var item: Variant = world_state.items.get_item(item_id)
+		if item == null or item.definition_id != definition_id:
+			continue
+		# 只追猎已知人物（有限认知），且目标活着
+		if not attacker.decision_state.cognition.known_character_runtime_ids.has(holder_id):
+			continue
+		var holder: Variant = world_state.characters.get_character(holder_id)
+		if holder == null or holder.life_state != &"alive":
+			continue
+		if holder.location_runtime_id == attacker.location_runtime_id:
+			continue  # 同地由直接抢夺处理
+		return {"character_id": holder_id, "location_id": holder.location_runtime_id}
+	return {}
+
+
 func _has_active_combat(world_state: WorldState, character_runtime_id: int) -> bool:
 	var instances: Array = world_state.combat_service.to_canonical_array()
 	for instance: Dictionary in instances:

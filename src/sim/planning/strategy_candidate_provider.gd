@@ -27,7 +27,7 @@ func provide(world_state: WorldState, character: Variant, selected_issue: Varian
 	var selected_issue_type: StringName = selected_issue.issue_type_id
 	for row: Dictionary in _strategy_rows:
 		var configured_issue_type := StringName(row["issue_type_id"])
-		if selected_issue_type in [&"issue_injury_recovery", &"issue_resource_bottleneck", &"issue_wilderness_challenge"]:
+		if selected_issue_type in [&"issue_injury_recovery", &"issue_resource_bottleneck", &"issue_wilderness_challenge", &"issue_plunder_pursuit"]:
 			if configured_issue_type != selected_issue_type:
 				continue
 		elif not configured_issue_type.is_empty() or StringName(row["goal_category"]) != goal_category:

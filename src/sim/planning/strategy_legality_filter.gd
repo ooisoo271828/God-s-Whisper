@@ -5,6 +5,7 @@ const SUPPORTED_PLAN_STEP_KINDS: Array[StringName] = [
 	&"cultivate", &"recover", &"mentor", &"organization_support", &"move_explore", &"move_resource",
 	&"gather_resource", &"maintain", &"study",
 	&"attempt_challenge", &"substage_breakthrough", &"realm_breakthrough", &"study_technique", &"move_base",
+	&"move_hunt",
 ]
 
 var _chapter_technique: Dictionary = {}  # chapter_id -> {compatible_path_ids, realm_id}
@@ -74,6 +75,9 @@ func filter(world_state: WorldState, character: Variant, candidates: Array[Dicti
 				reason = &"already_at_org_base"
 			elif character.cultivation_state.progress_to_next_realm < 8000:
 				reason = &"realm_progress_insufficient"
+		elif StringName(candidate["plan_step_kind"]) == &"move_hunt":
+			if not _has_hunt_target(world_state, character):
+				reason = &"no_plunder_target_available"
 		if reason.is_empty():
 			legal.append(candidate.duplicate(true))
 		else:
@@ -105,6 +109,23 @@ func _has_studyable_technique(world_state: WorldState, character: Variant) -> bo
 			if required_rank > 0 and character_rank > 0 and required_rank > character_rank:
 				continue
 			return true
+	return false
+
+
+func _has_hunt_target(world_state: WorldState, character: Variant) -> bool:
+	# 存在活跃追猎议题且目标地点已知路线可达
+	for issue: Variant in character.decision_state.issues:
+		if issue.issue_type_id != &"issue_plunder_pursuit" or not issue.is_active():
+			continue
+		var target_location_id := int(issue.evidence.get("holder_location_runtime_id", 0))
+		if target_location_id <= 0 or target_location_id == character.location_runtime_id:
+			continue
+		var location: Variant = world_state.map_state.get_location(character.location_runtime_id)
+		if location == null:
+			continue
+		for route_runtime_id: int in location.route_runtime_ids:
+			if character.decision_state.cognition.known_route_runtime_ids.has(route_runtime_id):
+				return true
 	return false
 
 

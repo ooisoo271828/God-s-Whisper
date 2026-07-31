@@ -171,6 +171,8 @@ func _collect_stimuli(world_state: WorldState, character: Variant, date: LunarDa
 			decision.primary_active_goal_runtime_id, &"free", &"continue_existing", 0, &"active_cultivation_goal",
 			{"goal_runtime_id": decision.primary_active_goal_runtime_id}
 		))
+	_close_stale_plunder_issues(world_state, character, decision)
+	_append_plunder_pursuit_stimulus(result, world_state, character, decision)
 	var absolute_year_index: int = (date.jiazi_cycle - 1) * 60 + date.year_index
 	var review_due: bool = (
 		absolute_year_index > decision.next_life_review_year_index
@@ -285,6 +287,90 @@ func _append_knowledge_stimulus(result: Array, world_state: WorldState, characte
 			goal.runtime_id, &"free", &"local_repair", 0, &"knowledge_gap_detected",
 			{"mastered_chapters": mastered_count, "known_characters": known_character_count}
 		))
+
+
+# ---- 追猎动机：人物需要突破材料且见闻知悉"某人在某地持有"，形成跨地追猎议题 ----
+func _append_plunder_pursuit_stimulus(result: Array, world_state: WorldState, character: Variant, decision: Variant) -> void:
+	var needed_definition := _plunder_need_definition(world_state, character)
+	if needed_definition.is_empty():
+		return
+	# 已有活跃追猎议题则不重复生成
+	for existing: Variant in decision.issues:
+		if existing.issue_type_id == &"issue_plunder_pursuit" and existing.is_active():
+			return
+	var clue: Dictionary = _find_holder_clue(world_state, character, needed_definition)
+	if clue.is_empty():
+		return
+	result.append(_make_stimulus(
+		&"issue_plunder_pursuit", &"resource_acquisition", &"character", int(clue["character_id"]),
+		decision.primary_active_goal_runtime_id, &"planned", &"deep_replan", 0, &"known_holder_of_needed_item",
+		{
+			"holder_character_runtime_id": int(clue["character_id"]),
+			"holder_location_runtime_id": int(clue["location_id"]),
+			"item_definition_id": String(needed_definition),
+		}
+	))
+
+
+# 议题失效处理：已持有目标物或目标死亡 → 追猎议题关闭
+func _close_stale_plunder_issues(world_state: WorldState, character: Variant, decision: Variant) -> void:
+	for issue: Variant in decision.issues:
+		if issue.issue_type_id != &"issue_plunder_pursuit" or not issue.is_active():
+			continue
+		var definition_id: StringName = StringName(issue.evidence.get("item_definition_id", ""))
+		var holder_id := int(issue.subject_runtime_id)
+		var holder_location_id := int(issue.evidence.get("holder_location_runtime_id", 0))
+		if _owns_definition_local(world_state, character, definition_id):
+			issue.status = &"resolved"
+			issue.close_reason_code = &"item_obtained"
+		elif holder_id > 0:
+			var holder: Variant = world_state.characters.get_character(holder_id)
+			if holder == null or holder.life_state != &"alive":
+				issue.status = &"resolved"
+				issue.close_reason_code = &"holder_gone"
+			elif character.location_runtime_id == holder_location_id and holder.location_runtime_id != character.location_runtime_id:
+				# 已到达目标地点但持有者已离开 → 线索失效
+				issue.status = &"resolved"
+				issue.close_reason_code = &"holder_left"
+
+
+func _plunder_need_definition(world_state: WorldState, character: Variant) -> StringName:
+	var cultivation: Variant = character.cultivation_state
+	if cultivation.substage_index == 3 and cultivation.progress_to_next_realm >= 8000 and not _owns_definition_local(world_state, character, &"item_realm_core"):
+		return &"item_realm_core"
+	if cultivation.substage_index < 3 and cultivation.progress_to_next_realm >= 1500 and not _owns_definition_local(world_state, character, &"item_breakthrough_pill"):
+		return &"item_breakthrough_pill"
+	return &""
+
+
+func _owns_definition_local(world_state: WorldState, character: Variant, definition_id: StringName) -> bool:
+	for item: Variant in world_state.items.get_items_owned_by(character.runtime_id):
+		if item.definition_id == definition_id:
+			return true
+	return false
+
+
+# 从见闻中寻找"已知某人物在某地持有目标物"的线索（仅限异地，同地由即时抢夺处理）
+func _find_holder_clue(world_state: WorldState, character: Variant, definition_id: StringName) -> Dictionary:
+	for rumor: Dictionary in character.decision_state.cognition.recent_rumors:
+		var item_id := int(rumor.get("item_id", 0))
+		if item_id <= 0:
+			continue
+		var holder_id := int(rumor.get("actor_id", 0))
+		if holder_id <= 0 or holder_id == character.runtime_id:
+			continue
+		var item: Variant = world_state.items.get_item(item_id)
+		if item == null or item.definition_id != definition_id:
+			continue
+		if not character.decision_state.cognition.known_character_runtime_ids.has(holder_id):
+			continue
+		var holder: Variant = world_state.characters.get_character(holder_id)
+		if holder == null or holder.life_state != &"alive":
+			continue
+		if holder.location_runtime_id == character.location_runtime_id:
+			continue
+		return {"character_id": holder_id, "location_id": holder.location_runtime_id}
+	return {}
 
 
 func _active_goal_of_category(decision: Variant, category: StringName) -> Variant:

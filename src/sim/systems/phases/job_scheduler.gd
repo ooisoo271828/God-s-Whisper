@@ -157,7 +157,14 @@ func _propagate_combat_rumor(world_state: WorldState, result: Dictionary) -> voi
 	if winner_char == null:
 		return
 	var field: Variant = world_state.rumor_fields.get_or_create_field(winner_char.location_runtime_id)
-	field.add_rumor(&"combat_resolved", winner_id, 0, 0, world_state.absolute_sim_tick, &"important",
+	# 传闻携带战利品物品信息：外界可得知"胜者获得了什么"
+	var looted_item_id := 0
+	var loot_results: Array = result.get("loot_results", [])
+	if not loot_results.is_empty():
+		var gained_ids: Array = loot_results[0].get("gained_ids", [])
+		if not gained_ids.is_empty():
+			looted_item_id = int(gained_ids[0])
+	field.add_rumor(&"combat_resolved", winner_id, 0, looted_item_id, world_state.absolute_sim_tick, &"important",
 		"战斗结束：%s 获胜，%d 名败者死亡" % [String(result.get("winner_name", "?")), (result.get("fatal_runtime_ids", []) as Array).size()])
 
 
@@ -433,6 +440,14 @@ func _create_job_for_current_step(world_state: WorldState, character: Variant) -
 			target_location_runtime_id = int(base_movement["target_location_runtime_id"])
 			route_runtime_id = int(base_movement["route_runtime_id"])
 			workload = maxi(1, ceili(float(base_movement["distance"]) * MOVEMENT_WORKLOAD_PER_DISTANCE_UNIT / MOVEMENT_DISTANCE_UNIT))
+		&"move_hunt":
+			var hunt_movement: Dictionary = _select_hunt_movement(world_state, character)
+			if hunt_movement.is_empty():
+				return {"created": false, "errors": []}
+			job_type = &"move"
+			target_location_runtime_id = int(hunt_movement["target_location_runtime_id"])
+			route_runtime_id = int(hunt_movement["route_runtime_id"])
+			workload = maxi(1, ceili(float(hunt_movement["distance"]) * MOVEMENT_WORKLOAD_PER_DISTANCE_UNIT / MOVEMENT_DISTANCE_UNIT))
 		_:
 			return {"created": false, "errors": []}
 	var job := JOB_STATE_SCRIPT.new()
@@ -552,6 +567,31 @@ func _select_resource_movement(world_state: WorldState, character: Variant) -> D
 				var next_location: int = first.to_location_runtime_id if first.from_location_runtime_id == character.location_runtime_id else first.from_location_runtime_id
 				return {"distance": first.distance, "route_runtime_id": first.runtime_id, "target_location_runtime_id": next_location}
 			pending.append({"first_route": first_route, "location": neighbor})
+	return {}
+
+
+func _select_hunt_movement(world_state: WorldState, character: Variant) -> Dictionary:
+	# 追猎定向移动：前往活跃追猎议题所指的持有者所在地点
+	for issue: Variant in character.decision_state.issues:
+		if issue.issue_type_id != &"issue_plunder_pursuit" or not issue.is_active():
+			continue
+		var target_location_id := int(issue.evidence.get("holder_location_runtime_id", 0))
+		if target_location_id <= 0 or target_location_id == character.location_runtime_id:
+			continue
+		var location: Variant = world_state.map_state.get_location(character.location_runtime_id)
+		if location == null:
+			continue
+		var route_ids: Array[int] = location.route_runtime_ids.duplicate()
+		route_ids.sort()
+		for route_runtime_id: int in route_ids:
+			if not character.decision_state.cognition.known_route_runtime_ids.has(route_runtime_id):
+				continue
+			var route: Variant = world_state.map_state.get_route(route_runtime_id)
+			if route == null:
+				continue
+			var other_id: int = route.to_location_runtime_id if route.from_location_runtime_id == character.location_runtime_id else route.from_location_runtime_id
+			if other_id == target_location_id:
+				return {"distance": route.distance, "route_runtime_id": route.runtime_id, "target_location_runtime_id": target_location_id}
 	return {}
 
 
