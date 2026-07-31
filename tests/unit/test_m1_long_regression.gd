@@ -4,9 +4,9 @@ const RUN_CONTROLLER_SCRIPT := preload("res://src/app/simulation_run_controller.
 const REGRESSION_SEED: int = 271828
 const TARGET_YEAR_COUNT: int = 10
 const PHASES_PER_MONTH: int = 6
-const EXPECTED_EVENT_COUNT: int = 2860
-const EXPECTED_NEXT_RUNTIME_ID: int = 9711
-const EXPECTED_STATE_HASH: String = "1b7f34d83c1f7be0c2d44b06880f2ce14ade0fcfffd7714065a1f83d3cad6e39"
+const EXPECTED_EVENT_COUNT: int = 2866
+const EXPECTED_NEXT_RUNTIME_ID: int = 9756
+const EXPECTED_STATE_HASH: String = "7ef43fdfde71dc796def1590ac58c9fd7e7632a7481dd1b20a5c022c7b38ae75"
 
 
 func run() -> Array[String]:

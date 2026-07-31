@@ -244,8 +244,9 @@ func _resolve_retreat(p: Dictionary) -> void:
 			p["is_incapacitated"] = true
 			combat_log.append({"tick": tick_count, "actor_id": p["runtime_id"], "msg": "%s 成功撤退" % p["name"]})
 		else:
-			p["is_defending"] = true
-			combat_log.append({"tick": tick_count, "actor_id": p["runtime_id"], "msg": "%s 撤退失败" % p["name"]})
+			# 撤退失败：暴露背后挨打（不进入防御），下一回合仍可再逃但承受全额伤害
+			p["is_defending"] = false
+			combat_log.append({"tick": tick_count, "actor_id": p["runtime_id"], "msg": "%s 撤退失败，暴露破绽" % p["name"]})
 	else:
 		p["is_defending"] = true
 
