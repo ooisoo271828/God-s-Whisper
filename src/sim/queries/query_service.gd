@@ -830,7 +830,7 @@ func _append_organization_event_entries(entries: Array[Dictionary], cutoff_tick:
 			"status": "recorded",
 			"status_display": "记录",
 			"task_runtime_id": task_runtime_id,
-			"title": _organization_event_title(event_type),
+			"title": _organization_event_title(event_type, String(event["result_code"]), payload),
 		})
 
 
@@ -906,7 +906,15 @@ func _system_event_title(event_type: StringName) -> String:
 	return String(event_type)
 
 
-func _organization_event_title(event_type: StringName) -> String:
+func _organization_event_title(event_type: StringName, result_code: String = "", payload: Dictionary = {}) -> String:
+	if event_type == &"cultivation_progression_resolved":
+		match StringName(result_code):
+			&"substage_breakthrough_succeeded": return "人物小阶段突破成功"
+			&"realm_breakthrough_succeeded": return "人物大境界突破成功"
+			&"breakthrough_failed_injured": return "人物突破失败受伤"
+			&"technique_chapter_mastered": return "人物掌握功法卷章%s" % String(payload.get("chapter_id", ""))
+			&"technique_manual_written": return "人物写出功法书"
+		return "人物修炼进展"
 	match event_type:
 		&"organization_issue_created": return "宗门议题形成"
 		&"organization_decision_drafted": return "宗门决议草拟"

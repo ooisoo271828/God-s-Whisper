@@ -247,7 +247,7 @@ func _grant_initial_breakthrough_materials(world_state: WorldState, catalog: Con
 
 
 func _grant_base_technique_manuals(world_state: WorldState, catalog: ConfigCatalog) -> void:
-	# 演化加速：在宗门基地放置本宗道途的入门功法书，供弟子研读以解锁大阶段突破
+	# 演化加速：向每位修行者发放本道途入门功法书（本人持有，随时可研读）
 	var definitions: Dictionary = {}
 	for row: Dictionary in catalog.get_csv_rows(&"item_definitions"):
 		definitions[StringName(row["item_id"])] = row
@@ -259,27 +259,20 @@ func _grant_base_technique_manuals(world_state: WorldState, catalog: ConfigCatal
 		&"path_liuyun_talisman": &"item_manual_liuyun",
 		&"path_hanyuan_water": &"item_manual_hanyuan",
 	}
-	var placed: Dictionary = {}
-	for organization_runtime_id: int in world_state.organizations.get_runtime_ids():
-		var organization: Variant = world_state.organizations.get_organization(organization_runtime_id)
-		if organization == null:
+	for character_runtime_id: int in world_state.characters.get_runtime_ids():
+		var character: Variant = world_state.characters.get_character(character_runtime_id)
+		if character == null:
 			continue
-		var path_manual: StringName = &""
-		for member_id: int in organization.member_character_runtime_ids:
-			var member: Variant = world_state.characters.get_character(member_id)
-			if member != null and manual_by_path.has(member.path_definition_id):
-				path_manual = manual_by_path[member.path_definition_id]
-				break
-		if path_manual.is_empty() or placed.has(path_manual):
+		var manual_id: StringName = manual_by_path.get(character.path_definition_id, &"")
+		if manual_id.is_empty():
 			continue
-		placed[path_manual] = true
 		var item := ITEM_STATE_SCRIPT.new()
 		item.runtime_id = world_state.allocate_runtime_id()
-		item.definition_id = path_manual
+		item.definition_id = manual_id
 		item.quantity = 1
-		item.location_runtime_id = organization.base_location_runtime_id
-		item.claimant_kind = &"organization"
-		item.claimant_runtime_id = organization.runtime_id
+		item.owner_character_runtime_id = character.runtime_id
+		item.claimant_kind = &"character"
+		item.claimant_runtime_id = character.runtime_id
 		var definition: Dictionary = definitions.get(item.definition_id, {})
 		item.is_stackable = bool(definition.get("is_stackable", false))
 		item.max_stack = int(definition.get("max_stack", 1))

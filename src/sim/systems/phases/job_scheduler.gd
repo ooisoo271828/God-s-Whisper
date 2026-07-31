@@ -581,14 +581,8 @@ func _select_base_movement(world_state: WorldState, character: Variant) -> Dicti
 
 
 func _select_study_target(world_state: WorldState, character: Variant) -> Dictionary:
-	# 在宗门基地找一本本道途兼容且含未掌握章节的功法书
-	if character.organization_runtime_id <= 0:
-		return {}
-	var organization: Variant = world_state.organizations.get_organization(character.organization_runtime_id)
-	if organization == null:
-		return {}
-	var base_id: int = organization.base_location_runtime_id
-	for item: Variant in world_state.items.get_items_at_location(base_id):
+	# 在人物持有物品中找一本本道途兼容且含未掌握章节的功法书
+	for item: Variant in world_state.items.get_items_owned_by(character.runtime_id):
 		if item.reserved_job_runtime_id > 0 or item.content_chapter_ids.is_empty():
 			continue
 		for chapter_id: StringName in item.content_chapter_ids:

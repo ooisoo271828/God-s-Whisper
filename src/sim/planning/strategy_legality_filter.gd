@@ -53,8 +53,6 @@ func filter(world_state: WorldState, character: Variant, candidates: Array[Dicti
 				reason = &"breakthrough_material_missing"
 			elif character.vital_state.health < 60:
 				reason = &"health_insufficient"
-			elif not _at_org_base(world_state, character):
-				reason = &"not_at_org_base"
 		elif StringName(candidate["plan_step_kind"]) == &"realm_breakthrough":
 			if character.cultivation_state.substage_index != 3:
 				reason = &"substage_not_late"
@@ -64,10 +62,10 @@ func filter(world_state: WorldState, character: Variant, candidates: Array[Dicti
 				reason = &"breakthrough_material_missing"
 			elif character.vital_state.health < 80:
 				reason = &"health_insufficient"
-			elif not _at_org_base(world_state, character):
-				reason = &"not_at_org_base"
 		elif StringName(candidate["plan_step_kind"]) == &"study_technique":
-			if not _has_studyable_technique(world_state, character):
+			if character.cultivation_state.progress_to_next_realm < 4000:
+				reason = &"cultivation_progress_insufficient"
+			elif not _has_studyable_technique(world_state, character):
 				reason = &"no_studyable_technique_available"
 		elif StringName(candidate["plan_step_kind"]) == &"move_base":
 			if _at_org_base(world_state, character):
@@ -85,13 +83,10 @@ func filter(world_state: WorldState, character: Variant, candidates: Array[Dicti
 
 
 func _has_studyable_technique(world_state: WorldState, character: Variant) -> bool:
-	# 人物在基地，且基地存有本道途兼容、境界可达且未掌握的功法书章节
-	if not _at_org_base(world_state, character):
-		return false
+	# 人物持有本道途兼容、境界可达且未掌握的功法书章节
 	if _chapter_technique.is_empty():
 		return false
-	var base_location_id: int = world_state.organizations.get_organization(character.organization_runtime_id).base_location_runtime_id
-	for item: Variant in world_state.items.get_items_at_location(base_location_id):
+	for item: Variant in world_state.items.get_items_owned_by(character.runtime_id):
 		if item.content_chapter_ids.is_empty():
 			continue
 		for chapter_id: StringName in item.content_chapter_ids:

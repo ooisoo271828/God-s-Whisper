@@ -80,7 +80,7 @@ func start_substage_breakthrough(world_state: WorldState, character_runtime_id: 
 	var material: Variant = world_state.items.get_item(material_item_runtime_id)
 	if character.cultivation_state.progress_to_next_realm < required_progress or character.cultivation_state.immortal_qi_units < qi_cost:
 		return _rejected("substage_resources_insufficient")
-	if character.vital_state.health < 60 or not _at_organization_base(world_state, character) or not _controlled_material(character, material, &"item_breakthrough_pill"):
+	if character.vital_state.health < 60 or not _controlled_material(character, material, &"item_breakthrough_pill"):
 		return _rejected("substage_health_place_or_material_invalid")
 	var job: Variant = _start_job(world_state, character, &"substage_breakthrough", 20 * DAY_TICKS)
 	job.target_item_runtime_id = material.runtime_id
@@ -100,7 +100,7 @@ func start_realm_breakthrough(world_state: WorldState, character_runtime_id: int
 		return _rejected("realm_content_or_path_limit_reached")
 	var qi_cost: int = current_rank * 100
 	var material: Variant = world_state.items.get_item(material_item_runtime_id)
-	if character.cultivation_state.immortal_qi_units < qi_cost or character.vital_state.health < 80 or not _at_organization_base(world_state, character):
+	if character.cultivation_state.immortal_qi_units < qi_cost or character.vital_state.health < 80:
 		return _rejected("realm_resources_health_or_place_invalid")
 	if not _controlled_material(character, material, &"item_realm_core") or _compatible_mastered_chapter_count(character) < mini(3, current_rank):
 		return _rejected("realm_material_or_technique_invalid")
