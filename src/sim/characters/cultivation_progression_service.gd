@@ -92,7 +92,7 @@ func start_substage_breakthrough(world_state: WorldState, character_runtime_id: 
 
 func start_realm_breakthrough(world_state: WorldState, character_runtime_id: int, material_item_runtime_id: int) -> Dictionary:
 	var character: Variant = _available_character(world_state, character_runtime_id)
-	if character == null or character.cultivation_state.substage_index != 3 or character.cultivation_state.progress_to_next_realm < 10000:
+	if character == null or character.cultivation_state.substage_index != 3 or character.cultivation_state.progress_to_next_realm < 8000:
 		return _rejected("realm_progress_or_substage_invalid")
 	var current_rank: int = int(_realm_rank.get(character.realm_definition_id, 0))
 	var next_realm: StringName = _realm_by_rank.get(current_rank + 1, &"")
@@ -261,7 +261,7 @@ func _at_organization_base(world_state: WorldState, character: Variant) -> bool:
 
 
 func _substage_progress_required(substage_index: int) -> int:
-	return 3000 if substage_index == 1 else 6000
+	return 1500 if substage_index == 1 else 3000
 
 
 func _consume_reserved_item(world_state: WorldState, item: Variant) -> void:

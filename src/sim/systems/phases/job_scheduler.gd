@@ -11,6 +11,7 @@ const LIFESPAN_SCRIPT := preload("res://src/sim/characters/lifespan_service.gd")
 const DEATH_SCRIPT := preload("res://src/sim/characters/character_death_service.gd")
 const MINUTES_PER_STANDARD_DAY: int = 1440
 const CULTIVATION_WORKLOAD: int = 90 * MINUTES_PER_STANDARD_DAY
+const CULTIVATION_PROGRESS_GAIN: int = 250  # 每次修炼 Job 的修为增量（演化加速）
 const MOVEMENT_DISTANCE_UNIT: int = 1000
 const MOVEMENT_WORKLOAD_PER_DISTANCE_UNIT: int = 30 * MINUTES_PER_STANDARD_DAY
 const RESOURCE_WORKLOAD: int = 15 * MINUTES_PER_STANDARD_DAY
@@ -181,7 +182,7 @@ func _complete_job(world_state: WorldState, character: Variant, job: Variant) ->
 	var succeeded := true
 	match job.job_type:
 		&"cultivate":
-			character.cultivation_state.progress_to_next_realm = mini(10000, character.cultivation_state.progress_to_next_realm + 100)
+			character.cultivation_state.progress_to_next_realm = mini(10000, character.cultivation_state.progress_to_next_realm + CULTIVATION_PROGRESS_GAIN)
 			character.cultivation_state.state_version += 1
 			job.result_code = &"cultivation_cycle_completed"
 		&"move":

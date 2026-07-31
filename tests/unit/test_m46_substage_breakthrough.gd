@@ -17,6 +17,8 @@ func run() -> Array[String]:
 	var service := PROGRESSION_SCRIPT.new(catalog)
 	var character: Variant = world.characters.get_character_by_definition_id(&"character_shen_hengyue")
 	_move_to_base(world, character)
+	character.cultivation_state.substage_index = 1
+	character.cultivation_state.progress_to_next_realm = 0
 	var rejected: Dictionary = service.start_substage_breakthrough(world, character.runtime_id, 0)
 	_expect(failures, rejected.get("reason_code") == "substage_resources_insufficient", "缺少进度/仙炁时必须明确拒绝突破。")
 	var saw_success := false; var saw_failure := false

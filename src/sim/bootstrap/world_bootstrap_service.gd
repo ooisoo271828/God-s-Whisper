@@ -155,7 +155,9 @@ func _build_characters(world_state: WorldState, entries: Array[Dictionary], runt
 		character.organization_runtime_id = _resolve_nullable(entry.get("organization_id"), runtime_ids, "人物%s所属宗门" % character.definition_id, errors)
 		character.is_focus_character = bool(entry["is_focus_character"])
 		character.cultivation_state.substage_index = int(entry.get("substage_index", 1))
-		character.cultivation_state.remaining_lifespan_sim_ticks = _initial_lifespan_ticks(character.realm_definition_id)
+		character.cultivation_state.progress_to_next_realm = _initial_progress_by_realm(character.realm_definition_id)
+		character.cultivation_state.substage_index = _substage_for_progress(character.cultivation_state.progress_to_next_realm)
+		character.cultivation_state.remaining_lifespan_sim_ticks = _initial_lifespan_ticks(character.realm_definition_id, character.birth_year)
 		var profile: Dictionary = entry["decision_profile"]
 		character.livelihood_state.basic_resource_units = int(profile.get("basic_resource_units", 3))
 		character.decision_state = CHARACTER_DECISION_STATE_SCRIPT.new()
@@ -201,6 +203,48 @@ func _build_initial_items(world_state: WorldState, entries: Array[Dictionary], r
 		item.created_sim_tick = world_state.absolute_sim_tick
 		if not world_state.items.add(item):
 			errors.append("初始物品运行状态加入失败：%s。" % entry["item_instance_id"])
+	_grant_initial_breakthrough_materials(world_state, catalog)
+
+
+func _grant_initial_breakthrough_materials(world_state: WorldState, catalog: ConfigCatalog) -> void:
+	# 演化加速：按境界向人物发放突破材料，打通"修为满→突破"的供应链
+	var definitions: Dictionary = {}
+	for row: Dictionary in catalog.get_csv_rows(&"item_definitions"):
+		definitions[StringName(row["item_id"])] = row
+	for character_runtime_id: int in world_state.characters.get_runtime_ids():
+		var character: Variant = world_state.characters.get_character(character_runtime_id)
+		if character == null:
+			continue
+		var rank: int = _realm_rank_of(character.realm_definition_id)
+		var grants: Array[Dictionary] = []
+		if rank >= 3:  # 筑基及以上：小阶段丹 + 大阶段核
+			grants.append({"definition_id": &"item_breakthrough_pill", "quantity": 2})
+			grants.append({"definition_id": &"item_realm_core", "quantity": 1})
+		elif rank == 2:  # 练气：小阶段丹
+			grants.append({"definition_id": &"item_breakthrough_pill", "quantity": 1})
+		for grant: Dictionary in grants:
+			var item := ITEM_STATE_SCRIPT.new()
+			item.runtime_id = world_state.allocate_runtime_id()
+			item.definition_id = StringName(grant["definition_id"])
+			item.quantity = int(grant["quantity"])
+			item.owner_character_runtime_id = character.runtime_id
+			item.claimant_kind = &"character"
+			item.claimant_runtime_id = character.runtime_id
+			var definition: Dictionary = definitions.get(item.definition_id, {})
+			item.is_stackable = bool(definition.get("is_stackable", false))
+			item.max_stack = int(definition.get("max_stack", 1))
+			item.container_capacity = int(definition.get("container_capacity", 0))
+			item.created_sim_tick = world_state.absolute_sim_tick
+			world_state.items.add(item)
+
+
+func _realm_rank_of(realm_id: StringName) -> int:
+	match String(realm_id):
+		&"realm_zifu": return 4
+		&"realm_foundation": return 3
+		&"realm_qi_refining": return 2
+		&"realm_fetal_breath": return 1
+	return 0
 
 
 func _build_organizations(world_state: WorldState, entries: Array[Dictionary], runtime_ids: Dictionary, authority_service: RefCounted, errors: Array[String]) -> void:
@@ -289,14 +333,36 @@ func _initialize_m4_material_state(world_state: WorldState) -> void:
 			item.claimant_runtime_id = cell.owner_organization_runtime_id
 
 
-func _initial_lifespan_ticks(realm_id: StringName) -> int:
+func _initial_progress_by_realm(realm_id: StringName) -> int:
+	# 演化加速：建局按境界分配已有修为，形成境界梯度与突破起点
+	match String(realm_id):
+		&"realm_zifu": return 8000
+		&"realm_foundation": return 6000
+		&"realm_qi_refining": return 4000
+		_: return 2000
+
+
+func _substage_for_progress(progress: int) -> int:
+	if progress >= 3000:
+		return 3
+	if progress >= 1500:
+		return 2
+	return 1
+
+
+func _initial_lifespan_ticks(realm_id: StringName, birth_year_offset: int = 0) -> int:
+	# 演化加速：寿元压缩（原 120/200/300/500）
 	var years := {
-		&"realm_fetal_breath": 120,
-		&"realm_qi_refining": 200,
-		&"realm_foundation": 300,
-		&"realm_zifu": 500,
+		&"realm_fetal_breath": 60,
+		&"realm_qi_refining": 90,
+		&"realm_foundation": 130,
+		&"realm_zifu": 200,
 	}
-	return int(years.get(realm_id, 120)) * 365 * 1440
+	var realm_lifespan_years: int = int(years.get(realm_id, 60))
+	# 年龄扣减：出生越早的人物已消耗越多寿元，剩余寿元 = 境界寿元 - 已活年数
+	var lived_years := maxi(0, -birth_year_offset)
+	var remaining_years := maxi(5, realm_lifespan_years - lived_years)
+	return remaining_years * 365 * 1440
 
 
 func _validate_world(world_state: WorldState) -> Array[String]:

@@ -25,14 +25,20 @@ func _test_victory_creates_owned_item(failures: Array[String], catalog: ConfigCa
 	var result: Dictionary = _run_challenge(context)
 	_expect_equal(failures, result["job"].result_code, &"challenge_victory", "高能力人物应稳定完成焚风台挑战。")
 	var owned: Array = context["world"].items.get_items_owned_by(context["character"].runtime_id)
-	_expect_equal(failures, owned.size(), 1, "挑战胜利应生成一件权威物品。")
-	if not owned.is_empty():
-		_expect_equal(failures, owned[0].definition_id, &"item_burning_ember", "挑战奖励物品定义应来自CSV。")
-		_expect_equal(failures, owned[0].source_challenge_definition_id, &"challenge_burning_wind", "奖励应保留来源挑战。")
+	var ember_found := false
+	for item: Variant in owned:
+		if item.definition_id == &"item_burning_ember":
+			ember_found = true
+			_expect_equal(failures, item.source_challenge_definition_id, &"challenge_burning_wind", "奖励应保留来源挑战。")
+	_expect_true(failures, ember_found, "挑战胜利应生成一件挑战奖励物品。")
 	_expect_true(failures, context["world"].items.validate(context["world"]).is_empty(), "胜利后的物品所有权引用必须闭合。")
 	var query := _new_query(context)
 	var detail: RefCounted = query.get_character_detail(context["character"].runtime_id)
-	_expect_equal(failures, detail.owned_items.size(), 1, "人物详情快照应显示挑战奖励。")
+	var ember_in_snapshot := false
+	for snapshot_item: Dictionary in detail.owned_items:
+		if StringName(snapshot_item["definition_id"]) == &"item_burning_ember":
+			ember_in_snapshot = true
+	_expect_true(failures, ember_in_snapshot, "人物详情快照应显示挑战奖励。")
 	_expect_equal(failures, StringName(detail.last_wilderness_challenge["result_code"]), &"challenge_victory", "人物详情快照应显示最近挑战结局。")
 	_expect_audit_and_event(failures, result, &"challenge_victory")
 
@@ -91,7 +97,11 @@ func _test_fatal_failure_drops_owned_items(failures: Array[String], catalog: Con
 	_expect_true(failures, world.items.validate(world).is_empty(), "死亡掉落后的物品地点引用必须闭合。")
 	var query := _new_query(context)
 	var location_detail: RefCounted = query.get_location_detail(character.location_runtime_id)
-	_expect_equal(failures, location_detail.dropped_items.size(), 1, "地点详情快照应显示死亡掉落。")
+	var carried_dropped := false
+	for dropped: Dictionary in location_detail.dropped_items:
+		if StringName(dropped["definition_id"]) == &"item_xuansha_fragment":
+			carried_dropped = true
+	_expect_true(failures, carried_dropped, "地点详情快照应显示死亡掉落物品。")
 	_expect_audit_and_event(failures, result, &"challenge_failed_dead")
 
 
