@@ -274,6 +274,18 @@ def main():
     # 宏观总供给不受影响（转移支付不改总量），但个人可支配资源增加
     personal_rice_from_sect = salary_rice_per_year + task_reward_rice_per_year  # 转移给弟子
 
+    # ---- 第五步半1.5：点券经济核算（任务发行 vs 商店回笼）----
+    # 点券发行 = 任务数 × 每任务点券
+    task_count_low = territory_cells * cons["task_quota_per_cell_low"] * 4
+    task_count_medium = territory_cells * cons["task_quota_per_cell_medium"] * 4
+    task_count_high = territory_cells * cons["task_quota_per_cell_high"] * 4
+    token_issue_per_year = task_count_low * cons["task_token_low"] + task_count_medium * cons["task_token_medium"] + task_count_high * cons["task_token_high"]
+    # 商店回笼：宗门获得掉落（击杀/挑战任务产出）上架 → 弟子花点券买 → 点券消失
+    # 简单核算：假设商店消化与发行挂钩（回笼率假设 60%）
+    token_redemption_ratio = 0.60
+    token_redemption_per_year = token_issue_per_year * token_redemption_ratio
+    token_net = token_issue_per_year - token_redemption_per_year
+
     # ---- 第五步半2：阶层分布验证（丰富/够用/不够用 vs 靶子）----
     # 细化模型：按境界×组织拆分，采集积极性引入分布（勤懒差异）
     # 资源点采集总量（野外，所有人竞争）
@@ -410,6 +422,9 @@ def main():
         {"key": "task_reward_rice_per_year", "value": round(task_reward_rice_per_year, 0), "unit": "仙稻/年", "desc": "任务报酬（转移支付）"},
         {"key": "expansion_cost_per_year", "value": round(expansion_cost_per_year, 0), "unit": "仙稻/年", "desc": "扩地建设费（一次性，年化）"},
         {"key": "wage_shortfall", "value": 1 if wage_shortfall else 0, "unit": "", "desc": "宗门池是否欠薪"},
+        {"key": "token_issue_per_year", "value": round(token_issue_per_year, 0), "unit": "点券/年", "desc": "点券发行（任务奖励）"},
+        {"key": "token_redemption_per_year", "value": round(token_redemption_per_year, 0), "unit": "点券/年", "desc": "点券回笼（商店购买消耗）"},
+        {"key": "token_net", "value": round(token_net, 0), "unit": "点券/年", "desc": "点券净增（+通胀/-通缩）"},
         {"key": "rich_count", "value": rich_count, "unit": "人", "desc": "资源丰富人数"},
         {"key": "enough_count", "value": enough_count, "unit": "人", "desc": "刚好够用人数"},
         {"key": "scarce_count", "value": scarce_count, "unit": "人", "desc": "不够用人数"},
@@ -490,6 +505,8 @@ def main():
     print("宗门层转移支付:")
     print(f"  宗门池: 收入{sect_pool_rice_income:.0f} vs 支出{sect_pool_rice_expense:.0f} (工资{salary_rice_per_year:.0f}+任务报酬{task_reward_rice_per_year:.0f}+扩地{expansion_cost_per_year:.0f}) -> 结余{sect_pool_rice_balance:+.0f} {'【欠薪!】' if wage_shortfall else ''}")
     print(f"  转移给弟子: 工资+报酬 {personal_rice_from_sect:.0f}/年")
+    print("点券经济:")
+    print(f"  发行{token_issue_per_year:.0f}/年 vs 回笼{token_redemption_per_year:.0f}/年 -> 净{token_net:+.0f}/年")
     print("阶层分布:")
     print(f"  丰富{rich_count} / 够用{enough_count} / 不够用{scarce_count} (靶子: {cons['target_distribution_rich']:.0f}%/{cons['target_distribution_enough']:.0f}%/{cons['target_distribution_scarce']:.0f}%)")
     print(f"  人均修炼消耗{avg_rice_cost:.0f}/年 · 资源点人均份额{node_share_per_person:.0f}/年")

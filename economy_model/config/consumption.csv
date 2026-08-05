@@ -7,6 +7,10 @@ salary_qi_per_quarter,0,qi/季,宗门每季度发仙炁（仙炁高阶，不随�
 task_reward_rice_low,15,rice/任务,低级任务报酬（转移支付）
 task_reward_rice_medium,30,rice/任务,中级任务报酬（转移支付）
 task_reward_rice_high,60,rice/任务,高级任务报酬（转移支付）
+task_token_low,5,token/任务,低级任务点券奖励
+task_token_medium,10,token/任务,中级任务点券奖励
+task_token_high,20,token/任务,高级任务点券奖励
+shop_listing_ratio,0.3,,宗门获得掉落中上架商店的比例（其余留存/内部使用）
 task_quota_per_cell_low,0.5,个/格/季,每格每季度低级任务配额
 task_quota_per_cell_medium,0.2,个/格/季,每格每季度中级任务配额
 task_quota_per_cell_high,0.1,个/格/季,每格每季度高级任务配额

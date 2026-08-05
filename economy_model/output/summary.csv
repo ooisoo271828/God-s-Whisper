@@ -17,6 +17,9 @@ salary_rice_per_year,5460.0,仙稻/年,工资（转移支付给弟子）
 task_reward_rice_per_year,936.0,仙稻/年,任务报酬（转移支付）
 expansion_cost_per_year,1000.0,仙稻/年,扩地建设费（一次性，年化）
 wage_shortfall,0,,宗门池是否欠薪
+token_issue_per_year,312.0,点券/年,点券发行（任务奖励）
+token_redemption_per_year,187.0,点券/年,点券回笼（商店购买消耗）
+token_net,125.0,点券/年,点券净增（+通胀/-通缩）
 rich_count,16,人,资源丰富人数
 enough_count,13,人,刚好够用人数
 scarce_count,11,人,不够用人数
