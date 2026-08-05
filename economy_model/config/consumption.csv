@@ -1,5 +1,5 @@
 parameter,value,unit,description
-cultivation_progress_gain,250,progress/90d,每次修炼修为增量
+cultivation_progress_gain,640,progress/90d,每次修炼修为增量（按行为时间三等分反推：散修1.3次/年×120年≈总需求）
 cultivation_days,90,days,修炼行为耗时（长动作）
 rice_per_cultivation,60,rice/次,每次修炼消耗仙稻（数量级：仙稻比仙炁高2个数量级）
 salary_rice_per_quarter,30,rice/季,宗门每季度发仙稻（转移支付，源=宗门池；≈修炼口粮的1/4）
@@ -32,6 +32,14 @@ recruit_low_max_new,4,人,low档最多新人
 recruit_stable_min_new,2,人,stable档最少新人
 recruit_stable_max_new,3,人,stable档最多新人
 recruit_high_new,0,人,high档新人（不补）
+time_share_cultivate,0.33,,散修修炼时间占比
+time_share_resource,0.33,,散修获取资源时间占比
+time_share_social,0.34,,散修人际/对抗时间占比
+travel_gather_cells,2.5,格,采集平均赶路格数
+travel_challenge_cells,2.5,格,挑战平均赶路格数
+travel_task_cells,2.0,格,宗门任务平均赶路格数
+move_days_per_cell,30,天/格,移动速度
+task_time_swap_ratio,0.5,,宗门弟子任务置换资源/人际时间的比例
 target_distribution_rich,30,%,期望资源丰富比例
 target_distribution_enough,40,%,期望刚好够用比例
 target_distribution_scarce,30,%,期望不够用比例

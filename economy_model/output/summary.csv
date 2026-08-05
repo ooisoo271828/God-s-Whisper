@@ -7,9 +7,9 @@ yearly_rice_supply_nodes,4259.0,仙稻/年,其中野外资源点（含采集率�
 yearly_qi_supply,96.0,仙炁/年,年仙炁产出
 yearly_qi_supply_nodes,53.0,仙炁/年,其中野外资源点
 yearly_rice_demand,5840.0,仙稻/年,年仙稻需求（修炼口粮）
-yearly_qi_demand,59.0,仙炁/年,年仙炁需求（小节点+大境界突破）
+yearly_qi_demand,71.0,仙炁/年,年仙炁需求（小节点+大境界突破）
 rice_gap,6843.0,仙稻/年,仙稻供需缺口（+盈余/-缺口）
-qi_gap,37.0,仙炁/年,仙炁供需缺口
+qi_gap,25.0,仙炁/年,仙炁供需缺口
 sect_pool_rice_income,8424.0,仙稻/年,宗门池收入（领地）
 sect_pool_rice_expense,7396.0,仙稻/年,宗门池支出（工资+任务报酬+扩地）
 sect_pool_rice_balance,1028.0,仙稻/年,宗门池结余（<0欠薪）
@@ -24,6 +24,10 @@ pop_base,40.0,人,世界基准人口
 pop_30y,39.3,人,30年模拟后人口
 pop_drift,-0.7,人,30年人口漂移
 pop_stable,1,,人口是否±10%内稳定
+scatter_cultivate_count,1.3,次/年,散修年修炼次数
+scatter_gather_count,1.3,次/年,散修年采集次数（含移动）
+org_cultivate_count,1.8,次/年,宗门弟子年修炼次数
+gather_days_incl,90.0,天/次,采集含移动总耗时
 rich_count,16,人,资源丰富人数
 enough_count,13,人,刚好够用人数
 scarce_count,11,人,不够用人数

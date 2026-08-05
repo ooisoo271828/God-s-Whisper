@@ -188,6 +188,26 @@ def main():
     pop_drift = pop_final - base_pop
     pop_stable = abs(pop_drift) <= base_pop * 0.10  # ±10% 内稳定
 
+    # ---- 第三步半3：行为时间分配核算（散修三等分 + 含移动）----
+    # 一年 365 天，散修三等分
+    days_per_year = 365
+    scatter_cultivate_days = days_per_year * cons["time_share_cultivate"]
+    scatter_resource_days = days_per_year * cons["time_share_resource"]
+    scatter_social_days = days_per_year * cons["time_share_social"]
+    # 含移动的行为耗时（移动归并到目的行为）
+    cultivate_days_incl = 90  # 修炼就地，无移动
+    gather_travel_days = cons["travel_gather_cells"] * cons["move_days_per_cell"]
+    gather_days_incl = 15 + gather_travel_days
+    challenge_days_incl = 30 + cons["travel_challenge_cells"] * cons["move_days_per_cell"]
+    # 散修年资源获取次数（采集+挑战）
+    scatter_gather_count = scatter_resource_days / gather_days_incl
+    # 修炼次数/年
+    scatter_cultivate_count = scatter_cultivate_days / 90
+    # 宗门弟子：任务置换部分资源/人际时间
+    org_task_days = scatter_resource_days * cons["task_time_swap_ratio"] + scatter_social_days * cons["task_time_swap_ratio"] * 0.5
+    org_cultivate_days = scatter_cultivate_days + (scatter_resource_days + scatter_social_days - org_task_days) * 0.3  # 置换省下的时间部分回流修炼
+    org_cultivate_count = org_cultivate_days / 90
+
     # ---- 第四步：世界资源需求 ----
     total_yearly_rice_demand = sum(r["population"] * r["yearly_rice_cost_per_person"] for r in realm_rows)
     # 仙炁需求：高阶资源——胎息/练气不耗仙炁，筑基起才消耗
@@ -454,6 +474,10 @@ def main():
         {"key": "pop_30y", "value": pop_final, "unit": "人", "desc": "30年模拟后人口"},
         {"key": "pop_drift", "value": round(pop_drift, 1), "unit": "人", "desc": "30年人口漂移"},
         {"key": "pop_stable", "value": 1 if pop_stable else 0, "unit": "", "desc": "人口是否±10%内稳定"},
+        {"key": "scatter_cultivate_count", "value": round(scatter_cultivate_count, 1), "unit": "次/年", "desc": "散修年修炼次数"},
+        {"key": "scatter_gather_count", "value": round(scatter_gather_count, 1), "unit": "次/年", "desc": "散修年采集次数（含移动）"},
+        {"key": "org_cultivate_count", "value": round(org_cultivate_count, 1), "unit": "次/年", "desc": "宗门弟子年修炼次数"},
+        {"key": "gather_days_incl", "value": round(gather_days_incl, 0), "unit": "天/次", "desc": "采集含移动总耗时"},
         {"key": "rich_count", "value": rich_count, "unit": "人", "desc": "资源丰富人数"},
         {"key": "enough_count", "value": enough_count, "unit": "人", "desc": "刚好够用人数"},
         {"key": "scarce_count", "value": scarce_count, "unit": "人", "desc": "不够用人数"},
@@ -539,6 +563,11 @@ def main():
     print("人口循环:")
     print(f"  基准{base_pop:.0f}人 -> 30年模拟 {pop_final:.0f}人 (漂移{pop_drift:+.1f}) {'稳定' if pop_stable else '【不稳定!】'}")
     print(f"  历史: {' -> '.join(str(h) for h in pop_history)}")
+    print("行为时间分配（散修三等分）:")
+    print(f"  修炼{scatter_cultivate_days:.0f}天/年 -> {scatter_cultivate_count:.1f}次修炼/年")
+    print(f"  资源{scatter_resource_days:.0f}天/年 -> 采集含移动{gather_days_incl:.0f}天/次 -> {scatter_gather_count:.1f}次/年")
+    print(f"  人际/对抗{scatter_social_days:.0f}天/年")
+    print(f"  宗门弟子: 修炼{org_cultivate_days:.0f}天/年 -> {org_cultivate_count:.1f}次/年 (任务置换后)")
     print("阶层分布:")
     print(f"  丰富{rich_count} / 够用{enough_count} / 不够用{scarce_count} (靶子: {cons['target_distribution_rich']:.0f}%/{cons['target_distribution_enough']:.0f}%/{cons['target_distribution_scarce']:.0f}%)")
     print(f"  人均修炼消耗{avg_rice_cost:.0f}/年 · 资源点人均份额{node_share_per_person:.0f}/年")
