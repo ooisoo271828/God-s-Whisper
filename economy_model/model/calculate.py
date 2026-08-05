@@ -192,6 +192,64 @@ def main():
     yearly_rice_supply = yearly_rice_supply_territory + yearly_rice_supply_nodes
     yearly_qi_supply = yearly_qi_supply_territory + yearly_qi_supply_nodes
 
+    # ---- 第五步半：宗门层转移支付核算（理解1：工资/报酬=转移支付，非凭空产生）----
+    # 宗门池收入 = 领地产出（全进宗门组织口袋）
+    sect_pool_rice_income = yearly_rice_supply_territory
+    # 宗门池支出 = 工资 + 任务报酬 + 扩地（扩地一次性，只在建设年发生）
+    # 宗门成员数（4 宗门）
+    org_members = sum(int(r["member_count"]) for r in pop_rows if r["organization_id"] != "scatter")
+    scatter_members = sum(int(r["member_count"]) for r in pop_rows if r["organization_id"] == "scatter")
+    # 工资（每季度发，转移支付给组织弟子）
+    salary_rice_per_year = org_members * cons["salary_rice_per_quarter"] * 4
+    salary_qi_per_year = org_members * cons["salary_qi_per_quarter"] * 4
+    # 工资（每季度发，转移支付给组织弟子）
+    salary_rice_per_year = org_members * cons["salary_rice_per_quarter"] * 4
+    salary_qi_per_year = org_members * cons["salary_qi_per_quarter"] * 4
+    # 任务报酬：按领地块数 × 每格配额 × 每级报酬（任务也发给弟子，转移支付）
+    task_low_per_year = territory_cells * cons["task_quota_per_cell_low"] * 4 * cons["task_reward_rice_low"]
+    task_medium_per_year = territory_cells * cons["task_quota_per_cell_medium"] * 4 * cons["task_reward_rice_medium"]
+    task_high_per_year = territory_cells * cons["task_quota_per_cell_high"] * 4 * cons["task_reward_rice_high"]
+    task_reward_rice_per_year = task_low_per_year + task_medium_per_year + task_high_per_year
+    # 扩地一次性建设费（假设每年扩 2 格，建设期投入）
+    expansion_cost_per_year = 2 * cons["territory_expansion_rice"]
+    # 宗门池年度支出合计
+    sect_pool_rice_expense = salary_rice_per_year + task_reward_rice_per_year + expansion_cost_per_year
+    sect_pool_qi_expense = salary_qi_per_year
+    # 欠薪检查：宗门池收入 vs 支出（收入不足则欠薪/降发）
+    sect_pool_rice_balance = sect_pool_rice_income - sect_pool_rice_expense
+    sect_pool_qi_income = yearly_qi_supply_territory
+    sect_pool_qi_balance = sect_pool_qi_income - sect_pool_qi_expense
+    wage_shortfall = sect_pool_rice_balance < 0
+    # 转移支付校验：工资+报酬+扩地 都从宗门池出（已从宗门池收入扣减），
+    # 宏观总供给不受影响（转移支付不改总量），但个人可支配资源增加
+    personal_rice_from_sect = salary_rice_per_year + task_reward_rice_per_year  # 转移给弟子
+
+    # ---- 第五步半2：阶层分布验证（丰富/够用/不够用 vs 靶子）----
+    # 个人收入 = 宗门转移（组织弟子）+ 资源点采集（所有人）
+    # 个人消耗 = 修炼仙稻 + 突破仙炁
+    # 资源点采集总量（野外，所有人竞争）
+    nodes_total_rice = yearly_rice_supply_nodes
+    nodes_total_qi = yearly_qi_supply_nodes
+    # 人均可支配仙稻（组织弟子：工资+报酬+资源点份额；散修：仅资源点份额）
+    node_share_per_person = nodes_total_rice / total_pop
+    org_person_income = (salary_rice_per_year + task_reward_rice_per_year) / org_members + node_share_per_person
+    scatter_person_income = node_share_per_person
+    # 人均年消耗
+    avg_rice_cost = cons["rice_per_cultivation"] * yearly_cultivations
+    # 状态判断：收入 vs 消耗（组织弟子有工资 → 够用；散修仅采集 → 看采集份额）
+    org_surplus_ratio = org_person_income / avg_rice_cost if avg_rice_cost > 0 else 0
+    scatter_surplus_ratio = scatter_person_income / avg_rice_cost if avg_rice_cost > 0 else 0
+    # 简化分布：按人均盈余比粗分（>1.3 丰富 / 0.8-1.3 够用 / <0.8 不够用）
+    org_rich = org_members if org_surplus_ratio > 1.3 else (0 if org_surplus_ratio < 0.8 else org_members)
+    org_scarce = org_members if org_surplus_ratio < 0.8 else 0
+    org_enough = org_members - org_rich - org_scarce
+    scatter_rich = scatter_members if scatter_surplus_ratio > 1.3 else 0
+    scatter_scarce = scatter_members if scatter_surplus_ratio < 0.8 else 0
+    scatter_enough = scatter_members - scatter_rich - scatter_scarce
+    rich_count = org_rich + scatter_rich
+    enough_count = org_enough + scatter_enough
+    scarce_count = org_scarce + scatter_scarce
+
     # ---- 第六步：供需缺口 ----
     rice_gap = yearly_rice_supply - total_yearly_rice_demand
     qi_gap = yearly_qi_supply - total_yearly_qi_demand
@@ -209,6 +267,16 @@ def main():
         {"key": "yearly_qi_demand", "value": round(total_yearly_qi_demand, 0), "unit": "仙炁/年", "desc": "年仙炁需求（小节点+大境界突破）"},
         {"key": "rice_gap", "value": round(rice_gap, 0), "unit": "仙稻/年", "desc": "仙稻供需缺口（+盈余/-缺口）"},
         {"key": "qi_gap", "value": round(qi_gap, 0), "unit": "仙炁/年", "desc": "仙炁供需缺口"},
+        {"key": "sect_pool_rice_income", "value": round(sect_pool_rice_income, 0), "unit": "仙稻/年", "desc": "宗门池收入（领地）"},
+        {"key": "sect_pool_rice_expense", "value": round(sect_pool_rice_expense, 0), "unit": "仙稻/年", "desc": "宗门池支出（工资+任务报酬+扩地）"},
+        {"key": "sect_pool_rice_balance", "value": round(sect_pool_rice_balance, 0), "unit": "仙稻/年", "desc": "宗门池结余（<0欠薪）"},
+        {"key": "salary_rice_per_year", "value": round(salary_rice_per_year, 0), "unit": "仙稻/年", "desc": "工资（转移支付给弟子）"},
+        {"key": "task_reward_rice_per_year", "value": round(task_reward_rice_per_year, 0), "unit": "仙稻/年", "desc": "任务报酬（转移支付）"},
+        {"key": "expansion_cost_per_year", "value": round(expansion_cost_per_year, 0), "unit": "仙稻/年", "desc": "扩地建设费（一次性，年化）"},
+        {"key": "wage_shortfall", "value": 1 if wage_shortfall else 0, "unit": "", "desc": "宗门池是否欠薪"},
+        {"key": "rich_count", "value": rich_count, "unit": "人", "desc": "资源丰富人数"},
+        {"key": "enough_count", "value": enough_count, "unit": "人", "desc": "刚好够用人数"},
+        {"key": "scarce_count", "value": scarce_count, "unit": "人", "desc": "不够用人数"},
     ]
     with open(OUTPUT / "summary.csv", "w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=["key", "value", "unit", "desc"])
@@ -250,7 +318,7 @@ def main():
         f.write(js)
 
     # 打印摘要
-    print("=== 经济数值模型（第二版）===")
+    print("=== 经济数值模型（第三版：含宗门转移支付）===")
     print(f"人口: {total_pop}  领地: {territory_cells}格")
     print(f"仙稻: 产出{yearly_rice_supply:.0f}/年 (领地{yearly_rice_supply_territory:.0f}+资源点{yearly_rice_supply_nodes:.0f}) vs 需求{total_yearly_rice_demand:.0f}/年 -> 缺口{rice_gap:+.0f}")
     print(f"仙炁: 产出{yearly_qi_supply:.0f}/年 (领地{yearly_qi_supply_territory:.0f}+资源点{yearly_qi_supply_nodes:.0f}) vs 需求{total_yearly_qi_demand:.0f}/年 -> 缺口{qi_gap:+.0f}")
@@ -260,6 +328,13 @@ def main():
     print("资源点明细:")
     for nd in node_details:
         print(f"  {nd['tier']}级 x{nd['node_count']} 采集率{nd['gather_rate']:.0%} 年产出稻{nd['yearly_rice']:.0f}/炁{nd['yearly_qi']:.0f}")
+    print("宗门层转移支付:")
+    print(f"  宗门池: 收入{sect_pool_rice_income:.0f} vs 支出{sect_pool_rice_expense:.0f} (工资{salary_rice_per_year:.0f}+任务报酬{task_reward_rice_per_year:.0f}+扩地{expansion_cost_per_year:.0f}) -> 结余{sect_pool_rice_balance:+.0f} {'【欠薪!】' if wage_shortfall else ''}")
+    print(f"  转移给弟子: 工资+报酬 {personal_rice_from_sect:.0f}/年")
+    print("阶层分布:")
+    print(f"  丰富{rich_count} / 够用{enough_count} / 不够用{scarce_count} (靶子: {cons['target_distribution_rich']:.0f}%/{cons['target_distribution_enough']:.0f}%/{cons['target_distribution_scarce']:.0f}%)")
+    print(f"  组织弟子人均收入{org_person_income:.0f}/年 vs 消耗{avg_rice_cost:.0f}/年 (比{org_surplus_ratio:.2f})")
+    print(f"  散修人均收入{scatter_person_income:.0f}/年 vs 消耗{avg_rice_cost:.0f}/年 (比{scatter_surplus_ratio:.2f})")
     print(f"输出: {OUTPUT}")
 
 
