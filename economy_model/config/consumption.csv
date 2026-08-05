@@ -1,5 +1,5 @@
 parameter,value,unit,description
-cultivation_progress_gain,640,progress/90d,每次修炼修为增量（按行为时间三等分反推：散修1.3次/年×120年≈总需求）
+cultivation_progress_gain,208,progress/30d,每次修炼修为增量（30天上限；散修4次/年×120年≈总需求）
 cultivation_days,90,days,修炼行为耗时（长动作）
 rice_per_cultivation,60,rice/次,每次修炼消耗仙稻（数量级：仙稻比仙炁高2个数量级）
 salary_rice_per_quarter,30,rice/季,宗门每季度发仙稻（转移支付，源=宗门池；≈修炼口粮的1/4）

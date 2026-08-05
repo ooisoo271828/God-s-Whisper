@@ -195,18 +195,18 @@ def main():
     scatter_resource_days = days_per_year * cons["time_share_resource"]
     scatter_social_days = days_per_year * cons["time_share_social"]
     # 含移动的行为耗时（移动归并到目的行为）
-    cultivate_days_incl = 90  # 修炼就地，无移动
+    cultivate_days_incl = 30  # 修炼就地，无移动（30天上限）
     gather_travel_days = cons["travel_gather_cells"] * cons["move_days_per_cell"]
     gather_days_incl = 15 + gather_travel_days
     challenge_days_incl = 30 + cons["travel_challenge_cells"] * cons["move_days_per_cell"]
     # 散修年资源获取次数（采集+挑战）
     scatter_gather_count = scatter_resource_days / gather_days_incl
     # 修炼次数/年
-    scatter_cultivate_count = scatter_cultivate_days / 90
+    scatter_cultivate_count = scatter_cultivate_days / 30
     # 宗门弟子：任务置换部分资源/人际时间
     org_task_days = scatter_resource_days * cons["task_time_swap_ratio"] + scatter_social_days * cons["task_time_swap_ratio"] * 0.5
     org_cultivate_days = scatter_cultivate_days + (scatter_resource_days + scatter_social_days - org_task_days) * 0.3  # 置换省下的时间部分回流修炼
-    org_cultivate_count = org_cultivate_days / 90
+    org_cultivate_count = org_cultivate_days / 30
 
     # ---- 第四步：世界资源需求 ----
     total_yearly_rice_demand = sum(r["population"] * r["yearly_rice_cost_per_person"] for r in realm_rows)
