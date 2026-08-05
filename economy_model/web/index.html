@@ -29,8 +29,11 @@
 
 <div class="grid" id="summary-cards"></div>
 
-<h2>境界明细</h2>
-<table id="realm-table"><thead><tr><th>境界</th><th>人口</th><th>初始修为</th><th>攒满时间(年)</th><th>人均口粮(仙稻/年)</th></tr></thead><tbody></tbody></table>
+<h2>境界明细（含小节点）</h2>
+<table id="realm-table"><thead><tr><th>境界</th><th>人口</th><th>小节点修为需求</th><th>大境突破</th><th>失败率</th><th>期望总修为</th><th>攒满(年)</th><th>人均口粮(稻/年)</th><th>小节点仙炁</th><th>大境仙炁</th></tr></thead><tbody></tbody></table>
+
+<h2>野外资源点</h2>
+<table id="node-table"><thead><tr><th>等级</th><th>数量</th><th>采集率</th><th>容量</th><th>年产出仙稻</th><th>年产出仙炁</th></tr></thead><tbody></tbody></table>
 
 <div class="note">
 <b>推理链：</b>人口画像 → 期望分布靶子 → 各阶层攒满时间 → 资源需求 → 产出核算（领地+资源点）→ 供需缺口 → 迭代调参。
@@ -43,7 +46,10 @@ const SUMMARY_KEYS = {
   total_population: ["世界总人口", "人"],
   territory_cells: ["领地总格数", "格"],
   yearly_rice_supply: ["仙稻年产出", "仙稻/年"],
+  yearly_rice_supply_territory: ["仙稻·领地", "仙稻/年"],
+  yearly_rice_supply_nodes: ["仙稻·资源点", "仙稻/年"],
   yearly_qi_supply: ["仙炁年产出", "仙炁/年"],
+  yearly_qi_supply_nodes: ["仙炁·资源点", "仙炁/年"],
   yearly_rice_demand: ["仙稻年需求", "仙稻/年"],
   yearly_qi_demand: ["仙炁年需求", "仙炁/年"],
   rice_gap: ["仙稻供需缺口", "仙稻/年"],
@@ -62,7 +68,11 @@ function render() {
   }
   const tbody = document.querySelector('#realm-table tbody');
   for (const r of MODEL_DATA.realms) {
-    tbody.innerHTML += `<tr><td>${r.realm}</td><td>${r.population}</td><td>${r.initial_progress}</td><td>${r.years_to_cap}</td><td>${r.yearly_rice_cost_per_person}</td></tr>`;
+    tbody.innerHTML += `<tr><td>${r.realm}</td><td>${r.population}</td><td>[${r.substage_requirements.join(', ')}]</td><td>${r.realm_break_progress}</td><td>${Math.round(r.fail_rate*100)}%</td><td>${r.expected_total_progress}</td><td>${r.years_to_full}</td><td>${r.yearly_rice_cost_per_person}</td><td>[${r.substage_qi_costs.join(', ')}]</td><td>${r.realm_break_qi_cost}</td></tr>`;
+  }
+  const ntbody = document.querySelector('#node-table tbody');
+  for (const n of MODEL_DATA.nodes) {
+    ntbody.innerHTML += `<tr><td>${n.tier}级</td><td>${n.node_count}</td><td>${Math.round(n.gather_rate*100)}%</td><td>${n.capacity}</td><td>${n.yearly_rice}</td><td>${n.yearly_qi}</td></tr>`;
   }
 }
 render();

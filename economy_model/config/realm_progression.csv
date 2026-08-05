@@ -1,5 +1,5 @@
-realm_id,display_name,rank,initial_progress,progress_cap,breakthrough_qi_cost,substages
-realm_fetal_breath,胎息,0,2000,10000,0,1
-realm_qi_refining,练气,1,4000,10000,100,3
-realm_foundation,筑基,2,6000,10000,300,3
-realm_zifu,紫府,3,8000,10000,600,3
+realm_id,display_name,rank,substage_1_progress,substage_2_progress,substage_3_progress,realm_breakthrough_progress,substage_qi_cost_1,substage_qi_cost_2,substage_qi_cost_3,realm_breakthrough_qi_cost
+realm_fetal_breath,胎息,0,1000,2000,3000,6000,0,10,20,0
+realm_qi_refining,练气,1,1500,3000,4500,9000,20,30,40,100
+realm_foundation,筑基,2,2500,5000,7500,15000,40,60,80,300
+realm_zifu,紫府,3,4000,8000,12000,24000,80,120,160,600

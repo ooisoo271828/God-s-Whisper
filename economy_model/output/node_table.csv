@@ -1,0 +1,4 @@
+tier,node_count,gather_rate,capacity,yearly_rice,yearly_qi
+A,2,0.9,3,585.0,234.0
+B,3,0.7,3,491.0,197.0
+C,4,0.6,3,374.0,140.0

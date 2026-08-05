@@ -8,8 +8,8 @@ task_reward_rice_low,10,rice/任务,低级任务报酬（待定）
 task_reward_rice_medium,20,rice/任务,中级任务报酬（待定）
 task_reward_rice_high,40,rice/任务,高级任务报酬（待定）
 territory_expansion_rice,50,rice/格,扩地仙稻成本（待定）
-resource_node_gather_rice,15,rice/次,资源点采集仙稻量（待定）
-resource_node_gather_qi,5,qi/次,资源点采集仙炁量（待定）
+resource_node_gather_rice,15,rice/次,资源点采集仙稻量（待定初值）
+resource_node_gather_qi,5,qi/次,资源点采集仙炁量（待定初值）
 gather_days,15,days,采集耗时（待定）
 onboarding_rice,10,rice/人,补员消耗仙稻
 onboarding_qi,5,qi/人,补员消耗仙炁
