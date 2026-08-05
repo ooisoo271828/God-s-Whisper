@@ -272,11 +272,6 @@ func _controlled_material(character: Variant, item: Variant, definition_id: Stri
 	return item != null and item.definition_id == definition_id and item.owner_character_runtime_id == character.runtime_id and item.claimant_kind == &"character" and item.claimant_runtime_id == character.runtime_id and item.reserved_job_runtime_id <= 0 and item.reserved_trade_runtime_id <= 0
 
 
-func _at_organization_base(world_state: WorldState, character: Variant) -> bool:
-	var organization: Variant = world_state.organizations.get_organization(character.organization_runtime_id)
-	return organization != null and character.location_runtime_id == organization.base_location_runtime_id
-
-
 func _substage_progress_required(character: Variant, substage_index: int) -> int:
 	# 小阶段修为需求：按境界×小阶段递增（设计确认：胎息1500/2500/3500、练气3000/5000/7000、筑基4000/7000/10000）
 	var rank: int = int(_realm_rank.get(character.realm_definition_id, 0))
