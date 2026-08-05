@@ -116,6 +116,53 @@ def main():
             "realm_break_qi_cost": float(r["realm_breakthrough_qi_cost"]),
         })
 
+    # ---- 第三步半：成长时间线核算（120年 = 胎息+练气+筑基，突破进紫府）----
+    # 时间分配（低境界快、高境界慢）
+    realm_years = {0: 20, 1: 40, 2: 60}  # 胎息/练气/筑基（年）
+    anchor_total = sum(realm_years.values())  # 120
+    # 各境界成功率（代码现状）：小阶段 75%，大境界 80/65/50/45%
+    substage_success = 0.75
+    realm_success = {0: 0.80, 1: 0.65, 2: 0.50, 3: 0.45}
+    # 失败扣修为比例（设计 30-60%）
+    fail_loss = {0: 0.30, 1: 0.40, 2: 0.50, 3: 0.60}
+    # 突破耗时（代码）：小阶段 20 天，大境界 45 天
+    substage_days = 20
+    realm_break_days = 45
+    # 有效修炼时间占比（扣除突破耗时/养伤/等待/其他行为）：约 70%
+    cultivate_ratio = 0.70
+    growth_rows = []
+    for rank in [0, 1, 2]:
+        r = realms[rank]
+        years = realm_years[rank]
+        substage_progress = [float(r["substage_1_progress"]), float(r["substage_2_progress"]), float(r["substage_3_progress"])]
+        realm_break_progress = float(r["realm_breakthrough_progress"])
+        # 突破耗时（年）：3 小阶段 + 1 大境界，含失败重试
+        break_attempts_sub = 1.0 / substage_success
+        break_attempts_realm = 1.0 / realm_success[rank]
+        break_years = (3 * break_attempts_sub * substage_days + break_attempts_realm * realm_break_days) / 365.0
+        # 可用修炼时间（年）= 总时间 - 突破耗时，再乘有效修炼占比
+        cultivate_years = max(1.0, (years - break_years) * cultivate_ratio)
+        # 期望总修为需求（含失败损失）：每小节点 = 需求 + 失败补偿，大境界同理
+        expected_progress = 0.0
+        for sp in substage_progress:
+            attempts = 1.0 / substage_success
+            expected_progress += sp + (attempts - 1) * fail_loss[rank] * sp
+        attempts_r = 1.0 / realm_success[rank]
+        expected_progress += realm_break_progress + (attempts_r - 1) * fail_loss[rank] * realm_break_progress
+        # 反推修炼速度（修为/年）
+        speed_per_year = expected_progress / cultivate_years
+        speed_per_90d = speed_per_year / (365.0 / 90.0)
+        growth_rows.append({
+            "rank": rank,
+            "realm": r["display_name"],
+            "years": years,
+            "break_years": round(break_years, 1),
+            "cultivate_years": round(cultivate_years, 1),
+            "expected_progress": round(expected_progress, 0),
+            "speed_per_year": round(speed_per_year, 0),
+            "speed_per_90d": round(speed_per_90d, 0),
+        })
+
     # ---- 第四步：世界资源需求 ----
     total_yearly_rice_demand = sum(r["population"] * r["yearly_rice_cost_per_person"] for r in realm_rows)
     # 仙炁需求：高阶资源——胎息/练气不耗仙炁，筑基起才消耗
@@ -379,6 +426,11 @@ def main():
         w.writeheader()
         w.writerows(realm_rows)
 
+    with open(OUTPUT / "growth_table.csv", "w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=["rank", "realm", "years", "break_years", "cultivate_years", "expected_progress", "speed_per_year", "speed_per_90d"])
+        w.writeheader()
+        w.writerows(growth_rows)
+
     with open(OUTPUT / "node_table.csv", "w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=["tier", "node_count", "gather_rate", "capacity", "yearly_rice", "yearly_qi"])
         w.writeheader()
@@ -412,6 +464,11 @@ def main():
         js += "    {org:%r, realm_rank:%r, tier_id:%r, gather_type:%r, count:%r, income:%r, cost:%r, ratio:%r, state:%r},\n" % (
             row["org"], row["realm_rank"], row["tier_id"], row["gather_type"], row["count"], row["income"], row["cost"], row["ratio"], row["state"])
     js += "  ],\n"
+    js += "  growth: [\n"
+    for row in growth_rows:
+        js += "    {rank:%r, realm:%r, years:%r, break_years:%r, cultivate_years:%r, expected_progress:%r, speed_per_year:%r, speed_per_90d:%r},\n" % (
+            row["rank"], row["realm"], row["years"], row["break_years"], row["cultivate_years"], row["expected_progress"], row["speed_per_year"], row["speed_per_90d"])
+    js += "  ],\n"
     js += "};\n"
     with open(OUTPUT / "data.js", "w", encoding="utf-8") as f:
         f.write(js)
@@ -424,6 +481,9 @@ def main():
     print("境界明细（含小节点）:")
     for r in realm_rows:
         print(f"  {r['realm']} x{r['population']} 小节点{r['substage_requirements']} 大境{r['realm_break_progress']:.0f} 失败率{r['fail_rate']:.0f}% 攒满{r['years_to_full']}年")
+    print("成长时间线（120年锚点 = 胎息+练气+筑基）:")
+    for g in growth_rows:
+        print(f"  {g['realm']} {g['years']}年 (突破{g['break_years']}年+修炼{g['cultivate_years']}年) 期望修为{g['expected_progress']:.0f} → 速度{g['speed_per_year']:.0f}/年 ({g['speed_per_90d']:.0f}/90天)")
     print("资源点明细:")
     for nd in node_details:
         print(f"  {nd['tier']}级 x{nd['node_count']} 采集率{nd['gather_rate']:.0%} 年产出稻{nd['yearly_rice']:.0f}/炁{nd['yearly_qi']:.0f}")

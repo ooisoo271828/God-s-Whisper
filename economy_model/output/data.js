@@ -8,9 +8,9 @@ const MODEL_DATA = {
     {key:'yearly_qi_supply', value:96.0, unit:'仙炁/年', desc:'年仙炁产出'},
     {key:'yearly_qi_supply_nodes', value:53.0, unit:'仙炁/年', desc:'其中野外资源点'},
     {key:'yearly_rice_demand', value:5840.0, unit:'仙稻/年', desc:'年仙稻需求（修炼口粮）'},
-    {key:'yearly_qi_demand', value:64.0, unit:'仙炁/年', desc:'年仙炁需求（小节点+大境界突破）'},
+    {key:'yearly_qi_demand', value:59.0, unit:'仙炁/年', desc:'年仙炁需求（小节点+大境界突破）'},
     {key:'rice_gap', value:6843.0, unit:'仙稻/年', desc:'仙稻供需缺口（+盈余/-缺口）'},
-    {key:'qi_gap', value:32.0, unit:'仙炁/年', desc:'仙炁供需缺口'},
+    {key:'qi_gap', value:37.0, unit:'仙炁/年', desc:'仙炁供需缺口'},
     {key:'sect_pool_rice_income', value:8424.0, unit:'仙稻/年', desc:'宗门池收入（领地）'},
     {key:'sect_pool_rice_expense', value:7396.0, unit:'仙稻/年', desc:'宗门池支出（工资+任务报酬+扩地）'},
     {key:'sect_pool_rice_balance', value:1028.0, unit:'仙稻/年', desc:'宗门池结余（<0欠薪）'},
@@ -23,10 +23,10 @@ const MODEL_DATA = {
     {key:'scarce_count', value:11, unit:'人', desc:'不够用人数'},
   ],
   realms: [
-    {rank:0, realm:'胎息', population:14, substage_requirements:[1000.0, 2000.0, 3000.0], realm_break_progress:6000.0, fail_rate:0.2, expected_total_progress:12450.0, years_to_full:20.5, yearly_rice_cost_per_person:146.0, substage_qi_costs:[0.0, 0.0, 0.0], realm_break_qi_cost:0.0},
-    {rank:1, realm:'练气', population:12, substage_requirements:[1500.0, 3000.0, 4500.0], realm_break_progress:9000.0, fail_rate:0.3, expected_total_progress:19543.0, years_to_full:32.1, yearly_rice_cost_per_person:146.0, substage_qi_costs:[0.0, 0.0, 0.0], realm_break_qi_cost:0.0},
-    {rank:2, realm:'筑基', population:8, substage_requirements:[2500.0, 5000.0, 7500.0], realm_break_progress:15000.0, fail_rate:0.4, expected_total_progress:35000.0, years_to_full:57.5, yearly_rice_cost_per_person:146.0, substage_qi_costs:[5.0, 8.0, 10.0], realm_break_qi_cost:20.0},
-    {rank:3, realm:'紫府', population:6, substage_requirements:[4000.0, 8000.0, 12000.0], realm_break_progress:24000.0, fail_rate:0.5, expected_total_progress:62400.0, years_to_full:102.6, yearly_rice_cost_per_person:146.0, substage_qi_costs:[15.0, 20.0, 25.0], realm_break_qi_cost:60.0},
+    {rank:0, realm:'胎息', population:14, substage_requirements:[1500.0, 2500.0, 3500.0], realm_break_progress:6000.0, fail_rate:0.2, expected_total_progress:14062.0, years_to_full:23.1, yearly_rice_cost_per_person:146.0, substage_qi_costs:[0.0, 0.0, 0.0], realm_break_qi_cost:0.0},
+    {rank:1, realm:'练气', population:12, substage_requirements:[3000.0, 5000.0, 7000.0], realm_break_progress:12000.0, fail_rate:0.3, expected_total_progress:29571.0, years_to_full:48.6, yearly_rice_cost_per_person:146.0, substage_qi_costs:[0.0, 0.0, 0.0], realm_break_qi_cost:0.0},
+    {rank:2, realm:'筑基', population:8, substage_requirements:[4000.0, 7000.0, 10000.0], realm_break_progress:15000.0, fail_rate:0.4, expected_total_progress:43000.0, years_to_full:70.7, yearly_rice_cost_per_person:146.0, substage_qi_costs:[5.0, 8.0, 10.0], realm_break_qi_cost:20.0},
+    {rank:3, realm:'紫府', population:6, substage_requirements:[12000.0, 20000.0, 28000.0], realm_break_progress:48000.0, fail_rate:0.5, expected_total_progress:144000.0, years_to_full:236.7, yearly_rice_cost_per_person:146.0, substage_qi_costs:[15.0, 20.0, 25.0], realm_break_qi_cost:60.0},
   ],
   nodes: [
     {tier:'A', node_count:3, gather_rate:0.9, capacity:3, yearly_rice:1264.0, yearly_qi:16.0},
@@ -72,5 +72,10 @@ const MODEL_DATA = {
     {org:'scatter', realm_rank:1, tier_id:'none', gather_type:'active', count:1, income:265.0, cost:146.0, ratio:1.82, state:'rich'},
     {org:'scatter', realm_rank:2, tier_id:'none', gather_type:'lazy', count:1, income:63.0, cost:146.0, ratio:0.43, state:'scarce'},
     {org:'scatter', realm_rank:2, tier_id:'none', gather_type:'active', count:1, income:265.0, cost:146.0, ratio:1.82, state:'rich'},
+  ],
+  growth: [
+    {rank:0, realm:'胎息', years:20, break_years:0.4, cultivate_years:13.7, expected_progress:14700.0, speed_per_year:1070.0, speed_per_90d:264.0},
+    {rank:1, realm:'练气', years:40, break_years:0.4, cultivate_years:27.7, expected_progress:31585.0, speed_per_year:1140.0, speed_per_90d:281.0},
+    {rank:2, realm:'筑基', years:60, break_years:0.5, cultivate_years:41.7, expected_progress:47000.0, speed_per_year:1128.0, speed_per_90d:278.0},
   ],
 };

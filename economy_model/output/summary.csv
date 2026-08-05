@@ -7,9 +7,9 @@ yearly_rice_supply_nodes,4259.0,仙稻/年,其中野外资源点（含采集率�
 yearly_qi_supply,96.0,仙炁/年,年仙炁产出
 yearly_qi_supply_nodes,53.0,仙炁/年,其中野外资源点
 yearly_rice_demand,5840.0,仙稻/年,年仙稻需求（修炼口粮）
-yearly_qi_demand,64.0,仙炁/年,年仙炁需求（小节点+大境界突破）
+yearly_qi_demand,59.0,仙炁/年,年仙炁需求（小节点+大境界突破）
 rice_gap,6843.0,仙稻/年,仙稻供需缺口（+盈余/-缺口）
-qi_gap,32.0,仙炁/年,仙炁供需缺口
+qi_gap,37.0,仙炁/年,仙炁供需缺口
 sect_pool_rice_income,8424.0,仙稻/年,宗门池收入（领地）
 sect_pool_rice_expense,7396.0,仙稻/年,宗门池支出（工资+任务报酬+扩地）
 sect_pool_rice_balance,1028.0,仙稻/年,宗门池结余（<0欠薪）
