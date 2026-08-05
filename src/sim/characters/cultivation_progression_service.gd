@@ -75,7 +75,7 @@ func start_substage_breakthrough(world_state: WorldState, character_runtime_id: 
 	var character: Variant = _available_character(world_state, character_runtime_id)
 	if character == null or character.cultivation_state.substage_index >= 3:
 		return _rejected("substage_target_invalid")
-	var required_progress: int = _substage_progress_required(character.cultivation_state.substage_index)
+	var required_progress: int = _substage_progress_required(character, character.cultivation_state.substage_index)
 	var qi_cost: int = 20 * int(character.cultivation_state.substage_index)
 	var material: Variant = world_state.items.get_item(material_item_runtime_id)
 	if character.cultivation_state.progress_to_next_realm < required_progress or character.cultivation_state.immortal_qi_units < qi_cost:
@@ -203,6 +203,12 @@ func _complete_breakthrough(world_state: WorldState, character: Variant, job: Va
 	character.vital_state.injury_severity = maxi(character.vital_state.injury_severity, 35 if job.job_type == &"substage_breakthrough" else 70)
 	character.vital_state.health = maxi(1, 100 - character.vital_state.injury_severity)
 	character.vital_state.state_version += 1
+	# 突破失败扣修为（设计确认 30-60%，按境界递增：胎息30%/练气40%/筑基50%/紫府60%）
+	var loss_ratio: float = 0.30 + rank * 0.10
+	var lost_progress: int = int(character.cultivation_state.progress_to_next_realm * loss_ratio)
+	character.cultivation_state.progress_to_next_realm = maxi(0, character.cultivation_state.progress_to_next_realm - lost_progress)
+	payload["progress_lost"] = lost_progress
+	payload["loss_ratio_percent"] = int(loss_ratio * 100)
 	_record_progression(character, world_state, &"breakthrough_failed", payload)
 	if job.job_type == &"realm_breakthrough" and rank >= 3 and roll >= 95:
 		var death_result: Dictionary = _death.settle_death(world_state, character.runtime_id, &"realm_breakthrough_failed_fatal", job.runtime_id)
@@ -271,8 +277,18 @@ func _at_organization_base(world_state: WorldState, character: Variant) -> bool:
 	return organization != null and character.location_runtime_id == organization.base_location_runtime_id
 
 
-func _substage_progress_required(substage_index: int) -> int:
-	return 1500 if substage_index == 1 else 3000
+func _substage_progress_required(character: Variant, substage_index: int) -> int:
+	# 小阶段修为需求：按境界×小阶段递增（设计确认：胎息1500/2500/3500、练气3000/5000/7000、筑基4000/7000/10000）
+	var rank: int = int(_realm_rank.get(character.realm_definition_id, 0))
+	var table := {
+		0: [1500, 2500, 3500],   # 胎息
+		1: [3000, 5000, 7000],   # 练气
+		2: [4000, 7000, 10000],  # 筑基
+		3: [12000, 20000, 28000], # 紫府
+	}
+	var row: Array = table.get(rank, table[0])
+	var idx: int = clampi(substage_index - 1, 0, row.size() - 1)
+	return int(row[idx])
 
 
 func _consume_reserved_item(world_state: WorldState, item: Variant) -> void:

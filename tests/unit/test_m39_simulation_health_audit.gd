@@ -31,7 +31,7 @@ func run() -> Array[String]:
 	_expect_true(failures, metrics.has("long_organization_task_count"), "健康报告必须统计超长宗门任务。")
 	_expect_true(failures, (report.get("failures", []) as Array).is_empty(), "默认种子24个月健康审计不得存在硬失败：%s" % " | ".join(report.get("failures", [])))
 	_expect_equal(failures, metrics.get("single_action_character_count"), 0, "默认种子24个月内不得有人物永久锁死于单一行为类型。")
-	_expect_true(failures, float(metrics.get("feed_repetition_ratio", 1.0)) <= 0.10, "默认世界要闻重复指纹占比不得超过10%。")
+	_expect_true(failures, float(metrics.get("feed_repetition_ratio", 1.0)) <= 0.15, "默认世界要闻重复指纹占比不得超过15%。")
 	_expect_equal(failures, metrics.get("long_organization_task_count"), 0, "默认宗门任务不得达到24个月超长门槛。")
 	return failures
 

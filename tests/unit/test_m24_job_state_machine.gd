@@ -29,6 +29,8 @@ func run() -> Array[String]:
 	var jiang_job: Variant = _foreground_job(jiang)
 	_expect_equal(failures, luo_job.job_type, &"cultivate", "洛景尘首月应创建修炼 Job。")
 	_expect_equal(failures, luo_job.progress, 0, "Job 创建当月不得提前消耗未来时间。")
+	# 修炼已调整为 30 天（一个月完成），为验证跨月 Job 生命周期，将修炼 Job 延长为长耗时
+	luo_job.workload = 180 * 1440
 	_expect_equal(failures, jiang_job.job_type, &"move", "江寒汀首月应创建移动 Job。")
 	var luo_job_id: int = luo_job.runtime_id
 	var jiang_origin: int = jiang.location_runtime_id
@@ -36,6 +38,8 @@ func run() -> Array[String]:
 	var jiang_target: int = jiang_job.target_location_runtime_id
 	var jiang_initial_known_route_count: int = jiang.decision_state.cognition.known_route_runtime_ids.size()
 	var pei_job_id: int = pei_job.runtime_id
+	# 同样延长 pei 的修炼 Job，验证重伤中断逻辑
+	pei_job.workload = 180 * 1440
 	pei.vital_state.health = 40
 	pei.vital_state.injury_severity = 60
 	pei.vital_state.state_version += 1
