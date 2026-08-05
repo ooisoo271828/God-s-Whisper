@@ -221,7 +221,8 @@ func _complete_job(world_state: WorldState, character: Variant, job: Variant) ->
 			_resolve_injury_issues(decision)
 			job.result_code = &"recovery_completed"
 		&"gather_resource":
-			character.livelihood_state.basic_resource_units += 3
+			# 采集资源点：获得仙稻（基础资源已并入仙稻）
+			character.cultivation_state.immortal_rice_units += 3
 			character.livelihood_state.total_resource_units_gathered += 3
 			character.livelihood_state.last_result_code = &"basic_resource_gathered"
 			character.livelihood_state.version += 1
@@ -800,7 +801,7 @@ func _resolve_wilderness_challenge(world_state: WorldState, character: Variant, 
 		job.resolution_audit = {"error": "challenge_definition_missing"}
 		return {"job_succeeded": false, "result_code": &"challenge_definition_missing"}
 	var rank: int = int(_realm_rank.get(character.realm_definition_id, 1))
-	var power: int = rank * 15 + int(character.vital_state.health / 5) - int(character.vital_state.injury_severity / 5) + character.livelihood_state.basic_resource_units * 2
+	var power: int = rank * 15 + int(character.vital_state.health / 5) - int(character.vital_state.injury_severity / 5)
 	var difficulty: int = int(challenge["difficulty"])
 	var risk_taking: int = int(character.decision_state.personality.get_effective_values()["risk_taking"])
 	var input_health: int = character.vital_state.health

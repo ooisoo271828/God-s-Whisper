@@ -31,7 +31,7 @@ func run() -> Array[String]:
 		anchor_runtime_id = route.to_location_runtime_id if route.from_location_runtime_id == resource_site_runtime_id else route.from_location_runtime_id
 		break
 	_expect_true(failures, world.move_character(jiang.runtime_id, anchor_runtime_id), "资源闭环样本应能移动到已知资源点相邻锚点。")
-	jiang.livelihood_state.basic_resource_units = 0
+	jiang.cultivation_state.immortal_rice_units = 0
 	var orchestrator := ORCHESTRATOR_SCRIPT.new(world, calendar, config_result.catalog)
 
 	_run_month(failures, orchestrator, "资源识别月")
@@ -48,7 +48,7 @@ func run() -> Array[String]:
 	_run_month(failures, orchestrator, "资源采集安排月")
 	_expect_equal(failures, _foreground_job(jiang).job_type, &"gather_resource", "抵达资源地点后应安排资源获取 Job。")
 	_run_month(failures, orchestrator, "资源采集完成月")
-	_expect_true(failures, jiang.livelihood_state.basic_resource_units >= jiang.livelihood_state.target_resource_units, "资源获取完成后应达到基础储备目标。")
+	_expect_true(failures, jiang.cultivation_state.immortal_rice_units >= jiang.livelihood_state.target_resource_units, "资源获取完成后应达到基础储备目标。")
 	_expect_true(failures, jiang.livelihood_state.total_resource_units_gathered > 0, "资源获取结果必须进入权威累计状态。")
 	var resource_issue: Variant = _find_issue(jiang.decision_state.issues, &"issue_resource_bottleneck")
 	_expect_equal(failures, resource_issue.status, &"resolved", "达到资源目标后应关闭资源瓶颈议题。")

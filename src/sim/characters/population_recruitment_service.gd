@@ -182,6 +182,7 @@ func _create_character(world_state: WorldState, batch_year: int, sequence: int, 
 	character.cultivation_state.remaining_lifespan_sim_ticks = (120 - age) * MINUTES_PER_YEAR
 	character.cultivation_state.last_lifespan_settled_sim_tick = world_state.absolute_sim_tick
 	character.livelihood_state.basic_resource_units = 3
+	character.cultivation_state.immortal_rice_units = 3
 	character.decision_state = DECISION_SCRIPT.new()
 	var personality: Dictionary = {}
 	for key: String in ["risk_taking", "ambition", "time_preference", "promise_keeping", "harm_attitude", "suspicion"]:

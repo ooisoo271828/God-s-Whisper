@@ -132,12 +132,12 @@ func _collect_stimuli(world_state: WorldState, character: Variant, date: LunarDa
 			0, injury_priority, &"local_repair", character.vital_state.injury_severity,
 			&"injury_requires_recovery", {"injury_severity": character.vital_state.injury_severity}
 		))
-	if character.livelihood_state.basic_resource_units < character.livelihood_state.target_resource_units:
+	if character.cultivation_state.immortal_rice_units < character.livelihood_state.target_resource_units:
 		result.append(_make_stimulus(
 			&"issue_resource_bottleneck", &"resource_bottleneck", &"self_state", character.runtime_id,
 			decision.primary_active_goal_runtime_id, &"planned", &"local_repair", 0,
 			&"basic_resource_reserve_below_target", {
-				"current_units": character.livelihood_state.basic_resource_units,
+				"current_units": character.cultivation_state.immortal_rice_units,
 				"target_units": character.livelihood_state.target_resource_units,
 			}
 		))
@@ -201,7 +201,7 @@ func _append_stability_stimulus(result: Array, world_state: WorldState, characte
 	var lifespan_ratio := 0.0
 	if character.cultivation_state.remaining_lifespan_sim_ticks > 0:
 		lifespan_ratio = float(character.cultivation_state.remaining_lifespan_sim_ticks) / float(maxi(1, _lifespan_cap(character)))
-	var resource_low: bool = character.livelihood_state.basic_resource_units < character.livelihood_state.target_resource_units
+	var resource_low: bool = character.cultivation_state.immortal_rice_units < character.livelihood_state.target_resource_units
 	if lifespan_ratio < 0.20 or resource_low:
 		result.append(_make_stimulus(
 			&"issue_stability_risk", &"survival_pressure", &"self_state", character.runtime_id,

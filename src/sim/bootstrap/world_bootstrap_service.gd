@@ -160,6 +160,7 @@ func _build_characters(world_state: WorldState, entries: Array[Dictionary], runt
 		character.cultivation_state.remaining_lifespan_sim_ticks = _initial_lifespan_ticks(character.realm_definition_id, character.birth_year)
 		var profile: Dictionary = entry["decision_profile"]
 		character.livelihood_state.basic_resource_units = int(profile.get("basic_resource_units", 3))
+		character.cultivation_state.immortal_rice_units = int(profile.get("immortal_rice_units", 3))
 		character.decision_state = CHARACTER_DECISION_STATE_SCRIPT.new()
 		character.decision_state.personality.innate_base.set_from_dict(profile["personality_base"])
 		character.decision_state.life_axis_definition_id = StringName(profile["life_axis_id"])
