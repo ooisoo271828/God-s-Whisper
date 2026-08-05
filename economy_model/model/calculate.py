@@ -118,7 +118,7 @@ def main():
 
     # ---- 第四步：世界资源需求 ----
     total_yearly_rice_demand = sum(r["population"] * r["yearly_rice_cost_per_person"] for r in realm_rows)
-    # 仙炁需求：小节点突破 + 大境界突破
+    # 仙炁需求：高阶资源——胎息/练气不耗仙炁，筑基起才消耗
     # 假设每 ~8 年完成一次大境界（含小节点），粗略：人口×总仙炁需求/周期
     total_yearly_qi_demand = 0
     for r in realm_rows:
@@ -126,12 +126,29 @@ def main():
         n = r["population"]
         if n == 0:
             continue
+        if rank < 2:  # 胎息(0)/练气(1)不耗仙炁
+            continue
         substage_qi = sum(r["substage_qi_costs"])
         realm_qi = r["realm_break_qi_cost"]
         total_qi_per_realm = substage_qi + realm_qi
-        # 周期 = 攒满时间（年），加上突破耗时
         period_years = max(3.0, r["years_to_full"] + 1.0)
         total_yearly_qi_demand += n * total_qi_per_realm / period_years
+    # 仙炁加速修炼：筑基以上修炼时可选耗仙炁提速（设计已确认）
+    # 假设筑基+人口中 50% 用仙炁加速，每次修炼耗 1 仙炁
+    qi_accel_ratio = 0.50
+    qi_accel_cost_per_cultivation = cons["qi_accel_cost_per_cultivation"]
+    for r in realm_rows:
+        rank = r["rank"]
+        if rank >= 2:
+            n = r["population"]
+            total_yearly_qi_demand += n * yearly_cultivations * qi_accel_ratio * qi_accel_cost_per_cultivation
+    # 仙炁修炼口粮：筑基以上每次修炼必耗仙炁（高阶修炼资源）
+    qi_cultivation_cost = cons["qi_per_cultivation"]
+    for r in realm_rows:
+        rank = r["rank"]
+        if rank >= 2:
+            n = r["population"]
+            total_yearly_qi_demand += n * yearly_cultivations * qi_cultivation_cost
 
     # ---- 第五步：产出核算 ----
     # 领地：丰度分布 poor/normal/rich = 30%/50%/20%，全进宗门组织口袋
@@ -145,8 +162,8 @@ def main():
         yearly_qi_supply_territory += territory_cells * share_t * float(p["qi_per_month"]) * MONTHS_PER_YEAR
 
     # 野外资源点（修正3）：考虑采集率（空转/未采光）
-    # 世界同时存在的资源点数（A/B/C 各若干，每季度检查补充）
-    node_counts = {"A": 2, "B": 3, "C": 4}  # 暂定世界节点规模（待校准）
+    # 世界同时存在的资源点数：40 人世界 8x8=64 格地图，约 21 个节点（密度合理：平均3格一个）
+    node_counts = {"A": 3, "B": 6, "C": 12}  # 待校准（随地图/人口调整）
     # 每个节点每季度能被采集的次数（采光前），采集率 = 实际被采比例
     yearly_rice_supply_nodes = 0
     yearly_qi_supply_nodes = 0

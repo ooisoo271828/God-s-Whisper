@@ -1,4 +1,4 @@
 node_tier,rice_per_gather,qi_per_gather,gather_capacity,gather_rate_assumed,respawn_weeks
-A,25,10,3,0.9,12
-B,15,6,3,0.7,10
-C,8,3,3,0.6,8
+A,48,0.6,3,0.9,16
+B,24,0.3,3,0.7,12
+C,12,0.15,3,0.6,8

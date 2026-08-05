@@ -1,7 +1,7 @@
 parameter,value,unit,description
 cultivation_progress_gain,250,progress/90d,每次修炼修为增量
 cultivation_days,90,days,修炼行为耗时（长动作）
-rice_per_cultivation,10,rice/次,每次修炼消耗仙稻（待定初值）
+rice_per_cultivation,60,rice/次,每次修炼消耗仙稻（数量级：仙稻比仙炁高2个数量级）
 salary_rice_per_quarter,30,rice/季,宗门每季度发仙稻（待定初值）
 salary_qi_per_quarter,5,qi/季,宗门每季度发仙炁（待定初值）
 task_reward_rice_low,10,rice/任务,低级任务报酬（待定）
@@ -13,6 +13,8 @@ resource_node_gather_qi,5,qi/次,资源点采集仙炁量（待定初值）
 gather_days,15,days,采集耗时（待定）
 onboarding_rice,10,rice/人,补员消耗仙稻
 onboarding_qi,5,qi/人,补员消耗仙炁
+qi_accel_cost_per_cultivation,1,qi/次,筑基以上修炼用仙炁加速的消耗
+qi_per_cultivation,1,qi/次,筑基以上每次修炼必耗仙炁（高阶修炼口粮）
 target_distribution_rich,30,%,期望资源丰富比例
 target_distribution_enough,40,%,期望刚好够用比例
 target_distribution_scarce,30,%,期望不够用比例
