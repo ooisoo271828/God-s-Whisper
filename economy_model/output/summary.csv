@@ -24,6 +24,13 @@ pop_base,40.0,人,世界基准人口
 pop_30y,39.3,人,30年模拟后人口
 pop_drift,-0.7,人,30年人口漂移
 pop_stable,1,,人口是否±10%内稳定
+yearly_cultivate_total,207.0,次/年,世界年修炼总次数
+yearly_progress_output,42971.0,修为/年,世界年修为总产出
+growth_supply_per_person,1074.0,修为/人/年,人均年修为供给
+growth_need_per_person,777.0,修为/人/年,120年锚点人均需求
+growth_check,1,,成长校验(供给≥需求)
+rice_cost_cultivation,12395.0,仙稻/年,修炼口粮消耗
+rice_surplus_after_cultivation,287.0,仙稻/年,扣除修炼口粮后仙稻盈余
 scatter_cultivate_count,4.0,次/年,散修年修炼次数
 scatter_gather_count,1.3,次/年,散修年采集次数（含移动）
 org_cultivate_count,5.5,次/年,宗门弟子年修炼次数

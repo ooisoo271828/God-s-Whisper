@@ -241,6 +241,22 @@ def main():
     # 一年能升满几个知识点
     knowledge_per_year = scatter_social_days * 0.5 / knowledge_full_days
 
+    # ---- 第三步半5：总装校验（全模型自洽性检查）----
+    # ① 修炼-成长校验：年修为总产出 vs 成长需求
+    scatter_pop = sum(int(r["member_count"]) for r in pop_rows if r["organization_id"] == "scatter")
+    org_pop = total_pop - scatter_pop
+    # 年修炼次数（混合：散修4.0 + 宗门5.5）
+    avg_cultivate_count = (scatter_pop * scatter_cultivate_count + org_pop * org_cultivate_count) / total_pop
+    yearly_progress_output = avg_cultivate_count * cons["cultivation_progress_gain"] * total_pop
+    # 成长需求：120年到紫府 = 总需求 93285，平均每年需 93285/120 ≈ 777 修为/人
+    growth_need_per_person = 93285 / 120.0
+    growth_supply_per_person = avg_cultivate_count * cons["cultivation_progress_gain"]
+    growth_check = growth_supply_per_person >= growth_need_per_person
+    # ② 修炼口粮校验：年修炼次数 × 每次仙稻消耗
+    yearly_cultivate_total = avg_cultivate_count * total_pop
+    rice_cost_cultivation = yearly_cultivate_total * cons["rice_per_cultivation"]
+    # （rice_surplus_after_cultivation 在产出核算后计算）
+
     # ---- 第四步：世界资源需求 ----
     total_yearly_rice_demand = sum(r["population"] * r["yearly_rice_cost_per_person"] for r in realm_rows)
     # 仙炁需求：高阶资源——胎息/练气不耗仙炁，筑基起才消耗
@@ -477,6 +493,7 @@ def main():
                     })
 
     # ---- 第六步：供需缺口 ----
+    rice_surplus_after_cultivation = yearly_rice_supply - rice_cost_cultivation
     rice_gap = yearly_rice_supply - total_yearly_rice_demand
     qi_gap = yearly_qi_supply - total_yearly_qi_demand
 
@@ -507,6 +524,13 @@ def main():
         {"key": "pop_30y", "value": pop_final, "unit": "人", "desc": "30年模拟后人口"},
         {"key": "pop_drift", "value": round(pop_drift, 1), "unit": "人", "desc": "30年人口漂移"},
         {"key": "pop_stable", "value": 1 if pop_stable else 0, "unit": "", "desc": "人口是否±10%内稳定"},
+        {"key": "yearly_cultivate_total", "value": round(yearly_cultivate_total, 0), "unit": "次/年", "desc": "世界年修炼总次数"},
+        {"key": "yearly_progress_output", "value": round(yearly_progress_output, 0), "unit": "修为/年", "desc": "世界年修为总产出"},
+        {"key": "growth_supply_per_person", "value": round(growth_supply_per_person, 0), "unit": "修为/人/年", "desc": "人均年修为供给"},
+        {"key": "growth_need_per_person", "value": round(growth_need_per_person, 0), "unit": "修为/人/年", "desc": "120年锚点人均需求"},
+        {"key": "growth_check", "value": 1 if growth_check else 0, "unit": "", "desc": "成长校验(供给≥需求)"},
+        {"key": "rice_cost_cultivation", "value": round(rice_cost_cultivation, 0), "unit": "仙稻/年", "desc": "修炼口粮消耗"},
+        {"key": "rice_surplus_after_cultivation", "value": round(rice_surplus_after_cultivation, 0), "unit": "仙稻/年", "desc": "扣除修炼口粮后仙稻盈余"},
         {"key": "scatter_cultivate_count", "value": round(scatter_cultivate_count, 1), "unit": "次/年", "desc": "散修年修炼次数"},
         {"key": "scatter_gather_count", "value": round(scatter_gather_count, 1), "unit": "次/年", "desc": "散修年采集次数（含移动）"},
         {"key": "org_cultivate_count", "value": round(org_cultivate_count, 1), "unit": "次/年", "desc": "宗门弟子年修炼次数"},
@@ -610,6 +634,12 @@ def main():
     for k in knowledge_rows:
         print(f"  档{k['tier_from']}->{k['tier_to']}: {k['research_count']}次({k['tier_days']}天) 单次+{k['per_research_gain']}% 累计{k['cumulative_days']}天")
     print(f"  总: {total_research}次 纯投入{knowledge_full_days:.0f}天; 一年投入研究{research_per_year:.0f}次(60天) -> 日历{knowledge_full_days/60:.1f}年升满1个知识点")
+    print("总装校验:")
+    print(f"  年修炼{yearly_cultivate_total:.0f}次 -> 年修为产出{yearly_progress_output:.0f} (人均{growth_supply_per_person:.0f}/年 vs 需求{growth_need_per_person:.0f}/年) {'OK' if growth_check else '【修炼不足!】'}")
+    print(f"  修炼口粮{rice_cost_cultivation:.0f}/年 -> 扣后仙稻盈余{rice_surplus_after_cultivation:+.0f}/年")
+    print(f"  仙炁: 产出{yearly_qi_supply:.0f} vs 消耗{total_yearly_qi_demand:.0f} -> {'OK' if yearly_qi_supply >= total_yearly_qi_demand else '【仙炁不足!】'}")
+    print(f"  宗门池: 结余{sect_pool_rice_balance:+.0f} {'OK' if not wage_shortfall else '【欠薪!】'}")
+    print(f"  人口: 30年漂移{pop_drift:+.1f} {'OK' if pop_stable else '【不稳定!】'}")
     print("阶层分布:")
     print(f"  丰富{rich_count} / 够用{enough_count} / 不够用{scarce_count} (靶子: {cons['target_distribution_rich']:.0f}%/{cons['target_distribution_enough']:.0f}%/{cons['target_distribution_scarce']:.0f}%)")
     print(f"  人均修炼消耗{avg_rice_cost:.0f}/年 · 资源点人均份额{node_share_per_person:.0f}/年")
