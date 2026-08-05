@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>修仙世界 · 经济数值模型</title>
+<style>
+  :root { --bg:#f5f2ec; --card:#fff; --ink:#3a352e; --accent:#8b5e3c; --good:#4a7c59; --bad:#a34a4a; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--ink); font-family:"Microsoft YaHei", sans-serif; padding:24px; }
+  h1 { font-size:24px; margin-bottom:4px; }
+  .sub { color:#8a8178; font-size:13px; margin-bottom:20px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px,1fr)); gap:14px; margin-bottom:24px; }
+  .card { background:var(--card); border-radius:10px; padding:16px; box-shadow:0 1px 4px rgba(0,0,0,.08); }
+  .card .label { font-size:12px; color:#8a8178; }
+  .card .value { font-size:28px; font-weight:700; margin-top:4px; }
+  .card .unit { font-size:12px; color:#8a8178; }
+  .gap-pos { color:var(--good); }
+  .gap-neg { color:var(--bad); }
+  h2 { font-size:18px; margin:20px 0 10px; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border-radius:10px; overflow:hidden; box-shadow:0 1px 4px rgba(0,0,0,.08); }
+  th,td { padding:10px 12px; text-align:left; font-size:14px; border-bottom:1px solid #eee8df; }
+  th { background:#efe9df; font-weight:600; }
+  .note { background:#fff8ec; border-left:4px solid #d9b48f; padding:12px 16px; margin-top:20px; border-radius:6px; font-size:13px; color:#6b5d4e; }
+</style>
+</head>
+<body>
+<h1>🏔️ 修仙世界 · 经济数值模型</h1>
+<div class="sub">第一版 · 推理链骨架 · 数据来源 output/*.csv · 调参改 config 后重跑 calculate.py</div>
+
+<div class="grid" id="summary-cards"></div>
+
+<h2>境界明细</h2>
+<table id="realm-table"><thead><tr><th>境界</th><th>人口</th><th>初始修为</th><th>攒满时间(年)</th><th>人均口粮(仙稻/年)</th></tr></thead><tbody></tbody></table>
+
+<div class="note">
+<b>推理链：</b>人口画像 → 期望分布靶子 → 各阶层攒满时间 → 资源需求 → 产出核算（领地+资源点）→ 供需缺口 → 迭代调参。
+<br><b>工作流：</b>改 <code>economy_model/config/*.csv</code> → 跑 <code>python economy_model/model/calculate.py</code> → 刷新本页。
+</div>
+
+<script src="../output/data.js"></script>
+<script>
+const SUMMARY_KEYS = {
+  total_population: ["世界总人口", "人"],
+  territory_cells: ["领地总格数", "格"],
+  yearly_rice_supply: ["仙稻年产出", "仙稻/年"],
+  yearly_qi_supply: ["仙炁年产出", "仙炁/年"],
+  yearly_rice_demand: ["仙稻年需求", "仙稻/年"],
+  yearly_qi_demand: ["仙炁年需求", "仙炁/年"],
+  rice_gap: ["仙稻供需缺口", "仙稻/年"],
+  qi_gap: ["仙炁供需缺口", "仙炁/年"],
+};
+
+function render() {
+  const cards = document.getElementById('summary-cards');
+  for (const row of MODEL_DATA.summary) {
+    const [label] = SUMMARY_KEYS[row.key] || [row.key];
+    const isGap = row.key.includes('gap');
+    const v = parseFloat(row.value);
+    const cls = isGap ? (v >= 0 ? 'gap-pos' : 'gap-neg') : '';
+    const sign = isGap && v > 0 ? '+' : '';
+    cards.innerHTML += `<div class="card"><div class="label">${label}</div><div class="value ${cls}">${sign}${row.value}</div><div class="unit">${row.desc || row.unit}</div></div>`;
+  }
+  const tbody = document.querySelector('#realm-table tbody');
+  for (const r of MODEL_DATA.realms) {
+    tbody.innerHTML += `<tr><td>${r.realm}</td><td>${r.population}</td><td>${r.initial_progress}</td><td>${r.years_to_cap}</td><td>${r.yearly_rice_cost_per_person}</td></tr>`;
+  }
+}
+render();
+</script>
+</body>
+</html>

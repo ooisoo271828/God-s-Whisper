@@ -1,0 +1,4 @@
+abundance_tier,rice_per_month,qi_per_month,spirit_stone_interval_months,spirit_stone_quantity
+poor,8,2,12,4
+normal,10,3,8,5
+rich,13,5,6,7
