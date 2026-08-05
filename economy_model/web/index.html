@@ -2,80 +2,311 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>修仙世界 · 经济数值模型</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
-  :root { --bg:#f5f2ec; --card:#fff; --ink:#3a352e; --accent:#8b5e3c; --good:#4a7c59; --bad:#a34a4a; }
+  :root {
+    --bg:#f4f1ea; --card:#ffffff; --ink:#2f2a24; --muted:#8a8178;
+    --accent:#8b5e3c; --accent-soft:#e8dccf; --line:#e5ded2;
+    --green:#4a7c59; --amber:#c98a2d; --red:#a34a4a; --blue:#4a6fa5;
+  }
   * { box-sizing:border-box; margin:0; padding:0; }
-  body { background:var(--bg); color:var(--ink); font-family:"Microsoft YaHei", sans-serif; padding:24px; }
-  h1 { font-size:24px; margin-bottom:4px; }
-  .sub { color:#8a8178; font-size:13px; margin-bottom:20px; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px,1fr)); gap:14px; margin-bottom:24px; }
-  .card { background:var(--card); border-radius:10px; padding:16px; box-shadow:0 1px 4px rgba(0,0,0,.08); }
-  .card .label { font-size:12px; color:#8a8178; }
-  .card .value { font-size:28px; font-weight:700; margin-top:4px; }
-  .card .unit { font-size:12px; color:#8a8178; }
-  .gap-pos { color:var(--good); }
-  .gap-neg { color:var(--bad); }
-  h2 { font-size:18px; margin:20px 0 10px; }
-  table { width:100%; border-collapse:collapse; background:var(--card); border-radius:10px; overflow:hidden; box-shadow:0 1px 4px rgba(0,0,0,.08); }
-  th,td { padding:10px 12px; text-align:left; font-size:14px; border-bottom:1px solid #eee8df; }
-  th { background:#efe9df; font-weight:600; }
-  .note { background:#fff8ec; border-left:4px solid #d9b48f; padding:12px 16px; margin-top:20px; border-radius:6px; font-size:13px; color:#6b5d4e; }
+  body { background:var(--bg); color:var(--ink); font-family:"Microsoft YaHei","PingFang SC",sans-serif; }
+  .wrap { max-width:1200px; margin:0 auto; padding:28px 24px 60px; }
+
+  /* 头部 */
+  header { display:flex; align-items:baseline; justify-content:space-between; margin-bottom:8px; }
+  h1 { font-size:26px; font-weight:700; letter-spacing:1px; }
+  h1 .sub { font-size:13px; color:var(--muted); font-weight:400; margin-left:12px; }
+  .meta { font-size:12px; color:var(--muted); margin-bottom:24px; }
+  .meta code { background:#efe9df; padding:2px 6px; border-radius:4px; }
+
+  /* 分区 */
+  section { margin-bottom:36px; }
+  .section-title { display:flex; align-items:center; gap:10px; font-size:18px; font-weight:700; margin-bottom:16px; padding-bottom:8px; border-bottom:2px solid var(--accent-soft); }
+  .section-title .num { background:var(--accent); color:#fff; width:26px; height:26px; border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:13px; flex-shrink:0; }
+
+  /* KPI 卡片 */
+  .kpi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:14px; }
+  .kpi { background:var(--card); border-radius:10px; padding:16px; box-shadow:0 1px 4px rgba(0,0,0,.06); border:1px solid var(--line); }
+  .kpi .label { font-size:12px; color:var(--muted); }
+  .kpi .value { font-size:24px; font-weight:700; margin-top:6px; }
+  .kpi .unit { font-size:12px; color:var(--muted); }
+  .pos { color:var(--green); } .neg { color:var(--red); }
+
+  /* 图表双栏 */
+  .charts { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+  .chart-card { background:var(--card); border-radius:10px; padding:18px; box-shadow:0 1px 4px rgba(0,0,0,.06); border:1px solid var(--line); }
+  .chart-card h3 { font-size:14px; color:var(--muted); margin-bottom:12px; }
+  .chart-box { position:relative; height:280px; }
+  @media (max-width:900px){ .charts{grid-template-columns:1fr;} }
+
+  /* 表格 */
+  table { width:100%; border-collapse:collapse; background:var(--card); border-radius:10px; overflow:hidden; box-shadow:0 1px 4px rgba(0,0,0,.06); border:1px solid var(--line); }
+  th,td { padding:11px 14px; text-align:left; font-size:13px; border-bottom:1px solid var(--line); }
+  th { background:#f0eae0; font-weight:600; font-size:12px; color:#5a5248; }
+  tr:last-child td { border-bottom:none; }
+  .badge { display:inline-block; padding:2px 10px; border-radius:20px; font-size:11px; font-weight:600; }
+  .b-rich { background:#e2f0e6; color:var(--green); }
+  .b-enough { background:#fdf0dc; color:var(--amber); }
+  .b-scarce { background:#f5e3e3; color:var(--red); }
+
+  /* 等级工资阶梯 */
+  .salary-bars { display:flex; align-items:flex-end; gap:24px; height:220px; padding:0 10px; }
+  .salary-col { flex:1; display:flex; flex-direction:column; align-items:center; gap:8px; }
+  .salary-bar { width:100%; max-width:70px; background:linear-gradient(180deg,#c99a6b,#8b5e3c); border-radius:6px 6px 0 0; min-height:4px; }
+  .salary-val { font-size:12px; font-weight:600; }
+  .salary-name { font-size:12px; color:var(--muted); }
+
+  .note { background:#fff8ec; border-left:4px solid #d9b48f; padding:14px 18px; margin-top:16px; border-radius:6px; font-size:13px; color:#6b5d4e; line-height:1.7; }
 </style>
 </head>
 <body>
-<h1>🏔️ 修仙世界 · 经济数值模型</h1>
-<div class="sub">第一版 · 推理链骨架 · 数据来源 output/*.csv · 调参改 config 后重跑 calculate.py</div>
+<div class="wrap">
 
-<div class="grid" id="summary-cards"></div>
+  <header>
+    <h1>🏔️ 修仙世界 · 经济数值模型 <span class="sub">数值方案看板</span></h1>
+  </header>
+  <div class="meta">
+    数据来源 <code>economy_model/output/</code> · 调参改 <code>config/*.csv</code> 后重跑 <code>python economy_model/model/calculate.py</code> · 生成于 <span id="gen-date"></span>
+  </div>
 
-<h2>境界明细（含小节点）</h2>
-<table id="realm-table"><thead><tr><th>境界</th><th>人口</th><th>小节点修为需求</th><th>大境突破</th><th>失败率</th><th>期望总修为</th><th>攒满(年)</th><th>人均口粮(稻/年)</th><th>小节点仙炁</th><th>大境仙炁</th></tr></thead><tbody></tbody></table>
+  <!-- ① 总览 KPI -->
+  <section>
+    <div class="section-title"><span class="num">1</span>总览</div>
+    <div class="kpi-grid" id="kpi-grid"></div>
+  </section>
 
-<h2>野外资源点</h2>
-<table id="node-table"><thead><tr><th>等级</th><th>数量</th><th>采集率</th><th>容量</th><th>年产出仙稻</th><th>年产出仙炁</th></tr></thead><tbody></tbody></table>
+  <!-- ② 世界供需 -->
+  <section>
+    <div class="section-title"><span class="num">2</span>世界供需</div>
+    <div class="charts">
+      <div class="chart-card"><h3>仙稻 · 年产出 vs 年需求</h3><div class="chart-box"><canvas id="rice-chart"></canvas></div></div>
+      <div class="chart-card"><h3>仙炁 · 年产出 vs 年需求</h3><div class="chart-box"><canvas id="qi-chart"></canvas></div></div>
+    </div>
+    <div class="charts" style="margin-top:20px;">
+      <div class="chart-card"><h3>仙稻产出来源构成</h3><div class="chart-box"><canvas id="rice-source"></canvas></div></div>
+      <div class="chart-card"><h3>仙炁产出来源构成</h3><div class="chart-box"><canvas id="qi-source"></canvas></div></div>
+    </div>
+  </section>
 
-<div class="note">
-<b>推理链：</b>人口画像 → 期望分布靶子 → 各阶层攒满时间 → 资源需求 → 产出核算（领地+资源点）→ 供需缺口 → 迭代调参。
-<br><b>工作流：</b>改 <code>economy_model/config/*.csv</code> → 跑 <code>python economy_model/model/calculate.py</code> → 刷新本页。
+  <!-- ③ 境界结构 -->
+  <section>
+    <div class="section-title"><span class="num">3</span>境界结构</div>
+    <div class="charts">
+      <div class="chart-card"><h3>各境界人口与攒满时间</h3><div class="chart-box"><canvas id="realm-chart"></canvas></div></div>
+      <div class="chart-card"><h3>境界明细</h3>
+        <table id="realm-table"><thead><tr><th>境界</th><th>人口</th><th>小节点需求</th><th>失败率</th><th>攒满(年)</th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ④ 宗门经济（转移支付） -->
+  <section>
+    <div class="section-title"><span class="num">4</span>宗门经济 · 转移支付</div>
+    <div class="charts">
+      <div class="chart-card"><h3>宗门池 收入 vs 支出</h3><div class="chart-box"><canvas id="sect-chart"></canvas></div></div>
+      <div class="chart-card"><h3>宗门池支出构成</h3><div class="chart-box"><canvas id="sect-expense"></canvas></div></div>
+    </div>
+    <div class="note">
+      <b>设计原则：</b>工资与任务报酬是<b>转移支付</b>——来源为宗门领地资源，非凭空产生；宗门池无资源则欠薪/同比例下降。转移支付不改变宏观总产量与总消耗。扩地成本为<b>一次性建设费</b>（影响建设财年，稳态期不进入常规循环）。
+    </div>
+  </section>
+
+  <!-- ⑤ 身份等级工资方案 -->
+  <section>
+    <div class="section-title"><span class="num">5</span>宗门身份等级 · 分级工资</div>
+    <div class="charts">
+      <div class="chart-card"><h3>等级工资阶梯（相对 L0 倍数）</h3><div class="chart-box"><canvas id="tier-salary"></canvas></div></div>
+      <div class="chart-card"><h3>各等级生存状态</h3>
+        <table id="tier-table"><thead><tr><th>身份</th><th>人数</th><th>季薪</th><th>状态</th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+    <div style="margin-top:20px;">
+      <div class="chart-card"><h3>各等级资源状态分布（丰富/够用/不够用）</h3><div class="chart-box" style="height:300px;"><canvas id="tier-state"></canvas></div></div>
+    </div>
+  </section>
+
+  <!-- ⑥ 资源点 -->
+  <section>
+    <div class="section-title"><span class="num">6</span>野外资源点</div>
+    <table id="node-table"><thead><tr><th>等级</th><th>数量</th><th>采集率</th><th>年产出仙稻</th><th>年产出仙炁</th></tr></thead><tbody></tbody></table>
+    <div class="note"><b>采集率：</b>A 级 90% / B 级 70% / C 级 60%——资源点存在"未采光空转"，采集率基于经验初拍，随版本实际运转双向拟合。</div>
+  </section>
+
+  <!-- ⑦ 阶层分布 -->
+  <section>
+    <div class="section-title"><span class="num">7</span>阶层资源状态</div>
+    <div class="charts">
+      <div class="chart-card"><h3>丰富 / 够用 / 不够用 分布 vs 靶子</h3><div class="chart-box"><canvas id="strata-chart"></canvas></div></div>
+      <div class="chart-card"><h3>分布数值</h3>
+        <table id="strata-table"><thead><tr><th>状态</th><th>人数</th><th>占比</th><th>靶子</th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+  </section>
+
 </div>
 
 <script src="../output/data.js"></script>
 <script>
-const SUMMARY_KEYS = {
-  total_population: ["世界总人口", "人"],
-  territory_cells: ["领地总格数", "格"],
-  yearly_rice_supply: ["仙稻年产出", "仙稻/年"],
-  yearly_rice_supply_territory: ["仙稻·领地", "仙稻/年"],
-  yearly_rice_supply_nodes: ["仙稻·资源点", "仙稻/年"],
-  yearly_qi_supply: ["仙炁年产出", "仙炁/年"],
-  yearly_qi_supply_nodes: ["仙炁·资源点", "仙炁/年"],
-  yearly_rice_demand: ["仙稻年需求", "仙稻/年"],
-  yearly_qi_demand: ["仙炁年需求", "仙炁/年"],
-  rice_gap: ["仙稻供需缺口", "仙稻/年"],
-  qi_gap: ["仙炁供需缺口", "仙炁/年"],
-};
+const S = {};
+for (const row of MODEL_DATA.summary) S[row.key] = row.value;
 
-function render() {
-  const cards = document.getElementById('summary-cards');
-  for (const row of MODEL_DATA.summary) {
-    const [label] = SUMMARY_KEYS[row.key] || [row.key];
-    const isGap = row.key.includes('gap');
-    const v = parseFloat(row.value);
-    const cls = isGap ? (v >= 0 ? 'gap-pos' : 'gap-neg') : '';
-    const sign = isGap && v > 0 ? '+' : '';
-    cards.innerHTML += `<div class="card"><div class="label">${label}</div><div class="value ${cls}">${sign}${row.value}</div><div class="unit">${row.desc || row.unit}</div></div>`;
-  }
-  const tbody = document.querySelector('#realm-table tbody');
-  for (const r of MODEL_DATA.realms) {
-    tbody.innerHTML += `<tr><td>${r.realm}</td><td>${r.population}</td><td>[${r.substage_requirements.join(', ')}]</td><td>${r.realm_break_progress}</td><td>${Math.round(r.fail_rate*100)}%</td><td>${r.expected_total_progress}</td><td>${r.years_to_full}</td><td>${r.yearly_rice_cost_per_person}</td><td>[${r.substage_qi_costs.join(', ')}]</td><td>${r.realm_break_qi_cost}</td></tr>`;
-  }
-  const ntbody = document.querySelector('#node-table tbody');
-  for (const n of MODEL_DATA.nodes) {
-    ntbody.innerHTML += `<tr><td>${n.tier}级</td><td>${n.node_count}</td><td>${Math.round(n.gather_rate*100)}%</td><td>${n.capacity}</td><td>${n.yearly_rice}</td><td>${n.yearly_qi}</td></tr>`;
-  }
+document.getElementById('gen-date').textContent = '2026-07-31';
+
+// ---------- ① KPI ----------
+const KPIS = [
+  ['total_population','世界总人口','人'], ['territory_cells','领地格数','格'],
+  ['yearly_rice_supply','仙稻年产出','/年'], ['yearly_rice_demand','仙稻年需求','/年'],
+  ['rice_gap','仙稻缺口','/年'], ['qi_gap','仙炁缺口','/年'],
+  ['sect_pool_rice_balance','宗门池结余','/年'], ['wage_shortfall','欠薪状态',''],
+];
+const kpiGrid = document.getElementById('kpi-grid');
+for (const [key,label,unit] of KPIS) {
+  let v = S[key]; let cls = '';
+  if (key.includes('gap') || key==='sect_pool_rice_balance') cls = Number(v)>=0?'pos':'neg';
+  if (key==='wage_shortfall') v = Number(v)===1 ? '欠薪!' : '正常';
+  kpiGrid.innerHTML += `<div class="kpi"><div class="label">${label}</div><div class="value ${cls}">${v}</div><div class="unit">${unit}</div></div>`;
 }
-render();
+
+// ---------- ② 供需 ----------
+function barChart(id, labels, data, colors, unit) {
+  new Chart(document.getElementById(id), {
+    type:'bar',
+    data:{labels, datasets:[{data, backgroundColor:colors, borderRadius:6, maxBarThickness:60}]},
+    options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+      scales:{y:{beginAtZero:true, title:{display:true, text:unit, font:{size:11}}}, x:{ticks:{font:{size:11}}}}}
+  });
+}
+// 供需用双数据集更清晰
+new Chart(document.getElementById('rice-chart'), {
+  type:'bar',
+  data:{labels:['仙稻'],
+    datasets:[
+      {label:'产出', data:[S.yearly_rice_supply], backgroundColor:'#8b5e3c', borderRadius:6},
+      {label:'需求', data:[S.yearly_rice_demand], backgroundColor:'#d9b48f', borderRadius:6},
+    ]},
+  options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}},
+    scales:{y:{beginAtZero:true, title:{display:true, text:'仙稻/年', font:{size:11}}}}}
+});
+new Chart(document.getElementById('qi-chart'), {
+  type:'bar',
+  data:{labels:['仙炁'],
+    datasets:[
+      {label:'产出', data:[S.yearly_qi_supply], backgroundColor:'#4a6fa5', borderRadius:6},
+      {label:'需求', data:[S.yearly_qi_demand], backgroundColor:'#a9c0dd', borderRadius:6},
+    ]},
+  options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}},
+    scales:{y:{beginAtZero:true, title:{display:true, text:'仙炁/年', font:{size:11}}}}}
+});
+function pieChart(id, labels, data, colors) {
+  new Chart(document.getElementById(id), {
+    type:'doughnut',
+    data:{labels, datasets:[{data, backgroundColor:colors, borderWidth:2, borderColor:'#fff'}]},
+    options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}}}
+  });
+}
+pieChart('rice-source', ['领地','野外资源点'], [S.yearly_rice_supply_territory, S.yearly_rice_supply_nodes], ['#8b5e3c','#c9a86b']);
+pieChart('qi-source', ['领地','野外资源点'], [S.yearly_qi_supply - S.yearly_qi_supply_nodes, S.yearly_qi_supply_nodes], ['#4a6fa5','#7ea0c9']);
+
+// ---------- ③ 境界 ----------
+const realmLabels = MODEL_DATA.realms.map(r=>r.realm);
+const realmPop = MODEL_DATA.realms.map(r=>r.population);
+const realmYears = MODEL_DATA.realms.map(r=>r.years_to_full);
+new Chart(document.getElementById('realm-chart'), {
+  type:'bar',
+  data:{labels:realmLabels, datasets:[
+    {label:'人口', data:realmPop, backgroundColor:'#8b5e3c', borderRadius:6, yAxisID:'y'},
+    {label:'攒满时间(年)', data:realmYears, backgroundColor:'#c98a2d', borderRadius:6, yAxisID:'y1'},
+  ]},
+  options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}},
+    scales:{y:{beginAtZero:true, position:'left'}, y1:{beginAtZero:true, position:'right', grid:{display:false}}}}
+});
+const rtbody = document.querySelector('#realm-table tbody');
+for (const r of MODEL_DATA.realms) {
+  rtbody.innerHTML += `<tr><td>${r.realm}</td><td>${r.population}</td><td>[${r.substage_requirements.join(',')}]</td><td>${Math.round(r.fail_rate*100)}%</td><td>${r.years_to_full}</td></tr>`;
+}
+
+// ---------- ④ 宗门经济 ----------
+new Chart(document.getElementById('sect-chart'), {
+  type:'bar',
+  data:{labels:['宗门池'],
+    datasets:[
+      {label:'收入(领地)', data:[S.sect_pool_rice_income], backgroundColor:'#4a7c59', borderRadius:6},
+      {label:'支出(工资+任务+扩地)', data:[S.sect_pool_rice_expense], backgroundColor:'#a34a4a', borderRadius:6},
+    ]},
+  options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}},
+    scales:{y:{beginAtZero:true, title:{display:true, text:'仙稻/年', font:{size:11}}}}}
+});
+pieChart('sect-expense', ['工资','任务报酬','扩地'],
+  [S.salary_rice_per_year, S.task_reward_rice_per_year, S.expansion_cost_per_year],
+  ['#8b5e3c','#c98a2d','#a34a4a']);
+
+// ---------- ⑤ 身份等级 ----------
+const TIERS = [
+  {id:'L0', name:'外门弟子', salary:7, mult:1},
+  {id:'L1', name:'内门弟子', salary:21, mult:3},
+  {id:'L2', name:'真传弟子', salary:56, mult:8},
+  {id:'L3', name:'长老执事', salary:140, mult:20},
+  {id:'L4', name:'宗主', salary:280, mult:40},
+];
+new Chart(document.getElementById('tier-salary'), {
+  type:'bar',
+  data:{labels:TIERS.map(t=>t.name), datasets:[
+    {label:'季薪(仙稻)', data:TIERS.map(t=>t.salary), backgroundColor:['#c9c2b5','#c99a6b','#b57a4a','#96603a','#6e4427'], borderRadius:6},
+  ]},
+  options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+    scales:{y:{beginAtZero:true, title:{display:true, text:'仙稻/季', font:{size:11}}}}}
+});
+// 等级状态聚合
+const tierAgg = {};
+for (const t of TIERS) tierAgg[t.id] = {count:0, rich:0, enough:0, scarce:0};
+for (const r of MODEL_DATA.tiers) {
+  if (!tierAgg[r.tier_id]) continue;
+  tierAgg[r.tier_id].count += r.count;
+  tierAgg[r.tier_id][r.state] += r.count;
+}
+const ttb = document.querySelector('#tier-table tbody');
+for (const t of TIERS) {
+  const a = tierAgg[t.id];
+  const badge = a.rich>0 ? '<span class="badge b-rich">富</span>' : (a.enough>0?'<span class="badge b-enough">够用</span>':'<span class="badge b-scarce">紧缺</span>');
+  ttb.innerHTML += `<tr><td><b>${t.name}</b></td><td>${a.count}</td><td>${t.salary} 稻/季</td><td>${badge} ${a.rich}富/${a.enough}够/${a.scarce}紧</td></tr>`;
+}
+new Chart(document.getElementById('tier-state'), {
+  type:'bar',
+  data:{labels:TIERS.map(t=>t.name), datasets:[
+    {label:'丰富', data:TIERS.map(t=>tierAgg[t.id].rich), backgroundColor:'#4a7c59', borderRadius:4},
+    {label:'够用', data:TIERS.map(t=>tierAgg[t.id].enough), backgroundColor:'#c98a2d', borderRadius:4},
+    {label:'不够用', data:TIERS.map(t=>tierAgg[t.id].scarce), backgroundColor:'#a34a4a', borderRadius:4},
+  ]},
+  options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}},
+    scales:{x:{stacked:true}, y:{stacked:true, beginAtZero:true, title:{display:true, text:'人数', font:{size:11}}}}}
+});
+
+// ---------- ⑥ 资源点 ----------
+const ntb = document.querySelector('#node-table tbody');
+for (const n of MODEL_DATA.nodes) {
+  ntb.innerHTML += `<tr><td><b>${n.tier} 级</b></td><td>${n.node_count}</td><td>${Math.round(n.gather_rate*100)}%</td><td>${n.yearly_rice}</td><td>${n.yearly_qi}</td></tr>`;
+}
+
+// ---------- ⑦ 阶层 ----------
+const rich=S.rich_count, enough=S.enough_count, scarce=S.scarce_count;
+const total=rich+enough+scarce;
+new Chart(document.getElementById('strata-chart'), {
+  type:'bar',
+  data:{labels:['实际分布','目标靶子'], datasets:[
+    {label:'丰富', data:[rich, 30], backgroundColor:'#4a7c59', borderRadius:4},
+    {label:'够用', data:[enough, 40], backgroundColor:'#c98a2d', borderRadius:4},
+    {label:'不够用', data:[scarce, 30], backgroundColor:'#a34a4a', borderRadius:4},
+  ]},
+  options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}},
+    scales:{x:{stacked:true}, y:{stacked:true, beginAtZero:true, title:{display:true, text:'占比%', font:{size:11}}}}}
+});
+const stb = document.querySelector('#strata-table tbody');
+stb.innerHTML += `<tr><td>丰富</td><td>${rich}</td><td>${(rich/total*100).toFixed(0)}%</td><td>30%</td></tr>`;
+stb.innerHTML += `<tr><td>够用</td><td>${enough}</td><td>${(enough/total*100).toFixed(0)}%</td><td>40%</td></tr>`;
+stb.innerHTML += `<tr><td>不够用</td><td>${scarce}</td><td>${(scarce/total*100).toFixed(0)}%</td><td>30%</td></tr>`;
 </script>
 </body>
 </html>
