@@ -17,6 +17,6 @@ salary_rice_per_year,3600.0,仙稻/年,工资（转移支付给弟子）
 task_reward_rice_per_year,936.0,仙稻/年,任务报酬（转移支付）
 expansion_cost_per_year,1000.0,仙稻/年,扩地建设费（一次性，年化）
 wage_shortfall,0,,宗门池是否欠薪
-rich_count,30,人,资源丰富人数
-enough_count,0,人,刚好够用人数
-scarce_count,10,人,不够用人数
+rich_count,18,人,资源丰富人数
+enough_count,39,人,刚好够用人数
+scarce_count,9,人,不够用人数

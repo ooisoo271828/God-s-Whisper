@@ -225,30 +225,69 @@ def main():
     personal_rice_from_sect = salary_rice_per_year + task_reward_rice_per_year  # 转移给弟子
 
     # ---- 第五步半2：阶层分布验证（丰富/够用/不够用 vs 靶子）----
-    # 个人收入 = 宗门转移（组织弟子）+ 资源点采集（所有人）
-    # 个人消耗 = 修炼仙稻 + 突破仙炁
+    # 细化模型：按境界×组织拆分，采集积极性引入分布（勤懒差异）
     # 资源点采集总量（野外，所有人竞争）
     nodes_total_rice = yearly_rice_supply_nodes
     nodes_total_qi = yearly_qi_supply_nodes
-    # 人均可支配仙稻（组织弟子：工资+报酬+资源点份额；散修：仅资源点份额）
-    node_share_per_person = nodes_total_rice / total_pop
-    org_person_income = (salary_rice_per_year + task_reward_rice_per_year) / org_members + node_share_per_person
-    scatter_person_income = node_share_per_person
-    # 人均年消耗
+    node_share_per_person = nodes_total_rice / total_pop  # 资源点人均份额
+    # 组织成员人均工资（从宗门池转移）
+    salary_per_org_member = salary_rice_per_year / org_members if org_members > 0 else 0
+    # 任务报酬人均（组织成员参与任务获得，非全员）
+    task_per_org_member = task_reward_rice_per_year / org_members if org_members > 0 else 0
+    # 人均年消耗（修炼仙稻，按境界不同：低阶消耗相同，筑基+额外仙炁不算入稻）
     avg_rice_cost = cons["rice_per_cultivation"] * yearly_cultivations
-    # 状态判断：收入 vs 消耗（组织弟子有工资 → 够用；散修仅采集 → 看采集份额）
-    org_surplus_ratio = org_person_income / avg_rice_cost if avg_rice_cost > 0 else 0
-    scatter_surplus_ratio = scatter_person_income / avg_rice_cost if avg_rice_cost > 0 else 0
-    # 简化分布：按人均盈余比粗分（>1.3 丰富 / 0.8-1.3 够用 / <0.8 不够用）
-    org_rich = org_members if org_surplus_ratio > 1.3 else (0 if org_surplus_ratio < 0.8 else org_members)
-    org_scarce = org_members if org_surplus_ratio < 0.8 else 0
-    org_enough = org_members - org_rich - org_scarce
-    scatter_rich = scatter_members if scatter_surplus_ratio > 1.3 else 0
-    scatter_scarce = scatter_members if scatter_surplus_ratio < 0.8 else 0
-    scatter_enough = scatter_members - scatter_rich - scatter_scarce
-    rich_count = org_rich + scatter_rich
-    enough_count = org_enough + scatter_enough
-    scarce_count = org_scarce + scatter_scarce
+
+    # 采集积极性分布：勤懒差异（0.3~2.2，均值1.0）
+    gather_tiers = [("lazy", 0.3, 0.25), ("normal", 1.0, 0.50), ("active", 2.2, 0.25)]
+
+    # 境界×组织拆分
+    rich_count = 0
+    enough_count = 0
+    scarce_count = 0
+    tier_detail = []
+    for pop_row in pop_rows:
+        is_org = pop_row["organization_id"] != "scatter"
+        members = int(pop_row["member_count"])
+        if members == 0:
+            continue
+        dists = [float(x) for x in pop_row["realm_distribution"].split("|")]
+        # 基础收入：组织成员 = 工资+任务份额；散修 = 0（仅采集）
+        base_income = (salary_per_org_member + task_per_org_member) if is_org else 0.0
+        # 采集系数：组织弟子有工资 → 采集意愿低（×0.3）；散修靠采集（×1.0）
+        gather_multiplier = 0.3 if is_org else 1.0
+        for rank, dist in enumerate(dists):
+            n = int(round(members * dist))
+            if n == 0:
+                continue
+            # 该境界修炼消耗
+            cost = avg_rice_cost
+            for gt_name, gt_factor, gt_share in gather_tiers:
+                tier_n = max(1, int(round(n * gt_share))) if gt_name != "normal" else max(0, n - int(round(n * 0.25)) - int(round(n * 0.25)))
+                if gt_name == "normal":
+                    tier_n = n - int(round(n * 0.25)) - int(round(n * 0.25))
+                if tier_n <= 0:
+                    continue
+                income = base_income + node_share_per_person * gt_factor * gather_multiplier
+                ratio = income / cost if cost > 0 else 0
+                if ratio > 1.3:
+                    rich_count += tier_n
+                    state = "rich"
+                elif ratio >= 0.8:
+                    enough_count += tier_n
+                    state = "enough"
+                else:
+                    scarce_count += tier_n
+                    state = "scarce"
+                tier_detail.append({
+                    "org": pop_row["organization_id"],
+                    "realm_rank": rank,
+                    "gather_type": gt_name,
+                    "count": tier_n,
+                    "income": round(income, 0),
+                    "cost": round(cost, 0),
+                    "ratio": round(ratio, 2),
+                    "state": state,
+                })
 
     # ---- 第六步：供需缺口 ----
     rice_gap = yearly_rice_supply - total_yearly_rice_demand
@@ -295,6 +334,11 @@ def main():
         w.writeheader()
         w.writerows(node_details)
 
+    with open(OUTPUT / "tier_table.csv", "w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=["org", "realm_rank", "gather_type", "count", "income", "cost", "ratio", "state"])
+        w.writeheader()
+        w.writerows(tier_detail)
+
     # data.js
     js = "const MODEL_DATA = {\n"
     js += "  summary: [\n"
@@ -312,6 +356,11 @@ def main():
     for row in node_details:
         js += "    {tier:%r, node_count:%r, gather_rate:%r, capacity:%r, yearly_rice:%r, yearly_qi:%r},\n" % (
             row["tier"], row["node_count"], row["gather_rate"], row["capacity"], row["yearly_rice"], row["yearly_qi"])
+    js += "  ],\n"
+    js += "  tiers: [\n"
+    for row in tier_detail:
+        js += "    {org:%r, realm_rank:%r, gather_type:%r, count:%r, income:%r, cost:%r, ratio:%r, state:%r},\n" % (
+            row["org"], row["realm_rank"], row["gather_type"], row["count"], row["income"], row["cost"], row["ratio"], row["state"])
     js += "  ],\n"
     js += "};\n"
     with open(OUTPUT / "data.js", "w", encoding="utf-8") as f:
@@ -333,8 +382,8 @@ def main():
     print(f"  转移给弟子: 工资+报酬 {personal_rice_from_sect:.0f}/年")
     print("阶层分布:")
     print(f"  丰富{rich_count} / 够用{enough_count} / 不够用{scarce_count} (靶子: {cons['target_distribution_rich']:.0f}%/{cons['target_distribution_enough']:.0f}%/{cons['target_distribution_scarce']:.0f}%)")
-    print(f"  组织弟子人均收入{org_person_income:.0f}/年 vs 消耗{avg_rice_cost:.0f}/年 (比{org_surplus_ratio:.2f})")
-    print(f"  散修人均收入{scatter_person_income:.0f}/年 vs 消耗{avg_rice_cost:.0f}/年 (比{scatter_surplus_ratio:.2f})")
+    print(f"  人均修炼消耗{avg_rice_cost:.0f}/年 · 资源点人均份额{node_share_per_person:.0f}/年")
+    print(f"  组织弟子工资{salary_per_org_member:.0f}/年 + 任务{task_per_org_member:.0f}/年")
     print(f"输出: {OUTPUT}")
 
 
