@@ -40,6 +40,9 @@ travel_challenge_cells,2.5,格,挑战平均赶路格数
 travel_task_cells,2.0,格,宗门任务平均赶路格数
 move_days_per_cell,30,天/格,移动速度
 task_time_swap_ratio,0.5,,宗门弟子任务置换资源/人际时间的比例
+research_days,5,天/次,单次研究耗时
+knowledge_full_days,120,天,知识点升满总耗时
+knowledge_tier_progress,4|5|7|8,次/档,各档位研究次数（递增）
 target_distribution_rich,30,%,期望资源丰富比例
 target_distribution_enough,40,%,期望刚好够用比例
 target_distribution_scarce,30,%,期望不够用比例

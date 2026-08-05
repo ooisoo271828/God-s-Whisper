@@ -30,7 +30,13 @@ def load_csv(name):
 
 def load_consumption():
     rows = load_csv("consumption.csv")
-    return {r["parameter"]: float(r["value"]) for r in rows}
+    result = {}
+    for r in rows:
+        try:
+            result[r["parameter"]] = float(r["value"])
+        except (TypeError, ValueError):
+            result[r["parameter"]] = r["value"]  # 保留非数值（如列表）
+    return result
 
 
 def load_population():
@@ -207,6 +213,33 @@ def main():
     org_task_days = scatter_resource_days * cons["task_time_swap_ratio"] + scatter_social_days * cons["task_time_swap_ratio"] * 0.5
     org_cultivate_days = scatter_cultivate_days + (scatter_resource_days + scatter_social_days - org_task_days) * 0.3  # 置换省下的时间部分回流修炼
     org_cultivate_count = org_cultivate_days / 30
+
+    # ---- 第三步半4：知识经济核算（知识点升级时间线）----
+    # 知识点升满：120 天总耗时，24 次研究（5天/次），档位次数递增 4/5/7/8
+    research_days = cons["research_days"]
+    knowledge_full_days = cons["knowledge_full_days"]
+    tier_progress_raw = [int(x) for x in str(cons["knowledge_tier_progress"]).split("|")]
+    total_research = sum(tier_progress_raw)
+    # 知识升级时间线
+    knowledge_rows = []
+    cumulative_days = 0
+    for i, cnt in enumerate(tier_progress_raw):
+        tier_days = cnt * research_days
+        cumulative_days += tier_days
+        gain = 100.0 / cnt
+        knowledge_rows.append({
+            "tier_from": i,
+            "tier_to": i + 1,
+            "research_count": cnt,
+            "tier_days": tier_days,
+            "cumulative_days": cumulative_days,
+            "per_research_gain": round(gain, 1),
+        })
+    # 一个人一年能研究几次（行为时间中人际/对抗块的一部分）
+    # 假设研究占人际/对抗块的一半
+    research_per_year = scatter_social_days * 0.5 / research_days
+    # 一年能升满几个知识点
+    knowledge_per_year = scatter_social_days * 0.5 / knowledge_full_days
 
     # ---- 第四步：世界资源需求 ----
     total_yearly_rice_demand = sum(r["population"] * r["yearly_rice_cost_per_person"] for r in realm_rows)
@@ -499,6 +532,11 @@ def main():
         w.writeheader()
         w.writerows(growth_rows)
 
+    with open(OUTPUT / "knowledge_table.csv", "w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=["tier_from", "tier_to", "research_count", "tier_days", "cumulative_days", "per_research_gain"])
+        w.writeheader()
+        w.writerows(knowledge_rows)
+
     with open(OUTPUT / "node_table.csv", "w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=["tier", "node_count", "gather_rate", "capacity", "yearly_rice", "yearly_qi"])
         w.writeheader()
@@ -568,6 +606,10 @@ def main():
     print(f"  资源{scatter_resource_days:.0f}天/年 -> 采集含移动{gather_days_incl:.0f}天/次 -> {scatter_gather_count:.1f}次/年")
     print(f"  人际/对抗{scatter_social_days:.0f}天/年")
     print(f"  宗门弟子: 修炼{org_cultivate_days:.0f}天/年 -> {org_cultivate_count:.1f}次/年 (任务置换后)")
+    print("知识经济（知识点升级）:")
+    for k in knowledge_rows:
+        print(f"  档{k['tier_from']}->{k['tier_to']}: {k['research_count']}次({k['tier_days']}天) 单次+{k['per_research_gain']}% 累计{k['cumulative_days']}天")
+    print(f"  总: {total_research}次 纯投入{knowledge_full_days:.0f}天; 一年投入研究{research_per_year:.0f}次(60天) -> 日历{knowledge_full_days/60:.1f}年升满1个知识点")
     print("阶层分布:")
     print(f"  丰富{rich_count} / 够用{enough_count} / 不够用{scarce_count} (靶子: {cons['target_distribution_rich']:.0f}%/{cons['target_distribution_enough']:.0f}%/{cons['target_distribution_scarce']:.0f}%)")
     print(f"  人均修炼消耗{avg_rice_cost:.0f}/年 · 资源点人均份额{node_share_per_person:.0f}/年")

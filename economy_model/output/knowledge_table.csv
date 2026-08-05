@@ -1,0 +1,5 @@
+tier_from,tier_to,research_count,tier_days,cumulative_days,per_research_gain
+0,1,4,20.0,20.0,25.0
+1,2,5,25.0,45.0,20.0
+2,3,7,35.0,80.0,14.3
+3,4,8,40.0,120.0,12.5
