@@ -96,4 +96,10 @@ const MODEL_DATA = {
     {rank:1, realm:'练气', years:40, break_years:0.4, cultivate_years:27.7, expected_progress:31585.0, speed_per_year:1140.0, speed_per_90d:281.0},
     {rank:2, realm:'筑基', years:60, break_years:0.5, cultivate_years:41.7, expected_progress:47000.0, speed_per_year:1128.0, speed_per_90d:278.0},
   ],
+  knowledge: [
+    {tier_from:0, tier_to:1, research_count:4, tier_days:20.0, cumulative_days:20.0, per_research_gain:25.0},
+    {tier_from:1, tier_to:2, research_count:5, tier_days:25.0, cumulative_days:45.0, per_research_gain:20.0},
+    {tier_from:2, tier_to:3, research_count:7, tier_days:35.0, cumulative_days:80.0, per_research_gain:14.3},
+    {tier_from:3, tier_to:4, research_count:8, tier_days:40.0, cumulative_days:120.0, per_research_gain:12.5},
+  ],
 };

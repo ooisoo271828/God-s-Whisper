@@ -599,6 +599,11 @@ def main():
         js += "    {rank:%r, realm:%r, years:%r, break_years:%r, cultivate_years:%r, expected_progress:%r, speed_per_year:%r, speed_per_90d:%r},\n" % (
             row["rank"], row["realm"], row["years"], row["break_years"], row["cultivate_years"], row["expected_progress"], row["speed_per_year"], row["speed_per_90d"])
     js += "  ],\n"
+    js += "  knowledge: [\n"
+    for row in knowledge_rows:
+        js += "    {tier_from:%r, tier_to:%r, research_count:%r, tier_days:%r, cumulative_days:%r, per_research_gain:%r},\n" % (
+            row["tier_from"], row["tier_to"], row["research_count"], row["tier_days"], row["cumulative_days"], row["per_research_gain"])
+    js += "  ],\n"
     js += "};\n"
     with open(OUTPUT / "data.js", "w", encoding="utf-8") as f:
         f.write(js)

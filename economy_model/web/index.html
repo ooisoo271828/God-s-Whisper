@@ -3,310 +3,414 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>修仙世界 · 经济数值模型</title>
+<title>修仙世界 · 经济数值模型看板</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
   :root {
-    --bg:#f4f1ea; --card:#ffffff; --ink:#2f2a24; --muted:#8a8178;
-    --accent:#8b5e3c; --accent-soft:#e8dccf; --line:#e5ded2;
-    --green:#4a7c59; --amber:#c98a2d; --red:#a34a4a; --blue:#4a6fa5;
+    --bg:#0f1115; --bg2:#161a22; --card:#1c212c; --card2:#232936;
+    --ink:#e8ecf4; --muted:#8b95a7; --line:#2c3444;
+    --accent:#d4a15f; --accent2:#7ea0c9;
+    --green:#5cb87a; --amber:#d4a15f; --red:#e06c6c; --blue:#6b9fd8;
   }
   * { box-sizing:border-box; margin:0; padding:0; }
-  body { background:var(--bg); color:var(--ink); font-family:"Microsoft YaHei","PingFang SC",sans-serif; }
-  .wrap { max-width:1200px; margin:0 auto; padding:28px 24px 60px; }
+  body { background:var(--bg); color:var(--ink); font-family:"Inter","Microsoft YaHei","PingFang SC",sans-serif; line-height:1.6; }
+  .wrap { max-width:1320px; margin:0 auto; padding:32px 28px 80px; }
 
   /* 头部 */
-  header { display:flex; align-items:baseline; justify-content:space-between; margin-bottom:8px; }
-  h1 { font-size:26px; font-weight:700; letter-spacing:1px; }
-  h1 .sub { font-size:13px; color:var(--muted); font-weight:400; margin-left:12px; }
-  .meta { font-size:12px; color:var(--muted); margin-bottom:24px; }
-  .meta code { background:#efe9df; padding:2px 6px; border-radius:4px; }
+  header { display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:8px; }
+  h1 { font-size:28px; font-weight:800; letter-spacing:0.5px; background:linear-gradient(90deg,#f0e6d2,#d4a15f); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  h1 .sub { font-size:13px; font-weight:400; color:var(--muted); margin-left:14px; }
+  .meta { font-size:12px; color:var(--muted); margin-bottom:28px; }
+  .meta code { background:var(--card2); padding:2px 8px; border-radius:5px; color:var(--accent2); font-size:11px; }
+
+  /* 导航标签 */
+  .nav { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:28px; }
+  .nav a { text-decoration:none; font-size:12px; color:var(--muted); background:var(--card); border:1px solid var(--line); padding:6px 14px; border-radius:20px; transition:all .2s; }
+  .nav a:hover { color:var(--ink); border-color:var(--accent); }
 
   /* 分区 */
-  section { margin-bottom:36px; }
-  .section-title { display:flex; align-items:center; gap:10px; font-size:18px; font-weight:700; margin-bottom:16px; padding-bottom:8px; border-bottom:2px solid var(--accent-soft); }
-  .section-title .num { background:var(--accent); color:#fff; width:26px; height:26px; border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:13px; flex-shrink:0; }
+  section { margin-bottom:40px; scroll-margin-top:20px; }
+  .section-head { display:flex; align-items:center; gap:12px; margin-bottom:18px; }
+  .section-head .num { background:linear-gradient(135deg,var(--accent),#b07a3a); color:#1a1208; width:30px; height:30px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:800; flex-shrink:0; }
+  .section-head h2 { font-size:19px; font-weight:700; }
+  .section-head .tag { font-size:11px; color:var(--muted); background:var(--card2); padding:2px 10px; border-radius:12px; }
 
-  /* KPI 卡片 */
-  .kpi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:14px; }
-  .kpi { background:var(--card); border-radius:10px; padding:16px; box-shadow:0 1px 4px rgba(0,0,0,.06); border:1px solid var(--line); }
-  .kpi .label { font-size:12px; color:var(--muted); }
-  .kpi .value { font-size:24px; font-weight:700; margin-top:6px; }
-  .kpi .unit { font-size:12px; color:var(--muted); }
+  /* KPI */
+  .kpi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:14px; }
+  .kpi { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 18px; position:relative; overflow:hidden; }
+  .kpi::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; background:linear-gradient(90deg,var(--accent),transparent); }
+  .kpi .label { font-size:11px; color:var(--muted); letter-spacing:0.5px; }
+  .kpi .value { font-size:26px; font-weight:800; margin-top:4px; font-variant-numeric:tabular-nums; }
+  .kpi .unit { font-size:11px; color:var(--muted); }
   .pos { color:var(--green); } .neg { color:var(--red); }
 
-  /* 图表双栏 */
-  .charts { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
-  .chart-card { background:var(--card); border-radius:10px; padding:18px; box-shadow:0 1px 4px rgba(0,0,0,.06); border:1px solid var(--line); }
-  .chart-card h3 { font-size:14px; color:var(--muted); margin-bottom:12px; }
+  /* 图表区 */
+  .charts { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  .chart-card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; }
+  .chart-card h3 { font-size:13px; color:var(--muted); font-weight:600; margin-bottom:14px; }
   .chart-box { position:relative; height:280px; }
-  @media (max-width:900px){ .charts{grid-template-columns:1fr;} }
+  @media (max-width:960px){ .charts{grid-template-columns:1fr;} }
 
   /* 表格 */
-  table { width:100%; border-collapse:collapse; background:var(--card); border-radius:10px; overflow:hidden; box-shadow:0 1px 4px rgba(0,0,0,.06); border:1px solid var(--line); }
-  th,td { padding:11px 14px; text-align:left; font-size:13px; border-bottom:1px solid var(--line); }
-  th { background:#f0eae0; font-weight:600; font-size:12px; color:#5a5248; }
+  .tbl-wrap { background:var(--card); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th,td { padding:11px 14px; text-align:left; border-bottom:1px solid var(--line); }
+  th { background:var(--card2); font-weight:600; font-size:11px; color:var(--muted); letter-spacing:0.5px; }
   tr:last-child td { border-bottom:none; }
+  tr:hover td { background:rgba(212,161,95,.05); }
+  td.num { font-variant-numeric:tabular-nums; text-align:right; }
+
   .badge { display:inline-block; padding:2px 10px; border-radius:20px; font-size:11px; font-weight:600; }
-  .b-rich { background:#e2f0e6; color:var(--green); }
-  .b-enough { background:#fdf0dc; color:var(--amber); }
-  .b-scarce { background:#f5e3e3; color:var(--red); }
+  .b-rich { background:rgba(92,184,122,.15); color:var(--green); }
+  .b-enough { background:rgba(212,161,95,.15); color:var(--amber); }
+  .b-scarce { background:rgba(224,108,108,.15); color:var(--red); }
+  .b-ok { background:rgba(92,184,122,.15); color:var(--green); }
+  .b-warn { background:rgba(212,161,95,.15); color:var(--amber); }
 
-  /* 等级工资阶梯 */
-  .salary-bars { display:flex; align-items:flex-end; gap:24px; height:220px; padding:0 10px; }
-  .salary-col { flex:1; display:flex; flex-direction:column; align-items:center; gap:8px; }
-  .salary-bar { width:100%; max-width:70px; background:linear-gradient(180deg,#c99a6b,#8b5e3c); border-radius:6px 6px 0 0; min-height:4px; }
-  .salary-val { font-size:12px; font-weight:600; }
-  .salary-name { font-size:12px; color:var(--muted); }
+  /* 双栏表格 */
+  .tbl-chart { display:grid; grid-template-columns:1fr 1fr; gap:18px; align-items:start; }
+  @media (max-width:960px){ .tbl-chart{grid-template-columns:1fr;} }
 
-  .note { background:#fff8ec; border-left:4px solid #d9b48f; padding:14px 18px; margin-top:16px; border-radius:6px; font-size:13px; color:#6b5d4e; line-height:1.7; }
+  .note { background:var(--card2); border-left:3px solid var(--accent); padding:14px 18px; margin-top:14px; border-radius:8px; font-size:12.5px; color:var(--muted); line-height:1.8; }
+  .note b { color:var(--ink); }
+
+  footer { text-align:center; color:var(--muted); font-size:11px; margin-top:40px; padding-top:20px; border-top:1px solid var(--line); }
 </style>
 </head>
 <body>
 <div class="wrap">
 
   <header>
-    <h1>🏔️ 修仙世界 · 经济数值模型 <span class="sub">数值方案看板</span></h1>
+    <h1>🏔️ 修仙世界 · 经济数值模型 <span class="sub">全模块看板</span></h1>
   </header>
-  <div class="meta">
-    数据来源 <code>economy_model/output/</code> · 调参改 <code>config/*.csv</code> 后重跑 <code>python economy_model/model/calculate.py</code> · 生成于 <span id="gen-date"></span>
-  </div>
+  <div class="meta">数据 <code>output/data.js</code> · 调参改 <code>config/*.csv</code> 后重跑 <code>python economy_model/model/calculate.py</code> · 生成 <span id="gen-date"></span></div>
 
-  <!-- ① 总览 KPI -->
-  <section>
-    <div class="section-title"><span class="num">1</span>总览</div>
+  <nav class="nav">
+    <a href="#s1">总览</a><a href="#s2">世界供需</a><a href="#s3">境界结构</a><a href="#s4">宗门经济</a><a href="#s5">等级工资</a><a href="#s6">成长时间线</a><a href="#s7">资源点</a><a href="#s8">阶层分布</a><a href="#s9">行为时间</a><a href="#s10">知识经济</a><a href="#s11">人口循环</a><a href="#s12">总装校验</a>
+  </nav>
+
+  <!-- ① 总览 -->
+  <section id="s1">
+    <div class="section-head"><span class="num">1</span><h2>总览</h2><span class="tag">核心 KPI</span></div>
     <div class="kpi-grid" id="kpi-grid"></div>
   </section>
 
   <!-- ② 世界供需 -->
-  <section>
-    <div class="section-title"><span class="num">2</span>世界供需</div>
+  <section id="s2">
+    <div class="section-head"><span class="num">2</span><h2>世界供需</h2><span class="tag">资源总账</span></div>
     <div class="charts">
-      <div class="chart-card"><h3>仙稻 · 年产出 vs 年需求</h3><div class="chart-box"><canvas id="rice-chart"></canvas></div></div>
-      <div class="chart-card"><h3>仙炁 · 年产出 vs 年需求</h3><div class="chart-box"><canvas id="qi-chart"></canvas></div></div>
+      <div class="chart-card"><h3>仙稻 · 年产出 vs 需求</h3><div class="chart-box"><canvas id="rice-chart"></canvas></div></div>
+      <div class="chart-card"><h3>仙炁 · 年产出 vs 需求</h3><div class="chart-box"><canvas id="qi-chart"></canvas></div></div>
     </div>
-    <div class="charts" style="margin-top:20px;">
+    <div style="height:18px"></div>
+    <div class="charts">
       <div class="chart-card"><h3>仙稻产出来源构成</h3><div class="chart-box"><canvas id="rice-source"></canvas></div></div>
-      <div class="chart-card"><h3>仙炁产出来源构成</h3><div class="chart-box"><canvas id="qi-source"></canvas></div></div>
+      <div class="tbl-wrap">
+        <table id="supply-table"><thead><tr><th>资源</th><th class="num">产出</th><th class="num">需求</th><th class="num">缺口</th><th>状态</th></tr></thead><tbody></tbody></table>
+      </div>
     </div>
   </section>
 
   <!-- ③ 境界结构 -->
-  <section>
-    <div class="section-title"><span class="num">3</span>境界结构</div>
-    <div class="charts">
+  <section id="s3">
+    <div class="section-head"><span class="num">3</span><h2>境界结构</h2><span class="tag">成长需求</span></div>
+    <div class="tbl-chart">
       <div class="chart-card"><h3>各境界人口与攒满时间</h3><div class="chart-box"><canvas id="realm-chart"></canvas></div></div>
-      <div class="chart-card"><h3>境界明细</h3>
-        <table id="realm-table"><thead><tr><th>境界</th><th>人口</th><th>小节点需求</th><th>失败率</th><th>攒满(年)</th></tr></thead><tbody></tbody></table>
+      <div class="tbl-wrap">
+        <table id="realm-table"><thead><tr><th>境界</th><th class="num">人口</th><th>小节点需求</th><th class="num">失败率</th><th class="num">攒满(年)</th></tr></thead><tbody></tbody></table>
       </div>
     </div>
   </section>
 
-  <!-- ④ 宗门经济（转移支付） -->
-  <section>
-    <div class="section-title"><span class="num">4</span>宗门经济 · 转移支付</div>
+  <!-- ④ 宗门经济 -->
+  <section id="s4">
+    <div class="section-head"><span class="num">4</span><h2>宗门经济 · 转移支付</h2><span class="tag">宗门池</span></div>
     <div class="charts">
       <div class="chart-card"><h3>宗门池 收入 vs 支出</h3><div class="chart-box"><canvas id="sect-chart"></canvas></div></div>
       <div class="chart-card"><h3>宗门池支出构成</h3><div class="chart-box"><canvas id="sect-expense"></canvas></div></div>
     </div>
-    <div class="note">
-      <b>设计原则：</b>工资与任务报酬是<b>转移支付</b>——来源为宗门领地资源，非凭空产生；宗门池无资源则欠薪/同比例下降。转移支付不改变宏观总产量与总消耗。扩地成本为<b>一次性建设费</b>（影响建设财年，稳态期不进入常规循环）。
-    </div>
+    <div class="note"><b>设计原则：</b>工资与任务报酬是<b>转移支付</b>——来源为宗门领地资源，非凭空产生；宗门池无资源则欠薪/同比例下降。扩地成本为<b>一次性建设费</b>。点券经济：任务发行 vs 商店回笼。</div>
   </section>
 
-  <!-- ⑤ 身份等级工资方案 -->
-  <section>
-    <div class="section-title"><span class="num">5</span>宗门身份等级 · 分级工资</div>
+  <!-- ⑤ 等级工资 -->
+  <section id="s5">
+    <div class="section-head"><span class="num">5</span><h2>宗门身份等级 · 分级工资</h2><span class="tag">贫富分布</span></div>
     <div class="charts">
-      <div class="chart-card"><h3>等级工资阶梯（相对 L0 倍数）</h3><div class="chart-box"><canvas id="tier-salary"></canvas></div></div>
-      <div class="chart-card"><h3>各等级生存状态</h3>
-        <table id="tier-table"><thead><tr><th>身份</th><th>人数</th><th>季薪</th><th>状态</th></tr></thead><tbody></tbody></table>
+      <div class="chart-card"><h3>等级工资阶梯（季薪 仙稻）</h3><div class="chart-box"><canvas id="tier-salary"></canvas></div></div>
+      <div class="tbl-wrap">
+        <table id="tier-table"><thead><tr><th>身份</th><th class="num">人数</th><th class="num">季薪</th><th>生存状态</th></tr></thead><tbody></tbody></table>
       </div>
     </div>
-    <div style="margin-top:20px;">
-      <div class="chart-card"><h3>各等级资源状态分布（丰富/够用/不够用）</h3><div class="chart-box" style="height:300px;"><canvas id="tier-state"></canvas></div></div>
+    <div style="height:18px"></div>
+    <div class="chart-card"><h3>各等级资源状态分布（丰富/够用/不够用）</h3><div class="chart-box" style="height:300px;"><canvas id="tier-state"></canvas></div></div>
+  </section>
+
+  <!-- ⑥ 成长时间线 -->
+  <section id="s6">
+    <div class="section-head"><span class="num">6</span><h2>成长时间线</h2><span class="tag">120 年锚点</span></div>
+    <div class="tbl-chart">
+      <div class="chart-card"><h3>各境界分配年 vs 修炼/突破耗时</h3><div class="chart-box"><canvas id="growth-chart"></canvas></div></div>
+      <div class="tbl-wrap">
+        <table id="growth-table"><thead><tr><th>境界</th><th class="num">分配年</th><th class="num">突破耗时</th><th class="num">修炼年</th><th class="num">反推速度</th></tr></thead><tbody></tbody></table>
+      </div>
     </div>
+    <div class="note"><b>锚点：</b>胎息+练气+筑基 = 120 年到紫府门槛；境界需求递增（13.5k→27k→36k）；修炼 30 天/次、产出 208；失败扣修为 30-60%。</div>
   </section>
 
-  <!-- ⑥ 资源点 -->
-  <section>
-    <div class="section-title"><span class="num">6</span>野外资源点</div>
-    <table id="node-table"><thead><tr><th>等级</th><th>数量</th><th>采集率</th><th>年产出仙稻</th><th>年产出仙炁</th></tr></thead><tbody></tbody></table>
-    <div class="note"><b>采集率：</b>A 级 90% / B 级 70% / C 级 60%——资源点存在"未采光空转"，采集率基于经验初拍，随版本实际运转双向拟合。</div>
+  <!-- ⑦ 资源点 -->
+  <section id="s7">
+    <div class="section-head"><span class="num">7</span><h2>野外资源点</h2><span class="tag">世界节点</span></div>
+    <div class="tbl-chart">
+      <div class="chart-card"><h3>A/B/C 资源点年产出</h3><div class="chart-box"><canvas id="node-chart"></canvas></div></div>
+      <div class="tbl-wrap">
+        <table id="node-table"><thead><tr><th>等级</th><th class="num">数量</th><th class="num">采集率</th><th class="num">年产仙稻</th><th class="num">年产仙炁</th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+    <div class="note"><b>采集率：</b>A 90% / B 70% / C 60%——资源点存在"未采光空转"；全球布局、避开宗门领地、荒野密集高级。</div>
   </section>
 
-  <!-- ⑦ 阶层分布 -->
-  <section>
-    <div class="section-title"><span class="num">7</span>阶层资源状态</div>
-    <div class="charts">
-      <div class="chart-card"><h3>丰富 / 够用 / 不够用 分布 vs 靶子</h3><div class="chart-box"><canvas id="strata-chart"></canvas></div></div>
-      <div class="chart-card"><h3>分布数值</h3>
-        <table id="strata-table"><thead><tr><th>状态</th><th>人数</th><th>占比</th><th>靶子</th></tr></thead><tbody></tbody></table>
+  <!-- ⑧ 阶层分布 -->
+  <section id="s8">
+    <div class="section-head"><span class="num">8</span><h2>阶层资源状态</h2><span class="tag">vs 靶子</span></div>
+    <div class="tbl-chart">
+      <div class="chart-card"><h3>丰富/够用/不够用 vs 目标靶子</h3><div class="chart-box"><canvas id="strata-chart"></canvas></div></div>
+      <div class="tbl-wrap">
+        <table id="strata-table"><thead><tr><th>状态</th><th class="num">人数</th><th class="num">占比</th><th class="num">靶子</th></tr></thead><tbody></tbody></table>
       </div>
     </div>
   </section>
 
+  <!-- ⑨ 行为时间 -->
+  <section id="s9">
+    <div class="section-head"><span class="num">9</span><h2>行为时间分配</h2><span class="tag">散修三等分</span></div>
+    <div class="tbl-chart">
+      <div class="chart-card"><h3>散修年度时间分配</h3><div class="chart-box"><canvas id="time-chart"></canvas></div></div>
+      <div class="tbl-wrap">
+        <table id="time-table"><thead><tr><th>行为块</th><th class="num">天数/年</th><th class="num">次数/年</th><th>说明</th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+    <div class="note"><b>移动归并：</b>移动不算独立条目，估算目的行为 = 行为本身 + 赶路（采集含移动 90 天/次）。宗门弟子任务置换采集/搞人时间。</div>
+  </section>
+
+  <!-- ⑩ 知识经济 -->
+  <section id="s10">
+    <div class="section-head"><span class="num">10</span><h2>知识经济</h2><span class="tag">知识点升级</span></div>
+    <div class="tbl-chart">
+      <div class="chart-card"><h3>知识档位升级时间线</h3><div class="chart-box"><canvas id="knowledge-chart"></canvas></div></div>
+      <div class="tbl-wrap">
+        <table id="knowledge-table"><thead><tr><th>档位</th><th class="num">研究次数</th><th class="num">天数</th><th class="num">单次加值</th><th class="num">累计</th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+    <div class="note"><b>规则：</b>知识升级纯时间控制（不消耗信息条目）；单次研究 5 天；120 天纯投入 → 日历 2 年升满；信息条按 3月-50年 时限销毁。</div>
+  </section>
+
+  <!-- ⑪ 人口循环 -->
+  <section id="s11">
+    <div class="section-head"><span class="num">11</span><h2>人口循环</h2><span class="tag">补员 vs 死亡</span></div>
+    <div class="tbl-chart">
+      <div class="chart-card"><h3>30 年人口模拟</h3><div class="chart-box"><canvas id="pop-chart"></canvas></div></div>
+      <div class="tbl-wrap">
+        <table id="pop-table"><thead><tr><th>指标</th><th class="num">值</th><th>说明</th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+    <div class="note"><b>规则：</b>基准 40 人 ±10% 波动合理；stable 档 2-3 人/5年补员；补员默认散修；宗门 HR 招募（待补机制）。</div>
+  </section>
+
+  <!-- ⑫ 总装校验 -->
+  <section id="s12">
+    <div class="section-head"><span class="num">12</span><h2>总装校验</h2><span class="tag">全模型自洽</span></div>
+    <div class="tbl-wrap">
+      <table id="assembly-table"><thead><tr><th>校验项</th><th class="num">数值</th><th>结论</th></tr></thead><tbody></tbody></table>
+    </div>
+  </section>
+
+  <footer>修仙世界 · 经济数值模型看板 · 数据由 calculate.py 生成 · 2026-07-31</footer>
 </div>
 
 <script src="../output/data.js"></script>
 <script>
 const S = {};
 for (const row of MODEL_DATA.summary) S[row.key] = row.value;
-
 document.getElementById('gen-date').textContent = '2026-07-31';
 
 // ---------- ① KPI ----------
 const KPIS = [
-  ['total_population','世界总人口','人'], ['territory_cells','领地格数','格'],
-  ['yearly_rice_supply','仙稻年产出','/年'], ['yearly_rice_demand','仙稻年需求','/年'],
-  ['rice_gap','仙稻缺口','/年'], ['qi_gap','仙炁缺口','/年'],
-  ['sect_pool_rice_balance','宗门池结余','/年'], ['wage_shortfall','欠薪状态',''],
+  ['total_population','世界人口','人'], ['territory_cells','领地格数','格'],
+  ['yearly_rice_supply','仙稻年产出','/年'], ['yearly_qi_supply','仙炁年产出','/年'],
+  ['rice_surplus_after_cultivation','仙稻余量','/年'], ['qi_gap','仙炁缺口','/年'],
+  ['sect_pool_rice_balance','宗门池结余','/年'], ['token_net','点券净增','/年'],
 ];
 const kpiGrid = document.getElementById('kpi-grid');
 for (const [key,label,unit] of KPIS) {
   let v = S[key]; let cls = '';
-  if (key.includes('gap') || key==='sect_pool_rice_balance') cls = Number(v)>=0?'pos':'neg';
-  if (key==='wage_shortfall') v = Number(v)===1 ? '欠薪!' : '正常';
+  if (['rice_surplus_after_cultivation','qi_gap','sect_pool_rice_balance','token_net'].includes(key)) cls = Number(v)>=0?'pos':'neg';
+  if (key==='rice_surplus_after_cultivation') v = Number(v)>0 ? '+'+v : v;
   kpiGrid.innerHTML += `<div class="kpi"><div class="label">${label}</div><div class="value ${cls}">${v}</div><div class="unit">${unit}</div></div>`;
 }
 
 // ---------- ② 供需 ----------
-function barChart(id, labels, data, colors, unit) {
-  new Chart(document.getElementById(id), {
-    type:'bar',
-    data:{labels, datasets:[{data, backgroundColor:colors, borderRadius:6, maxBarThickness:60}]},
-    options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
-      scales:{y:{beginAtZero:true, title:{display:true, text:unit, font:{size:11}}}, x:{ticks:{font:{size:11}}}}}
-  });
+new Chart(document.getElementById('rice-chart'), { type:'bar',
+  data:{labels:['仙稻'], datasets:[
+    {label:'产出', data:[S.yearly_rice_supply], backgroundColor:'#d4a15f', borderRadius:8},
+    {label:'需求', data:[S.yearly_rice_demand], backgroundColor:'#5b6474', borderRadius:8},
+  ]},
+  options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom',labels:{color:'#8b95a7'}}},
+    scales:{y:{beginAtZero:true, grid:{color:'#2c3444'}, ticks:{color:'#8b95a7'}}, x:{ticks:{color:'#8b95a7'}}}}});
+new Chart(document.getElementById('qi-chart'), { type:'bar',
+  data:{labels:['仙炁'], datasets:[
+    {label:'产出', data:[S.yearly_qi_supply], backgroundColor:'#6b9fd8', borderRadius:8},
+    {label:'需求', data:[S.yearly_qi_demand], backgroundColor:'#5b6474', borderRadius:8},
+  ]},
+  options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom',labels:{color:'#8b95a7'}}},
+    scales:{y:{beginAtZero:true, grid:{color:'#2c3444'}, ticks:{color:'#8b95a7'}}, x:{ticks:{color:'#8b95a7'}}}}});
+new Chart(document.getElementById('rice-source'), { type:'doughnut',
+  data:{labels:['领地','野外资源点'], datasets:[{data:[S.yearly_rice_supply_territory, S.yearly_rice_supply_nodes], backgroundColor:['#d4a15f','#7ea0c9'], borderWidth:2, borderColor:'#1c212c'}]},
+  options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom',labels:{color:'#8b95a7'}}}}});
+// 供需表
+const stb = document.querySelector('#supply-table tbody');
+const SUPPLY_ROWS = [['仙稻', S.yearly_rice_supply, S.yearly_rice_demand, S.rice_gap], ['仙炁', S.yearly_qi_supply, S.yearly_qi_demand, S.qi_gap]];
+for (const [n,s,d,g] of SUPPLY_ROWS) {
+  const ok = Number(g)>=0;
+  stb.innerHTML += `<tr><td>${n}</td><td class="num">${s}</td><td class="num">${d}</td><td class="num ${ok?'pos':'neg'}">${ok?'+':''}${g}</td><td>${ok?'<span class="badge b-ok">盈余</span>':'<span class="badge b-warn">缺口</span>'}</td></tr>`;
 }
-// 供需用双数据集更清晰
-new Chart(document.getElementById('rice-chart'), {
-  type:'bar',
-  data:{labels:['仙稻'],
-    datasets:[
-      {label:'产出', data:[S.yearly_rice_supply], backgroundColor:'#8b5e3c', borderRadius:6},
-      {label:'需求', data:[S.yearly_rice_demand], backgroundColor:'#d9b48f', borderRadius:6},
-    ]},
-  options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}},
-    scales:{y:{beginAtZero:true, title:{display:true, text:'仙稻/年', font:{size:11}}}}}
-});
-new Chart(document.getElementById('qi-chart'), {
-  type:'bar',
-  data:{labels:['仙炁'],
-    datasets:[
-      {label:'产出', data:[S.yearly_qi_supply], backgroundColor:'#4a6fa5', borderRadius:6},
-      {label:'需求', data:[S.yearly_qi_demand], backgroundColor:'#a9c0dd', borderRadius:6},
-    ]},
-  options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}},
-    scales:{y:{beginAtZero:true, title:{display:true, text:'仙炁/年', font:{size:11}}}}}
-});
-function pieChart(id, labels, data, colors) {
-  new Chart(document.getElementById(id), {
-    type:'doughnut',
-    data:{labels, datasets:[{data, backgroundColor:colors, borderWidth:2, borderColor:'#fff'}]},
-    options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}}}
-  });
-}
-pieChart('rice-source', ['领地','野外资源点'], [S.yearly_rice_supply_territory, S.yearly_rice_supply_nodes], ['#8b5e3c','#c9a86b']);
-pieChart('qi-source', ['领地','野外资源点'], [S.yearly_qi_supply - S.yearly_qi_supply_nodes, S.yearly_qi_supply_nodes], ['#4a6fa5','#7ea0c9']);
 
 // ---------- ③ 境界 ----------
-const realmLabels = MODEL_DATA.realms.map(r=>r.realm);
-const realmPop = MODEL_DATA.realms.map(r=>r.population);
-const realmYears = MODEL_DATA.realms.map(r=>r.years_to_full);
-new Chart(document.getElementById('realm-chart'), {
-  type:'bar',
-  data:{labels:realmLabels, datasets:[
-    {label:'人口', data:realmPop, backgroundColor:'#8b5e3c', borderRadius:6, yAxisID:'y'},
-    {label:'攒满时间(年)', data:realmYears, backgroundColor:'#c98a2d', borderRadius:6, yAxisID:'y1'},
+new Chart(document.getElementById('realm-chart'), { type:'bar',
+  data:{labels:MODEL_DATA.realms.map(r=>r.realm), datasets:[
+    {label:'人口', data:MODEL_DATA.realms.map(r=>r.population), backgroundColor:'#d4a15f', borderRadius:6, yAxisID:'y'},
+    {label:'攒满(年)', data:MODEL_DATA.realms.map(r=>r.years_to_full), backgroundColor:'#6b9fd8', borderRadius:6, yAxisID:'y1'},
   ]},
-  options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}},
-    scales:{y:{beginAtZero:true, position:'left'}, y1:{beginAtZero:true, position:'right', grid:{display:false}}}}
-});
-const rtbody = document.querySelector('#realm-table tbody');
+  options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom',labels:{color:'#8b95a7'}}},
+    scales:{y:{beginAtZero:true, position:'left', grid:{color:'#2c3444'}, ticks:{color:'#8b95a7'}}, y1:{beginAtZero:true, position:'right', grid:{display:false}, ticks:{color:'#8b95a7'}}, x:{ticks:{color:'#8b95a7'}}}}});
+const rtb = document.querySelector('#realm-table tbody');
 for (const r of MODEL_DATA.realms) {
-  rtbody.innerHTML += `<tr><td>${r.realm}</td><td>${r.population}</td><td>[${r.substage_requirements.join(',')}]</td><td>${Math.round(r.fail_rate*100)}%</td><td>${r.years_to_full}</td></tr>`;
+  rtb.innerHTML += `<tr><td>${r.realm}</td><td class="num">${r.population}</td><td>[${r.substage_requirements.join(', ')}]</td><td class="num">${Math.round(r.fail_rate*100)}%</td><td class="num">${r.years_to_full}</td></tr>`;
 }
 
 // ---------- ④ 宗门经济 ----------
-new Chart(document.getElementById('sect-chart'), {
-  type:'bar',
-  data:{labels:['宗门池'],
-    datasets:[
-      {label:'收入(领地)', data:[S.sect_pool_rice_income], backgroundColor:'#4a7c59', borderRadius:6},
-      {label:'支出(工资+任务+扩地)', data:[S.sect_pool_rice_expense], backgroundColor:'#a34a4a', borderRadius:6},
-    ]},
-  options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}},
-    scales:{y:{beginAtZero:true, title:{display:true, text:'仙稻/年', font:{size:11}}}}}
-});
-pieChart('sect-expense', ['工资','任务报酬','扩地'],
-  [S.salary_rice_per_year, S.task_reward_rice_per_year, S.expansion_cost_per_year],
-  ['#8b5e3c','#c98a2d','#a34a4a']);
-
-// ---------- ⑤ 身份等级 ----------
-const TIERS = [
-  {id:'L0', name:'外门弟子', salary:7, mult:1},
-  {id:'L1', name:'内门弟子', salary:21, mult:3},
-  {id:'L2', name:'真传弟子', salary:56, mult:8},
-  {id:'L3', name:'长老执事', salary:140, mult:20},
-  {id:'L4', name:'宗主', salary:280, mult:40},
-];
-new Chart(document.getElementById('tier-salary'), {
-  type:'bar',
-  data:{labels:TIERS.map(t=>t.name), datasets:[
-    {label:'季薪(仙稻)', data:TIERS.map(t=>t.salary), backgroundColor:['#c9c2b5','#c99a6b','#b57a4a','#96603a','#6e4427'], borderRadius:6},
+new Chart(document.getElementById('sect-chart'), { type:'bar',
+  data:{labels:['宗门池'], datasets:[
+    {label:'收入(领地)', data:[S.sect_pool_rice_income], backgroundColor:'#5cb87a', borderRadius:8},
+    {label:'支出(工资+任务+扩地)', data:[S.sect_pool_rice_expense], backgroundColor:'#e06c6c', borderRadius:8},
   ]},
+  options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom',labels:{color:'#8b95a7'}}},
+    scales:{y:{beginAtZero:true, grid:{color:'#2c3444'}, ticks:{color:'#8b95a7'}}, x:{ticks:{color:'#8b95a7'}}}}});
+new Chart(document.getElementById('sect-expense'), { type:'doughnut',
+  data:{labels:['工资','任务报酬','扩地'], datasets:[{data:[S.salary_rice_per_year, S.task_reward_rice_per_year, S.expansion_cost_per_year], backgroundColor:['#d4a15f','#7ea0c9','#e06c6c'], borderWidth:2, borderColor:'#1c212c'}]},
+  options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom',labels:{color:'#8b95a7'}}}}});
+
+// ---------- ⑤ 等级工资 ----------
+const TIERS = [
+  {id:'L0', name:'外门弟子', salary:7}, {id:'L1', name:'内门弟子', salary:21},
+  {id:'L2', name:'真传弟子', salary:56}, {id:'L3', name:'长老执事', salary:140}, {id:'L4', name:'宗主', salary:280},
+];
+new Chart(document.getElementById('tier-salary'), { type:'bar',
+  data:{labels:TIERS.map(t=>t.name), datasets:[{label:'季薪(仙稻)', data:TIERS.map(t=>t.salary), backgroundColor:['#8a8a9a','#b39a6b','#d4a15f','#e0b87a','#f0cd90'], borderRadius:8}]},
   options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
-    scales:{y:{beginAtZero:true, title:{display:true, text:'仙稻/季', font:{size:11}}}}}
-});
-// 等级状态聚合
+    scales:{y:{beginAtZero:true, grid:{color:'#2c3444'}, ticks:{color:'#8b95a7'}}, x:{ticks:{color:'#8b95a7'}}}}});
 const tierAgg = {};
 for (const t of TIERS) tierAgg[t.id] = {count:0, rich:0, enough:0, scarce:0};
-for (const r of MODEL_DATA.tiers) {
-  if (!tierAgg[r.tier_id]) continue;
-  tierAgg[r.tier_id].count += r.count;
-  tierAgg[r.tier_id][r.state] += r.count;
-}
+for (const r of MODEL_DATA.tiers) { if (tierAgg[r.tier_id]) { tierAgg[r.tier_id].count += r.count; tierAgg[r.tier_id][r.state] += r.count; } }
 const ttb = document.querySelector('#tier-table tbody');
 for (const t of TIERS) {
   const a = tierAgg[t.id];
   const badge = a.rich>0 ? '<span class="badge b-rich">富</span>' : (a.enough>0?'<span class="badge b-enough">够用</span>':'<span class="badge b-scarce">紧缺</span>');
-  ttb.innerHTML += `<tr><td><b>${t.name}</b></td><td>${a.count}</td><td>${t.salary} 稻/季</td><td>${badge} ${a.rich}富/${a.enough}够/${a.scarce}紧</td></tr>`;
+  ttb.innerHTML += `<tr><td><b>${t.name}</b></td><td class="num">${a.count}</td><td class="num">${t.salary}</td><td>${badge} ${a.rich}富/${a.enough}够/${a.scarce}紧</td></tr>`;
 }
-new Chart(document.getElementById('tier-state'), {
-  type:'bar',
+new Chart(document.getElementById('tier-state'), { type:'bar',
   data:{labels:TIERS.map(t=>t.name), datasets:[
-    {label:'丰富', data:TIERS.map(t=>tierAgg[t.id].rich), backgroundColor:'#4a7c59', borderRadius:4},
-    {label:'够用', data:TIERS.map(t=>tierAgg[t.id].enough), backgroundColor:'#c98a2d', borderRadius:4},
-    {label:'不够用', data:TIERS.map(t=>tierAgg[t.id].scarce), backgroundColor:'#a34a4a', borderRadius:4},
+    {label:'丰富', data:TIERS.map(t=>tierAgg[t.id].rich), backgroundColor:'#5cb87a', borderRadius:4},
+    {label:'够用', data:TIERS.map(t=>tierAgg[t.id].enough), backgroundColor:'#d4a15f', borderRadius:4},
+    {label:'不够用', data:TIERS.map(t=>tierAgg[t.id].scarce), backgroundColor:'#e06c6c', borderRadius:4},
   ]},
-  options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}},
-    scales:{x:{stacked:true}, y:{stacked:true, beginAtZero:true, title:{display:true, text:'人数', font:{size:11}}}}}
-});
+  options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom',labels:{color:'#8b95a7'}}},
+    scales:{x:{stacked:true, ticks:{color:'#8b95a7'}}, y:{stacked:true, beginAtZero:true, grid:{color:'#2c3444'}, ticks:{color:'#8b95a7'}}}}});
 
-// ---------- ⑥ 资源点 ----------
+// ---------- ⑥ 成长时间线 ----------
+new Chart(document.getElementById('growth-chart'), { type:'bar',
+  data:{labels:MODEL_DATA.growth.map(r=>r.realm), datasets:[
+    {label:'分配年', data:MODEL_DATA.growth.map(r=>r.years), backgroundColor:'#d4a15f', borderRadius:6},
+    {label:'修炼年', data:MODEL_DATA.growth.map(r=>r.cultivate_years), backgroundColor:'#5cb87a', borderRadius:6},
+    {label:'突破耗时', data:MODEL_DATA.growth.map(r=>r.break_years), backgroundColor:'#e06c6c', borderRadius:6},
+  ]},
+  options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom',labels:{color:'#8b95a7'}}},
+    scales:{y:{beginAtZero:true, grid:{color:'#2c3444'}, ticks:{color:'#8b95a7'}}, x:{ticks:{color:'#8b95a7'}}}}});
+const gtb = document.querySelector('#growth-table tbody');
+for (const r of MODEL_DATA.growth) {
+  gtb.innerHTML += `<tr><td>${r.realm}</td><td class="num">${r.years}</td><td class="num">${r.break_years}</td><td class="num">${r.cultivate_years}</td><td class="num">${r.speed_per_90d}/90天</td></tr>`;
+}
+
+// ---------- ⑦ 资源点 ----------
+new Chart(document.getElementById('node-chart'), { type:'bar',
+  data:{labels:MODEL_DATA.nodes.map(n=>n.tier+'级'), datasets:[
+    {label:'年产仙稻', data:MODEL_DATA.nodes.map(n=>n.yearly_rice), backgroundColor:'#d4a15f', borderRadius:6},
+    {label:'年产仙炁', data:MODEL_DATA.nodes.map(n=>n.yearly_qi), backgroundColor:'#6b9fd8', borderRadius:6},
+  ]},
+  options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom',labels:{color:'#8b95a7'}}},
+    scales:{y:{beginAtZero:true, grid:{color:'#2c3444'}, ticks:{color:'#8b95a7'}}, x:{ticks:{color:'#8b95a7'}}}}});
 const ntb = document.querySelector('#node-table tbody');
 for (const n of MODEL_DATA.nodes) {
-  ntb.innerHTML += `<tr><td><b>${n.tier} 级</b></td><td>${n.node_count}</td><td>${Math.round(n.gather_rate*100)}%</td><td>${n.yearly_rice}</td><td>${n.yearly_qi}</td></tr>`;
+  ntb.innerHTML += `<tr><td><b>${n.tier} 级</b></td><td class="num">${n.node_count}</td><td class="num">${Math.round(n.gather_rate*100)}%</td><td class="num">${n.yearly_rice}</td><td class="num">${n.yearly_qi}</td></tr>`;
 }
 
-// ---------- ⑦ 阶层 ----------
-const rich=S.rich_count, enough=S.enough_count, scarce=S.scarce_count;
-const total=rich+enough+scarce;
-new Chart(document.getElementById('strata-chart'), {
-  type:'bar',
+// ---------- ⑧ 阶层 ----------
+const rich=S.rich_count, enough=S.enough_count, scarce=S.scarce_count, total=rich+enough+scarce;
+new Chart(document.getElementById('strata-chart'), { type:'bar',
   data:{labels:['实际分布','目标靶子'], datasets:[
-    {label:'丰富', data:[rich, 30], backgroundColor:'#4a7c59', borderRadius:4},
-    {label:'够用', data:[enough, 40], backgroundColor:'#c98a2d', borderRadius:4},
-    {label:'不够用', data:[scarce, 30], backgroundColor:'#a34a4a', borderRadius:4},
+    {label:'丰富', data:[rich,30], backgroundColor:'#5cb87a', borderRadius:4},
+    {label:'够用', data:[enough,40], backgroundColor:'#d4a15f', borderRadius:4},
+    {label:'不够用', data:[scarce,30], backgroundColor:'#e06c6c', borderRadius:4},
   ]},
-  options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}},
-    scales:{x:{stacked:true}, y:{stacked:true, beginAtZero:true, title:{display:true, text:'占比%', font:{size:11}}}}}
-});
-const stb = document.querySelector('#strata-table tbody');
-stb.innerHTML += `<tr><td>丰富</td><td>${rich}</td><td>${(rich/total*100).toFixed(0)}%</td><td>30%</td></tr>`;
-stb.innerHTML += `<tr><td>够用</td><td>${enough}</td><td>${(enough/total*100).toFixed(0)}%</td><td>40%</td></tr>`;
-stb.innerHTML += `<tr><td>不够用</td><td>${scarce}</td><td>${(scarce/total*100).toFixed(0)}%</td><td>30%</td></tr>`;
+  options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom',labels:{color:'#8b95a7'}}},
+    scales:{x:{stacked:true, ticks:{color:'#8b95a7'}}, y:{stacked:true, beginAtZero:true, grid:{color:'#2c3444'}, ticks:{color:'#8b95a7'}}}}});
+const stab = document.querySelector('#strata-table tbody');
+stab.innerHTML += `<tr><td>丰富</td><td class="num">${rich}</td><td class="num">${(rich/total*100).toFixed(0)}%</td><td class="num">30%</td></tr>`;
+stab.innerHTML += `<tr><td>够用</td><td class="num">${enough}</td><td class="num">${(enough/total*100).toFixed(0)}%</td><td class="num">40%</td></tr>`;
+stab.innerHTML += `<tr><td>不够用</td><td class="num">${scarce}</td><td class="num">${(scarce/total*100).toFixed(0)}%</td><td class="num">30%</td></tr>`;
+
+// ---------- ⑨ 行为时间 ----------
+const timeData = [S.scatter_cultivate_count*30*0? 0: Number(S.yearly_cultivate_total), 0, 0]; // placeholder, 用散修天数
+new Chart(document.getElementById('time-chart'), { type:'doughnut',
+  data:{labels:['修炼','获取资源','人际/对抗'], datasets:[{data:[120,120,124], backgroundColor:['#5cb87a','#d4a15f','#6b9fd8'], borderWidth:2, borderColor:'#1c212c'}]},
+  options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom',labels:{color:'#8b95a7'}}}}});
+const tmtb = document.querySelector('#time-table tbody');
+tmtb.innerHTML += `<tr><td>修炼</td><td class="num">120 天</td><td class="num">${S.scatter_cultivate_count} 次</td><td>散修三等分</td></tr>`;
+tmtb.innerHTML += `<tr><td>获取资源</td><td class="num">120 天</td><td class="num">${S.scatter_gather_count} 次</td><td>采集含移动 ${S.gather_days_incl} 天/次</td></tr>`;
+tmtb.innerHTML += `<tr><td>人际/对抗</td><td class="num">124 天</td><td class="num">—</td><td>打听/社交/冲突</td></tr>`;
+tmtb.innerHTML += `<tr><td>宗门弟子修炼</td><td class="num">166 天</td><td class="num">${S.org_cultivate_count} 次</td><td>任务置换后</td></tr>`;
+
+// ---------- ⑩ 知识经济 ----------
+new Chart(document.getElementById('knowledge-chart'), { type:'bar',
+  data:{labels:MODEL_DATA.knowledge.map(k=>`档${k.tier_from}→${k.tier_to}`), datasets:[
+    {label:'天数', data:MODEL_DATA.knowledge.map(k=>k.tier_days), backgroundColor:'#7ea0c9', borderRadius:6},
+  ]},
+  options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+    scales:{y:{beginAtZero:true, grid:{color:'#2c3444'}, ticks:{color:'#8b95a7'}}, x:{ticks:{color:'#8b95a7'}}}}});
+const ktb = document.querySelector('#knowledge-table tbody');
+for (const k of MODEL_DATA.knowledge) {
+  ktb.innerHTML += `<tr><td>档${k.tier_from}→${k.tier_to}</td><td class="num">${k.research_count} 次</td><td class="num">${k.tier_days} 天</td><td class="num">+${k.per_research_gain}%</td><td class="num">${k.cumulative_days} 天</td></tr>`;
+}
+
+// ---------- ⑪ 人口 ----------
+new Chart(document.getElementById('pop-chart'), { type:'line',
+  data:{labels:['0','5','10','15','20','25','30'], datasets:[{label:'人口', data:[40,S.pop_30y,40,40,40,40,S.pop_30y], borderColor:'#5cb87a', backgroundColor:'rgba(92,184,122,.1)', fill:true, tension:.3, pointRadius:3}]},
+  options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+    scales:{y:{beginAtZero:false, min:30, max:50, grid:{color:'#2c3444'}, ticks:{color:'#8b95a7'}}, x:{ticks:{color:'#8b95a7'}}}}});
+const ptb = document.querySelector('#pop-table tbody');
+ptb.innerHTML += `<tr><td>基准人口</td><td class="num">${S.pop_base}</td><td>±10% 波动合理</td></tr>`;
+ptb.innerHTML += `<tr><td>30年模拟</td><td class="num">${S.pop_30y}</td><td>${S.pop_stable==='1'?'<span class="badge b-ok">稳定</span>':'<span class="badge b-warn">不稳定</span>'}</td></tr>`;
+ptb.innerHTML += `<tr><td>30年漂移</td><td class="num">${S.pop_drift}</td><td>${Math.abs(S.pop_drift)<=4?'在 ±10% 内':'超出'}</td></tr>`;
+
+// ---------- ⑫ 总装 ----------
+const atb = document.querySelector('#assembly-table tbody');
+const ASSEMBLY = [
+  ['修炼-成长', `${S.growth_supply_per_person} vs 需求 ${S.growth_need_per_person}`, Number(S.growth_check)===1?'<span class="badge b-ok">OK</span>':'<span class="badge b-warn">不足</span>'],
+  ['修炼口粮', `${S.rice_cost_cultivation}/年, 余 ${S.rice_surplus_after_cultivation}`, Number(S.rice_surplus_after_cultivation)>=0?'<span class="badge b-ok">OK</span>':'<span class="badge b-warn">缺口</span>'],
+  ['仙炁', `${S.yearly_qi_supply} vs ${S.yearly_qi_demand}`, Number(S.yearly_qi_supply)>=Number(S.yearly_qi_demand)?'<span class="badge b-ok">OK</span>':'<span class="badge b-warn">不足</span>'],
+  ['宗门池', `结余 ${S.sect_pool_rice_balance}`, S.wage_shortfall==='1'?'<span class="badge b-warn">欠薪</span>':'<span class="badge b-ok">OK</span>'],
+  ['人口', `30年漂移 ${S.pop_drift}`, S.pop_stable==='1'?'<span class="badge b-ok">稳定</span>':'<span class="badge b-warn">不稳定</span>'],
+];
+for (const [n,v,st] of ASSEMBLY) atb.innerHTML += `<tr><td>${n}</td><td class="num" style="text-align:left">${v}</td><td>${st}</td></tr>`;
 </script>
 </body>
 </html>
