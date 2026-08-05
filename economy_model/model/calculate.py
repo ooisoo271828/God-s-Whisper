@@ -199,12 +199,15 @@ def main():
     # 宗门成员数（4 宗门）
     org_members = sum(int(r["member_count"]) for r in pop_rows if r["organization_id"] != "scatter")
     scatter_members = sum(int(r["member_count"]) for r in pop_rows if r["organization_id"] == "scatter")
-    # 工资（每季度发，转移支付给组织弟子）
-    salary_rice_per_year = org_members * cons["salary_rice_per_quarter"] * 4
-    salary_qi_per_year = org_members * cons["salary_qi_per_quarter"] * 4
-    # 工资（每季度发，转移支付给组织弟子）
-    salary_rice_per_year = org_members * cons["salary_rice_per_quarter"] * 4
-    salary_qi_per_year = org_members * cons["salary_qi_per_quarter"] * 4
+    # 工资（每季度发，转移支付给组织弟子）——按身份等级分级
+    tiers = load_csv("member_tiers.csv")
+    salary_rice_per_year = 0
+    tier_share = {}
+    for t in tiers:
+        share = float(t["share"])
+        tier_share[t["tier_id"]] = share
+        salary_rice_per_year += org_members * share * float(t["quarterly_salary_rice"]) * 4
+    salary_qi_per_year = 0  # 仙炁高阶，不随工资发
     # 任务报酬：按领地块数 × 每格配额 × 每级报酬（任务也发给弟子，转移支付）
     task_low_per_year = territory_cells * cons["task_quota_per_cell_low"] * 4 * cons["task_reward_rice_low"]
     task_medium_per_year = territory_cells * cons["task_quota_per_cell_medium"] * 4 * cons["task_reward_rice_medium"]
@@ -230,17 +233,19 @@ def main():
     nodes_total_rice = yearly_rice_supply_nodes
     nodes_total_qi = yearly_qi_supply_nodes
     node_share_per_person = nodes_total_rice / total_pop  # 资源点人均份额
-    # 组织成员人均工资（从宗门池转移）
+    # 组织成员工资按等级拆分（从宗门池转移，人均按等级不同）
     salary_per_org_member = salary_rice_per_year / org_members if org_members > 0 else 0
     # 任务报酬人均（组织成员参与任务获得，非全员）
     task_per_org_member = task_reward_rice_per_year / org_members if org_members > 0 else 0
+    # 各等级年薪（仙稻）
+    tier_annual = {t["tier_id"]: float(t["quarterly_salary_rice"]) * 4 for t in tiers}
     # 人均年消耗（修炼仙稻，按境界不同：低阶消耗相同，筑基+额外仙炁不算入稻）
     avg_rice_cost = cons["rice_per_cultivation"] * yearly_cultivations
 
     # 采集积极性分布：勤懒差异（0.3~2.2，均值1.0）
     gather_tiers = [("lazy", 0.3, 0.25), ("normal", 1.0, 0.50), ("active", 2.2, 0.25)]
 
-    # 境界×组织拆分
+    # 境界×组织×（等级/采集）拆分
     rich_count = 0
     enough_count = 0
     scarce_count = 0
@@ -251,43 +256,88 @@ def main():
         if members == 0:
             continue
         dists = [float(x) for x in pop_row["realm_distribution"].split("|")]
-        # 基础收入：组织成员 = 工资+任务份额；散修 = 0（仅采集）
-        base_income = (salary_per_org_member + task_per_org_member) if is_org else 0.0
         # 采集系数：组织弟子有工资 → 采集意愿低（×0.3）；散修靠采集（×1.0）
         gather_multiplier = 0.3 if is_org else 1.0
+        # 组织级拆等级（L0-L4 各几人，人数守恒），每等级按境界分布分配（余数吸收）
+        if is_org:
+            org_tier_segments = []
+            remaining = members
+            tier_list = list(tiers)
+            for i in range(len(tier_list) - 1, 0, -1):
+                t = tier_list[i]
+                tn = int(round(members * float(t["share"])))
+                tn = min(tn, remaining)
+                if float(t["share"]) >= 0.05 and tn == 0 and remaining >= 1:
+                    tn = 1
+                if tn > 0:
+                    org_tier_segments.append((t["tier_id"], tn, tier_annual[t["tier_id"]]))
+                    remaining -= tn
+            if remaining > 0:
+                org_tier_segments.append(("L0", remaining, tier_annual["L0"]))
+        else:
+            org_tier_segments = [("none", members, 0.0)]
         for rank, dist in enumerate(dists):
-            n = int(round(members * dist))
-            if n == 0:
-                continue
-            # 该境界修炼消耗
             cost = avg_rice_cost
-            for gt_name, gt_factor, gt_share in gather_tiers:
-                tier_n = max(1, int(round(n * gt_share))) if gt_name != "normal" else max(0, n - int(round(n * 0.25)) - int(round(n * 0.25)))
-                if gt_name == "normal":
-                    tier_n = n - int(round(n * 0.25)) - int(round(n * 0.25))
-                if tier_n <= 0:
+            for tier_id, tier_n, tier_salary in org_tier_segments:
+                # L3/L4 只放最高境界
+                if tier_id in ("L3", "L4") and rank != len(dists) - 1:
                     continue
-                income = base_income + node_share_per_person * gt_factor * gather_multiplier
-                ratio = income / cost if cost > 0 else 0
-                if ratio > 1.3:
-                    rich_count += tier_n
-                    state = "rich"
-                elif ratio >= 0.8:
-                    enough_count += tier_n
-                    state = "enough"
+                if tier_id in ("L3", "L4"):
+                    n = tier_n
                 else:
-                    scarce_count += tier_n
-                    state = "scarce"
-                tier_detail.append({
-                    "org": pop_row["organization_id"],
-                    "realm_rank": rank,
-                    "gather_type": gt_name,
-                    "count": tier_n,
-                    "income": round(income, 0),
-                    "cost": round(cost, 0),
-                    "ratio": round(ratio, 2),
-                    "state": state,
-                })
+                    # 该等级人数按境界分布分，末境界吸收余数
+                    if rank == len(dists) - 1:
+                        n = tier_n - sum(int(round(tier_n * d2)) for d2 in dists[:-1])
+                    else:
+                        n = int(round(tier_n * dist))
+                if n <= 0:
+                    continue
+                # 单人（如宗主/长老）不拆 gather 段，避免重复计数
+                if n == 1:
+                    seg_list = [("single", 1.0, 1)]
+                else:
+                    seg_list = gather_tiers
+                # 预计算 lazy/active 段（normal 吸收余数）
+                if n >= 2:
+                    lazy_seg = max(1, int(round(n * 0.25)))
+                    active_seg = max(1, int(round(n * 0.25)))
+                    normal_seg = n - lazy_seg - active_seg
+                else:
+                    lazy_seg = active_seg = 0
+                    normal_seg = 0
+                for gt_name, gt_factor, gt_share in seg_list:
+                    if gt_name == "single":
+                        seg_n = 1
+                    elif gt_name == "lazy":
+                        seg_n = lazy_seg
+                    elif gt_name == "active":
+                        seg_n = active_seg
+                    else:  # normal：吸收余数，避免重复
+                        seg_n = normal_seg
+                    if seg_n <= 0:
+                        continue
+                    income = tier_salary + task_per_org_member + node_share_per_person * gt_factor * gather_multiplier
+                    ratio = income / cost if cost > 0 else 0
+                    if ratio > 1.3:
+                        rich_count += seg_n
+                        state = "rich"
+                    elif ratio >= 0.8:
+                        enough_count += seg_n
+                        state = "enough"
+                    else:
+                        scarce_count += seg_n
+                        state = "scarce"
+                    tier_detail.append({
+                        "org": pop_row["organization_id"],
+                        "realm_rank": rank,
+                        "tier_id": tier_id,
+                        "gather_type": gt_name,
+                        "count": seg_n,
+                        "income": round(income, 0),
+                        "cost": round(cost, 0),
+                        "ratio": round(ratio, 2),
+                        "state": state,
+                    })
 
     # ---- 第六步：供需缺口 ----
     rice_gap = yearly_rice_supply - total_yearly_rice_demand
@@ -335,7 +385,7 @@ def main():
         w.writerows(node_details)
 
     with open(OUTPUT / "tier_table.csv", "w", encoding="utf-8", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=["org", "realm_rank", "gather_type", "count", "income", "cost", "ratio", "state"])
+        w = csv.DictWriter(f, fieldnames=["org", "realm_rank", "tier_id", "gather_type", "count", "income", "cost", "ratio", "state"])
         w.writeheader()
         w.writerows(tier_detail)
 
@@ -359,8 +409,8 @@ def main():
     js += "  ],\n"
     js += "  tiers: [\n"
     for row in tier_detail:
-        js += "    {org:%r, realm_rank:%r, gather_type:%r, count:%r, income:%r, cost:%r, ratio:%r, state:%r},\n" % (
-            row["org"], row["realm_rank"], row["gather_type"], row["count"], row["income"], row["cost"], row["ratio"], row["state"])
+        js += "    {org:%r, realm_rank:%r, tier_id:%r, gather_type:%r, count:%r, income:%r, cost:%r, ratio:%r, state:%r},\n" % (
+            row["org"], row["realm_rank"], row["tier_id"], row["gather_type"], row["count"], row["income"], row["cost"], row["ratio"], row["state"])
     js += "  ],\n"
     js += "};\n"
     with open(OUTPUT / "data.js", "w", encoding="utf-8") as f:
