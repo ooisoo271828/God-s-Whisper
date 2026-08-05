@@ -163,6 +163,31 @@ def main():
             "speed_per_90d": round(speed_per_90d, 0),
         })
 
+    # ---- 第三步半2：人口循环核算（补员 vs 死亡稳态）----
+    # 死亡：按境界人口 × 寿元倒数（自然死亡）+ 突破死亡粗估
+    realm_share_pop = {0: 0.35, 1: 0.30, 2: 0.20, 3: 0.15}
+    lifespan = {0: 55, 1: 75, 2: 105, 3: 160}
+    base_pop = cons["population_base"]
+    # 模拟 30 年（6 个 5 年批次），看稳态
+    sim_pop = base_pop
+    pop_history = [base_pop]
+    for _batch in range(6):
+        death5 = 0.0
+        for r, s in realm_share_pop.items():
+            death5 += (sim_pop * s) / lifespan[r] * cons["recruit_interval_years"]
+        # 补员分档
+        if sim_pop <= cons["recruit_low_min"]:
+            recruit = (cons["recruit_low_min_new"] + cons["recruit_low_max_new"]) / 2.0
+        elif sim_pop <= cons["recruit_stable_max"]:
+            recruit = (cons["recruit_stable_min_new"] + cons["recruit_stable_max_new"]) / 2.0
+        else:
+            recruit = cons["recruit_high_new"]
+        sim_pop = sim_pop - death5 + recruit
+        pop_history.append(round(sim_pop, 1))
+    pop_final = pop_history[-1]
+    pop_drift = pop_final - base_pop
+    pop_stable = abs(pop_drift) <= base_pop * 0.10  # ±10% 内稳定
+
     # ---- 第四步：世界资源需求 ----
     total_yearly_rice_demand = sum(r["population"] * r["yearly_rice_cost_per_person"] for r in realm_rows)
     # 仙炁需求：高阶资源——胎息/练气不耗仙炁，筑基起才消耗
@@ -425,6 +450,10 @@ def main():
         {"key": "token_issue_per_year", "value": round(token_issue_per_year, 0), "unit": "点券/年", "desc": "点券发行（任务奖励）"},
         {"key": "token_redemption_per_year", "value": round(token_redemption_per_year, 0), "unit": "点券/年", "desc": "点券回笼（商店购买消耗）"},
         {"key": "token_net", "value": round(token_net, 0), "unit": "点券/年", "desc": "点券净增（+通胀/-通缩）"},
+        {"key": "pop_base", "value": base_pop, "unit": "人", "desc": "世界基准人口"},
+        {"key": "pop_30y", "value": pop_final, "unit": "人", "desc": "30年模拟后人口"},
+        {"key": "pop_drift", "value": round(pop_drift, 1), "unit": "人", "desc": "30年人口漂移"},
+        {"key": "pop_stable", "value": 1 if pop_stable else 0, "unit": "", "desc": "人口是否±10%内稳定"},
         {"key": "rich_count", "value": rich_count, "unit": "人", "desc": "资源丰富人数"},
         {"key": "enough_count", "value": enough_count, "unit": "人", "desc": "刚好够用人数"},
         {"key": "scarce_count", "value": scarce_count, "unit": "人", "desc": "不够用人数"},
@@ -507,6 +536,9 @@ def main():
     print(f"  转移给弟子: 工资+报酬 {personal_rice_from_sect:.0f}/年")
     print("点券经济:")
     print(f"  发行{token_issue_per_year:.0f}/年 vs 回笼{token_redemption_per_year:.0f}/年 -> 净{token_net:+.0f}/年")
+    print("人口循环:")
+    print(f"  基准{base_pop:.0f}人 -> 30年模拟 {pop_final:.0f}人 (漂移{pop_drift:+.1f}) {'稳定' if pop_stable else '【不稳定!】'}")
+    print(f"  历史: {' -> '.join(str(h) for h in pop_history)}")
     print("阶层分布:")
     print(f"  丰富{rich_count} / 够用{enough_count} / 不够用{scarce_count} (靶子: {cons['target_distribution_rich']:.0f}%/{cons['target_distribution_enough']:.0f}%/{cons['target_distribution_scarce']:.0f}%)")
     print(f"  人均修炼消耗{avg_rice_cost:.0f}/年 · 资源点人均份额{node_share_per_person:.0f}/年")

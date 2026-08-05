@@ -22,6 +22,16 @@ onboarding_rice,10,rice/人,补员消耗仙稻
 onboarding_qi,5,qi/人,补员消耗仙炁
 qi_accel_cost_per_cultivation,1,qi/次,筑基以上修炼用仙炁加速的消耗
 qi_per_cultivation,1,qi/次,筑基以上每次修炼必耗仙炁（高阶修炼口粮）
+population_base,40,人,世界基准人口
+recruit_interval_years,5,年,补员批次间隔
+recruit_low_min,31,人,low档人口上限
+recruit_stable_min,32,人,stable档下限
+recruit_stable_max,48,人,stable档上限
+recruit_low_min_new,2,人,low档最少新人
+recruit_low_max_new,4,人,low档最多新人
+recruit_stable_min_new,2,人,stable档最少新人
+recruit_stable_max_new,3,人,stable档最多新人
+recruit_high_new,0,人,high档新人（不补）
 target_distribution_rich,30,%,期望资源丰富比例
 target_distribution_enough,40,%,期望刚好够用比例
 target_distribution_scarce,30,%,期望不够用比例

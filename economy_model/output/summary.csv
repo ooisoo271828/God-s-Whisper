@@ -20,6 +20,10 @@ wage_shortfall,0,,宗门池是否欠薪
 token_issue_per_year,312.0,点券/年,点券发行（任务奖励）
 token_redemption_per_year,187.0,点券/年,点券回笼（商店购买消耗）
 token_net,125.0,点券/年,点券净增（+通胀/-通缩）
+pop_base,40.0,人,世界基准人口
+pop_30y,39.3,人,30年模拟后人口
+pop_drift,-0.7,人,30年人口漂移
+pop_stable,1,,人口是否±10%内稳定
 rich_count,16,人,资源丰富人数
 enough_count,13,人,刚好够用人数
 scarce_count,11,人,不够用人数
