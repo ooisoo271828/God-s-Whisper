@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://r1r8vemu5vj7"
+
+[deps]
+
+files=["res://data/generated/batch2/material_id_map.source.translation", "res://data/generated/batch2/material_id_map.source.translation", "res://data/generated/batch2/material_id_map.item.translation", "res://data/generated/batch2/material_id_map.sort.translation"]
+
+source_file="res://data/generated/batch2/material_id_map.csv"
+dest_files=["res://data/generated/batch2/material_id_map.source.translation", "res://data/generated/batch2/material_id_map.source.translation", "res://data/generated/batch2/material_id_map.item.translation", "res://data/generated/batch2/material_id_map.sort.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

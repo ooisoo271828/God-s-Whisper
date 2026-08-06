@@ -1,1001 +1,1231 @@
 {
- "manifest_schema_version": 1,
- "data_version": "m4.9.0",
- "minimum_rules_version": "0.5.9",
- "maximum_rules_version_exclusive": "0.6.0",
- "calendar_profile": {
-  "id": "hko_1984_2043_jiazi_v1",
-  "version": 1
- },
- "files": [
-  {
-   "id": "calendar_years",
-   "path": "res://data/tables/calendar_years.csv",
-   "format": "csv",
-   "schema_version": 1,
-   "load_order": 10,
-   "sha256": "d0dbc3af9539c6d3166273e94edcf416255fcae57d9f455f4b585ac901ed41ad",
-   "columns": [
-    {
-     "name": "year_index",
-     "type": "int",
-     "min": 0,
-     "max": 59
-    },
-    {
-     "name": "heavenly_stem",
-     "type": "string",
-     "allow_empty": false
-    },
-    {
-     "name": "earthly_branch",
-     "type": "string",
-     "allow_empty": false
-    },
-    {
-     "name": "ganzhi",
-     "type": "string",
-     "allow_empty": false
-    },
-    {
-     "name": "month_count",
-     "type": "int",
-     "min": 12,
-     "max": 13
-    }
-   ],
-   "primary_key": [
-    "year_index"
-   ],
-   "references": []
+  "manifest_schema_version": 1,
+  "data_version": "inc2.2b.0",
+  "minimum_rules_version": "0.5.9",
+  "maximum_rules_version_exclusive": "0.6.0",
+  "calendar_profile": {
+    "id": "hko_1984_2043_jiazi_v1",
+    "version": 1
   },
-  {
-   "id": "calendar_months",
-   "path": "res://data/tables/calendar_months.csv",
-   "format": "csv",
-   "schema_version": 1,
-   "load_order": 20,
-   "sha256": "e336ca877cfca347abe36fe8c43357abe07caa21660b68392bd5d418eb30dfe9",
-   "columns": [
+  "files": [
     {
-     "name": "year_index",
-     "type": "int",
-     "min": 0,
-     "max": 59
+      "id": "calendar_years",
+      "path": "res://data/tables/calendar_years.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 10,
+      "sha256": "d0dbc3af9539c6d3166273e94edcf416255fcae57d9f455f4b585ac901ed41ad",
+      "columns": [
+        {
+          "name": "year_index",
+          "type": "int",
+          "min": 0,
+          "max": 59
+        },
+        {
+          "name": "heavenly_stem",
+          "type": "string",
+          "allow_empty": false
+        },
+        {
+          "name": "earthly_branch",
+          "type": "string",
+          "allow_empty": false
+        },
+        {
+          "name": "ganzhi",
+          "type": "string",
+          "allow_empty": false
+        },
+        {
+          "name": "month_count",
+          "type": "int",
+          "min": 12,
+          "max": 13
+        }
+      ],
+      "primary_key": [
+        "year_index"
+      ],
+      "references": []
     },
     {
-     "name": "month_sequence",
-     "type": "int",
-     "min": 1,
-     "max": 13
+      "id": "calendar_months",
+      "path": "res://data/tables/calendar_months.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 20,
+      "sha256": "e336ca877cfca347abe36fe8c43357abe07caa21660b68392bd5d418eb30dfe9",
+      "columns": [
+        {
+          "name": "year_index",
+          "type": "int",
+          "min": 0,
+          "max": 59
+        },
+        {
+          "name": "month_sequence",
+          "type": "int",
+          "min": 1,
+          "max": 13
+        },
+        {
+          "name": "lunar_month",
+          "type": "int",
+          "min": 1,
+          "max": 12
+        },
+        {
+          "name": "is_leap",
+          "type": "bool"
+        },
+        {
+          "name": "day_count",
+          "type": "int",
+          "min": 29,
+          "max": 30
+        }
+      ],
+      "primary_key": [
+        "year_index",
+        "month_sequence"
+      ],
+      "references": [
+        {
+          "source_columns": [
+            "year_index"
+          ],
+          "target_file_id": "calendar_years",
+          "target_columns": [
+            "year_index"
+          ]
+        }
+      ]
     },
     {
-     "name": "lunar_month",
-     "type": "int",
-     "min": 1,
-     "max": 12
+      "id": "realms",
+      "path": "res://data/tables/realms.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 30,
+      "sha256": "54fc8da40e3674fc70119274d9137f121cea5e77846419f0b503a46b8f7c041c",
+      "columns": [
+        {
+          "name": "realm_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "display_name",
+          "type": "string",
+          "allow_empty": false
+        },
+        {
+          "name": "rank",
+          "type": "int",
+          "min": 1,
+          "max": 4
+        },
+        {
+          "name": "sort_order",
+          "type": "int",
+          "min": 0
+        }
+      ],
+      "primary_key": [
+        "realm_id"
+      ],
+      "references": []
     },
     {
-     "name": "is_leap",
-     "type": "bool"
+      "id": "paths",
+      "path": "res://data/tables/paths.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 40,
+      "sha256": "fe6a0fecce0b70af8c5e4dac669e8fbd179cd65a445c48b581e0377cc7238f1f",
+      "columns": [
+        {
+          "name": "path_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "display_name",
+          "type": "string",
+          "allow_empty": false
+        },
+        {
+          "name": "max_realm_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "sort_order",
+          "type": "int",
+          "min": 0
+        }
+      ],
+      "primary_key": [
+        "path_id"
+      ],
+      "references": [
+        {
+          "source_columns": [
+            "max_realm_id"
+          ],
+          "target_file_id": "realms",
+          "target_columns": [
+            "realm_id"
+          ]
+        }
+      ]
     },
     {
-     "name": "day_count",
-     "type": "int",
-     "min": 29,
-     "max": 30
+      "id": "cultivation_substages",
+      "path": "res://data/tables/cultivation_substages.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 41,
+      "sha256": "a66886e98bd5ce39a622ff94edff54000c3bbd4ae23ee998acce1e53c460c384",
+      "columns": [
+        {
+          "name": "substage_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "display_name",
+          "type": "string",
+          "allow_empty": false
+        },
+        {
+          "name": "index",
+          "type": "int",
+          "min": 1,
+          "max": 3
+        },
+        {
+          "name": "progress_required",
+          "type": "int",
+          "min": 1,
+          "max": 10000
+        },
+        {
+          "name": "sort_order",
+          "type": "int",
+          "min": 0
+        }
+      ],
+      "primary_key": [
+        "substage_id"
+      ],
+      "references": []
+    },
+    {
+      "id": "technique_definitions",
+      "path": "res://data/tables/technique_definitions.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 42,
+      "sha256": "237e44fe1a35d6268f622a426f09dc21a882ce83294ecea5ab02f19feb832054",
+      "columns": [
+        {
+          "name": "technique_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "display_name",
+          "type": "string",
+          "allow_empty": false
+        },
+        {
+          "name": "realm_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "compatible_path_ids",
+          "type": "string",
+          "allow_empty": false
+        },
+        {
+          "name": "chapter_count",
+          "type": "int",
+          "min": 1,
+          "max": 100
+        },
+        {
+          "name": "sort_order",
+          "type": "int",
+          "min": 0
+        }
+      ],
+      "primary_key": [
+        "technique_id"
+      ],
+      "references": [
+        {
+          "source_columns": [
+            "realm_id"
+          ],
+          "target_file_id": "realms",
+          "target_columns": [
+            "realm_id"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "technique_chapters",
+      "path": "res://data/tables/technique_chapters.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 43,
+      "sha256": "e10a489167d77a33c35fe63d62498365f7f8f703486c71fb3a32d4584cf64763",
+      "columns": [
+        {
+          "name": "chapter_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "technique_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "volume_index",
+          "type": "int",
+          "min": 1
+        },
+        {
+          "name": "chapter_index",
+          "type": "int",
+          "min": 1
+        },
+        {
+          "name": "display_name",
+          "type": "string",
+          "allow_empty": false
+        },
+        {
+          "name": "sort_order",
+          "type": "int",
+          "min": 0
+        }
+      ],
+      "primary_key": [
+        "chapter_id"
+      ],
+      "references": [
+        {
+          "source_columns": [
+            "technique_id"
+          ],
+          "target_file_id": "technique_definitions",
+          "target_columns": [
+            "technique_id"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "territory_production",
+      "path": "res://data/tables/territory_production.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 44,
+      "sha256": "f3d71fa4a5642b8f3703a84fd65b681da2c7dd59abce12d0b6ecddfceed750c1",
+      "columns": [
+        {
+          "name": "abundance_tier",
+          "type": "definition_id"
+        },
+        {
+          "name": "immortal_rice_per_standard_month",
+          "type": "int",
+          "min": 0
+        },
+        {
+          "name": "immortal_qi_per_standard_month",
+          "type": "int",
+          "min": 0
+        },
+        {
+          "name": "item_definition_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "item_interval_standard_months",
+          "type": "int",
+          "min": 1
+        },
+        {
+          "name": "item_quantity",
+          "type": "int",
+          "min": 1
+        },
+        {
+          "name": "distance_loss_percent_per_cell",
+          "type": "int",
+          "min": 0,
+          "max": 100
+        },
+        {
+          "name": "max_distance_loss_percent",
+          "type": "int",
+          "min": 0,
+          "max": 100
+        }
+      ],
+      "primary_key": [
+        "abundance_tier"
+      ],
+      "references": [
+        {
+          "source_columns": [
+            "item_definition_id"
+          ],
+          "target_file_id": "item_definitions",
+          "target_columns": [
+            "item_id"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "life_axes",
+      "path": "res://data/tables/life_axes.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 45,
+      "sha256": "855dd6af890a7d78fa1ef5a8b46734716b96b80873aba96f0d32b944f54f2346",
+      "columns": [
+        {
+          "name": "life_axis_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "display_name",
+          "type": "string",
+          "allow_empty": false
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "allow_empty": false
+        },
+        {
+          "name": "sort_order",
+          "type": "int",
+          "min": 0
+        }
+      ],
+      "primary_key": [
+        "life_axis_id"
+      ],
+      "references": []
+    },
+    {
+      "id": "long_term_goal_types",
+      "path": "res://data/tables/long_term_goal_types.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 46,
+      "sha256": "b7bbf10211e7a8f3d19bbac7c491a90708c848d35bec1d7424582fc6ea590980",
+      "columns": [
+        {
+          "name": "goal_type_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "display_name",
+          "type": "string",
+          "allow_empty": false
+        },
+        {
+          "name": "category",
+          "type": "definition_id"
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "allow_empty": false
+        },
+        {
+          "name": "sort_order",
+          "type": "int",
+          "min": 0
+        }
+      ],
+      "primary_key": [
+        "goal_type_id"
+      ],
+      "references": []
+    },
+    {
+      "id": "planning_strategies",
+      "path": "res://data/tables/planning_strategies.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 47,
+      "sha256": "d007ab7107b91f21191bb7c6f50ff660e46fa40421af4b0be0c3cad68afe43b6",
+      "columns": [
+        {
+          "name": "strategy_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "display_name",
+          "type": "string",
+          "allow_empty": false
+        },
+        {
+          "name": "domain",
+          "type": "definition_id"
+        },
+        {
+          "name": "goal_category",
+          "type": "definition_id"
+        },
+        {
+          "name": "issue_type_id",
+          "type": "definition_id",
+          "allow_empty": true
+        },
+        {
+          "name": "bottleneck_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "plan_step_kind",
+          "type": "definition_id"
+        },
+        {
+          "name": "base_score",
+          "type": "int",
+          "min": 0,
+          "max": 100
+        },
+        {
+          "name": "risk_weight",
+          "type": "int",
+          "min": -10,
+          "max": 10
+        },
+        {
+          "name": "ambition_weight",
+          "type": "int",
+          "min": -10,
+          "max": 10
+        },
+        {
+          "name": "time_weight",
+          "type": "int",
+          "min": -10,
+          "max": 10
+        },
+        {
+          "name": "promise_weight",
+          "type": "int",
+          "min": -10,
+          "max": 10
+        },
+        {
+          "name": "suspicion_weight",
+          "type": "int",
+          "min": -10,
+          "max": 10
+        },
+        {
+          "name": "requires_organization",
+          "type": "bool"
+        },
+        {
+          "name": "sort_order",
+          "type": "int",
+          "min": 0
+        }
+      ],
+      "primary_key": [
+        "strategy_id"
+      ],
+      "references": []
+    },
+    {
+      "id": "item_definitions",
+      "path": "res://data/tables/item_definitions.csv",
+      "format": "csv",
+      "schema_version": 2,
+      "load_order": 48,
+      "sha256": "32aa753121b14452dbe5b0256cb475ca1ce4a0d9202bb211a5340a1834417870",
+      "columns": [
+        {
+          "name": "item_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "display_name",
+          "type": "string",
+          "allow_empty": false
+        },
+        {
+          "name": "item_category",
+          "type": "definition_id"
+        },
+        {
+          "name": "is_stackable",
+          "type": "bool"
+        },
+        {
+          "name": "max_stack",
+          "type": "int",
+          "min": 1
+        },
+        {
+          "name": "container_capacity",
+          "type": "int",
+          "min": 0
+        },
+        {
+          "name": "content_chapter_ids",
+          "type": "string",
+          "allow_empty": true
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "allow_empty": false
+        }
+      ],
+      "primary_key": [
+        "item_id"
+      ],
+      "references": []
+    },
+    {
+      "id": "wilderness_challenges",
+      "path": "res://data/tables/wilderness_challenges.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 49,
+      "sha256": "021f96bdfdee3669cbba0c8120b0dde45c06c8060453fd18589d0190d6be0a29",
+      "columns": [
+        {
+          "name": "challenge_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "display_name",
+          "type": "string",
+          "allow_empty": false
+        },
+        {
+          "name": "location_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "difficulty",
+          "type": "int",
+          "min": 1,
+          "max": 100
+        },
+        {
+          "name": "retreat_threshold",
+          "type": "int",
+          "min": 0,
+          "max": 100
+        },
+        {
+          "name": "injury_severity",
+          "type": "int",
+          "min": 1,
+          "max": 100
+        },
+        {
+          "name": "min_fatal_roll",
+          "type": "int",
+          "min": 0,
+          "max": 99
+        },
+        {
+          "name": "reward_item_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "reward_quantity",
+          "type": "int",
+          "min": 1,
+          "max": 100
+        },
+        {
+          "name": "workload_days",
+          "type": "int",
+          "min": 1,
+          "max": 365
+        }
+      ],
+      "primary_key": [
+        "challenge_id"
+      ],
+      "references": [
+        {
+          "source_columns": [
+            "reward_item_id"
+          ],
+          "target_file_id": "item_definitions",
+          "target_columns": [
+            "item_id"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "organization_position_definitions",
+      "path": "res://data/tables/organization_position_definitions.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 50,
+      "sha256": "a70bdf8824a360dbb521c018872e55c737148459b6256eae6f3d5d6407ed19d8",
+      "columns": [
+        {
+          "name": "position_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "display_name",
+          "type": "string",
+          "allow_empty": false
+        },
+        {
+          "name": "permission_ids",
+          "type": "string",
+          "allow_empty": false
+        },
+        {
+          "name": "management_support",
+          "type": "int",
+          "min": 0,
+          "max": 100
+        },
+        {
+          "name": "allows_delegation",
+          "type": "bool"
+        },
+        {
+          "name": "seat_limit",
+          "type": "int",
+          "min": 1,
+          "max": 100
+        },
+        {
+          "name": "sort_order",
+          "type": "int",
+          "min": 0
+        }
+      ],
+      "primary_key": [
+        "position_id"
+      ],
+      "references": []
+    },
+    {
+      "id": "organization_affair_domains",
+      "path": "res://data/tables/organization_affair_domains.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 51,
+      "sha256": "b2553419316edb84cbf7b0cc84eb3d2b35b6c353f0f2c8140077ccc6cdd985df",
+      "columns": [
+        {
+          "name": "domain_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "display_name",
+          "type": "string",
+          "allow_empty": false
+        },
+        {
+          "name": "required_permission_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "sort_order",
+          "type": "int",
+          "min": 0
+        }
+      ],
+      "primary_key": [
+        "domain_id"
+      ],
+      "references": []
+    },
+    {
+      "id": "organization_decision_definitions",
+      "path": "res://data/tables/organization_decision_definitions.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 52,
+      "sha256": "7594875399ddcbf9df7dd0d0dcc16f72698f91cf0fc92935d52635397d6086a9",
+      "columns": [
+        {
+          "name": "candidate_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "display_name",
+          "type": "string",
+          "allow_empty": false
+        },
+        {
+          "name": "decision_type",
+          "type": "definition_id"
+        },
+        {
+          "name": "required_permission_ids",
+          "type": "string",
+          "allow_empty": false
+        },
+        {
+          "name": "budget_amount",
+          "type": "int",
+          "min": 0
+        },
+        {
+          "name": "management_workload_days",
+          "type": "int",
+          "min": 1
+        },
+        {
+          "name": "reservation_duration_days",
+          "type": "int",
+          "min": 1
+        },
+        {
+          "name": "sort_order",
+          "type": "int",
+          "min": 0
+        }
+      ],
+      "primary_key": [
+        "candidate_id"
+      ],
+      "references": []
+    },
+    {
+      "id": "organization_task_templates",
+      "path": "res://data/tables/organization_task_templates.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 53,
+      "sha256": "f3aa45238d6179617722e2a5e0b095a687bd0e9013f43cd51d0cee69b6a8a10a",
+      "columns": [
+        {
+          "name": "template_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "display_name",
+          "type": "string",
+          "allow_empty": false
+        },
+        {
+          "name": "task_type",
+          "type": "definition_id"
+        },
+        {
+          "name": "source_decision_type",
+          "type": "definition_id"
+        },
+        {
+          "name": "default_publication_mode",
+          "type": "string",
+          "allowed_values": [
+            "assigned",
+            "open_recruitment"
+          ]
+        },
+        {
+          "name": "required_permission_ids",
+          "type": "string",
+          "allow_empty": false
+        },
+        {
+          "name": "objective_code",
+          "type": "definition_id"
+        },
+        {
+          "name": "task_scope",
+          "type": "string",
+          "allowed_values": [
+            "single",
+            "collective"
+          ]
+        },
+        {
+          "name": "slot_role_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "required_slot_count",
+          "type": "int",
+          "min": 1,
+          "max": 100
+        },
+        {
+          "name": "base_merit_value",
+          "type": "int",
+          "min": 0
+        },
+        {
+          "name": "base_contribution_points",
+          "type": "int",
+          "min": 0
+        },
+        {
+          "name": "outcome_rule_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "responsibility_rule_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "sort_order",
+          "type": "int",
+          "min": 0
+        }
+      ],
+      "primary_key": [
+        "template_id"
+      ],
+      "references": []
+    },
+    {
+      "id": "recruitment_rules",
+      "path": "res://data/tables/recruitment_rules.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 54,
+      "sha256": "77506c2d1ec730f4d720d5381df0d4ce653dbd0f45099a125c926d6d9e642c47",
+      "columns": [
+        {
+          "name": "rule_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "interval_years",
+          "type": "int",
+          "min": 1,
+          "max": 60
+        },
+        {
+          "name": "low_population_max",
+          "type": "int",
+          "min": 1
+        },
+        {
+          "name": "stable_population_max",
+          "type": "int",
+          "min": 2
+        },
+        {
+          "name": "low_min_newcomers",
+          "type": "int",
+          "min": 0
+        },
+        {
+          "name": "low_max_newcomers",
+          "type": "int",
+          "min": 0
+        },
+        {
+          "name": "stable_min_newcomers",
+          "type": "int",
+          "min": 0
+        },
+        {
+          "name": "stable_max_newcomers",
+          "type": "int",
+          "min": 0
+        },
+        {
+          "name": "high_min_newcomers",
+          "type": "int",
+          "min": 0
+        },
+        {
+          "name": "high_max_newcomers",
+          "type": "int",
+          "min": 0
+        },
+        {
+          "name": "min_entry_age",
+          "type": "int",
+          "min": 1,
+          "max": 119
+        },
+        {
+          "name": "max_entry_age",
+          "type": "int",
+          "min": 1,
+          "max": 119
+        },
+        {
+          "name": "organization_target_alive_members",
+          "type": "int",
+          "min": 1
+        },
+        {
+          "name": "onboarding_rice_cost",
+          "type": "int",
+          "min": 0
+        },
+        {
+          "name": "onboarding_qi_cost",
+          "type": "int",
+          "min": 0
+        }
+      ],
+      "primary_key": [
+        "rule_id"
+      ],
+      "references": []
+    },
+    {
+      "id": "stage_book_pool_entries",
+      "path": "res://data/tables/stage_book_pool_entries.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 55,
+      "sha256": "35124f168a9ae3aa9062fc164a77060a565fcdb6b88dae34dba00696a50fbfe2",
+      "columns": [
+        {
+          "name": "pool_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "path_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "target_realm_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "pool_index",
+          "type": "int",
+          "min": 1,
+          "max": 10
+        },
+        {
+          "name": "book_item_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "technique_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "origin",
+          "type": "string",
+          "allowed_values": [
+            "path",
+            "shared"
+          ]
+        },
+        {
+          "name": "sort_order",
+          "type": "int",
+          "min": 0
+        }
+      ],
+      "primary_key": [
+        "pool_id",
+        "pool_index"
+      ],
+      "references": [
+        {
+          "source_columns": [
+            "path_id"
+          ],
+          "target_file_id": "paths",
+          "target_columns": [
+            "path_id"
+          ]
+        },
+        {
+          "source_columns": [
+            "target_realm_id"
+          ],
+          "target_file_id": "realms",
+          "target_columns": [
+            "realm_id"
+          ]
+        },
+        {
+          "source_columns": [
+            "book_item_id"
+          ],
+          "target_file_id": "item_definitions",
+          "target_columns": [
+            "item_id"
+          ]
+        },
+        {
+          "source_columns": [
+            "technique_id"
+          ],
+          "target_file_id": "technique_definitions",
+          "target_columns": [
+            "technique_id"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "minor_breakthrough_requirements",
+      "path": "res://data/tables/minor_breakthrough_requirements.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 56,
+      "sha256": "b940b76aa3e8aff5bb9516d43743e588b46fd5d39c3c379a0def26728cf2c70f",
+      "columns": [
+        {
+          "name": "path_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "realm_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "material_item_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "quantity",
+          "type": "int",
+          "min": 1
+        },
+        {
+          "name": "sort_order",
+          "type": "int",
+          "min": 0
+        }
+      ],
+      "primary_key": [
+        "path_id",
+        "realm_id"
+      ],
+      "references": [
+        {
+          "source_columns": [
+            "path_id"
+          ],
+          "target_file_id": "paths",
+          "target_columns": [
+            "path_id"
+          ]
+        },
+        {
+          "source_columns": [
+            "realm_id"
+          ],
+          "target_file_id": "realms",
+          "target_columns": [
+            "realm_id"
+          ]
+        },
+        {
+          "source_columns": [
+            "material_item_id"
+          ],
+          "target_file_id": "item_definitions",
+          "target_columns": [
+            "item_id"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "major_breakthrough_recipe_entries",
+      "path": "res://data/tables/major_breakthrough_recipe_entries.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 57,
+      "sha256": "d00fa07f32b93349cfe620517c3edfb8c245a9438c8f35c1b776f46739f297e4",
+      "columns": [
+        {
+          "name": "recipe_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "path_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "target_realm_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "recipe_index",
+          "type": "int",
+          "min": 1
+        },
+        {
+          "name": "material_item_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "quantity",
+          "type": "int",
+          "min": 1
+        },
+        {
+          "name": "sort_order",
+          "type": "int",
+          "min": 0
+        }
+      ],
+      "primary_key": [
+        "recipe_id",
+        "recipe_index"
+      ],
+      "references": [
+        {
+          "source_columns": [
+            "path_id"
+          ],
+          "target_file_id": "paths",
+          "target_columns": [
+            "path_id"
+          ]
+        },
+        {
+          "source_columns": [
+            "target_realm_id"
+          ],
+          "target_file_id": "realms",
+          "target_columns": [
+            "realm_id"
+          ]
+        },
+        {
+          "source_columns": [
+            "material_item_id"
+          ],
+          "target_file_id": "item_definitions",
+          "target_columns": [
+            "item_id"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "m1_default_scenario",
+      "path": "res://data/scenarios/m1_default.json",
+      "format": "json",
+      "schema_version": 1,
+      "load_order": 60,
+      "sha256": "c3155ee0a71a3228424145fee056433ad8c93c2495d60563a05d0195a4dfebb0",
+      "root_type": "dictionary",
+      "validator_id": "m3_scenario_v5"
     }
-   ],
-   "primary_key": [
-    "year_index",
-    "month_sequence"
-   ],
-   "references": [
-    {
-     "source_columns": [
-      "year_index"
-     ],
-     "target_file_id": "calendar_years",
-     "target_columns": [
-      "year_index"
-     ]
-    }
-   ]
-  },
-  {
-   "id": "realms",
-   "path": "res://data/tables/realms.csv",
-   "format": "csv",
-   "schema_version": 1,
-   "load_order": 30,
-   "sha256": "54fc8da40e3674fc70119274d9137f121cea5e77846419f0b503a46b8f7c041c",
-   "columns": [
-    {
-     "name": "realm_id",
-     "type": "definition_id"
-    },
-    {
-     "name": "display_name",
-     "type": "string",
-     "allow_empty": false
-    },
-    {
-     "name": "rank",
-     "type": "int",
-     "min": 1,
-     "max": 4
-    },
-    {
-     "name": "sort_order",
-     "type": "int",
-     "min": 0
-    }
-   ],
-   "primary_key": [
-    "realm_id"
-   ],
-   "references": []
-  },
-  {
-   "id": "paths",
-   "path": "res://data/tables/paths.csv",
-   "format": "csv",
-   "schema_version": 1,
-   "load_order": 40,
-   "sha256": "fe6a0fecce0b70af8c5e4dac669e8fbd179cd65a445c48b581e0377cc7238f1f",
-   "columns": [
-    {
-     "name": "path_id",
-     "type": "definition_id"
-    },
-    {
-     "name": "display_name",
-     "type": "string",
-     "allow_empty": false
-    },
-    {
-     "name": "max_realm_id",
-     "type": "definition_id"
-    },
-    {
-     "name": "sort_order",
-     "type": "int",
-     "min": 0
-    }
-   ],
-   "primary_key": [
-    "path_id"
-   ],
-   "references": [
-    {
-     "source_columns": [
-      "max_realm_id"
-     ],
-     "target_file_id": "realms",
-     "target_columns": [
-      "realm_id"
-     ]
-    }
-   ]
-  },
-  {
-   "id": "cultivation_substages",
-   "path": "res://data/tables/cultivation_substages.csv",
-   "format": "csv",
-   "schema_version": 1,
-   "load_order": 41,
-   "sha256": "a66886e98bd5ce39a622ff94edff54000c3bbd4ae23ee998acce1e53c460c384",
-   "columns": [
-    {
-     "name": "substage_id",
-     "type": "definition_id"
-    },
-    {
-     "name": "display_name",
-     "type": "string",
-     "allow_empty": false
-    },
-    {
-     "name": "index",
-     "type": "int",
-     "min": 1,
-     "max": 3
-    },
-    {
-     "name": "progress_required",
-     "type": "int",
-     "min": 1,
-     "max": 10000
-    },
-    {
-     "name": "sort_order",
-     "type": "int",
-     "min": 0
-    }
-   ],
-   "primary_key": [
-    "substage_id"
-   ],
-   "references": []
-  },
-  {
-   "id": "technique_definitions",
-   "path": "res://data/tables/technique_definitions.csv",
-   "format": "csv",
-   "schema_version": 1,
-   "load_order": 42,
-   "sha256": "fae18e78ac957ea17d4c48630bf3d5014308e0e39edc6825c4eb83ab8b96c75b",
-   "columns": [
-    {
-     "name": "technique_id",
-     "type": "definition_id"
-    },
-    {
-     "name": "display_name",
-     "type": "string",
-     "allow_empty": false
-    },
-    {
-     "name": "realm_id",
-     "type": "definition_id"
-    },
-    {
-     "name": "compatible_path_ids",
-     "type": "string",
-     "allow_empty": false
-    },
-    {
-     "name": "chapter_count",
-     "type": "int",
-     "min": 1,
-     "max": 100
-    },
-    {
-     "name": "sort_order",
-     "type": "int",
-     "min": 0
-    }
-   ],
-   "primary_key": [
-    "technique_id"
-   ],
-   "references": [
-    {
-     "source_columns": [
-      "realm_id"
-     ],
-     "target_file_id": "realms",
-     "target_columns": [
-      "realm_id"
-     ]
-    }
-   ]
-  },
-  {
-   "id": "technique_chapters",
-   "path": "res://data/tables/technique_chapters.csv",
-   "format": "csv",
-   "schema_version": 1,
-   "load_order": 43,
-   "sha256": "9b3964c19ea87a851d5797c22ae485a290c19287d18ca9071224f57216d5d1dc",
-   "columns": [
-    {
-     "name": "chapter_id",
-     "type": "definition_id"
-    },
-    {
-     "name": "technique_id",
-     "type": "definition_id"
-    },
-    {
-     "name": "volume_index",
-     "type": "int",
-     "min": 1
-    },
-    {
-     "name": "chapter_index",
-     "type": "int",
-     "min": 1
-    },
-    {
-     "name": "display_name",
-     "type": "string",
-     "allow_empty": false
-    },
-    {
-     "name": "sort_order",
-     "type": "int",
-     "min": 0
-    }
-   ],
-   "primary_key": [
-    "chapter_id"
-   ],
-   "references": [
-    {
-     "source_columns": [
-      "technique_id"
-     ],
-     "target_file_id": "technique_definitions",
-     "target_columns": [
-      "technique_id"
-     ]
-    }
-   ]
-  },
-  {
-   "id": "territory_production",
-   "path": "res://data/tables/territory_production.csv",
-   "format": "csv",
-   "schema_version": 1,
-   "load_order": 44,
-   "sha256": "f3d71fa4a5642b8f3703a84fd65b681da2c7dd59abce12d0b6ecddfceed750c1",
-   "columns": [
-    {
-     "name": "abundance_tier",
-     "type": "definition_id"
-    },
-    {
-     "name": "immortal_rice_per_standard_month",
-     "type": "int",
-     "min": 0
-    },
-    {
-     "name": "immortal_qi_per_standard_month",
-     "type": "int",
-     "min": 0
-    },
-    {
-     "name": "item_definition_id",
-     "type": "definition_id"
-    },
-    {
-     "name": "item_interval_standard_months",
-     "type": "int",
-     "min": 1
-    },
-    {
-     "name": "item_quantity",
-     "type": "int",
-     "min": 1
-    },
-    {
-     "name": "distance_loss_percent_per_cell",
-     "type": "int",
-     "min": 0,
-     "max": 100
-    },
-    {
-     "name": "max_distance_loss_percent",
-     "type": "int",
-     "min": 0,
-     "max": 100
-    }
-   ],
-   "primary_key": [
-    "abundance_tier"
-   ],
-   "references": [
-    {
-     "source_columns": [
-      "item_definition_id"
-     ],
-     "target_file_id": "item_definitions",
-     "target_columns": [
-      "item_id"
-     ]
-    }
-   ]
-  },
-  {
-   "id": "life_axes",
-   "path": "res://data/tables/life_axes.csv",
-   "format": "csv",
-   "schema_version": 1,
-   "load_order": 45,
-   "sha256": "855dd6af890a7d78fa1ef5a8b46734716b96b80873aba96f0d32b944f54f2346",
-   "columns": [
-    {
-     "name": "life_axis_id",
-     "type": "definition_id"
-    },
-    {
-     "name": "display_name",
-     "type": "string",
-     "allow_empty": false
-    },
-    {
-     "name": "description",
-     "type": "string",
-     "allow_empty": false
-    },
-    {
-     "name": "sort_order",
-     "type": "int",
-     "min": 0
-    }
-   ],
-   "primary_key": [
-    "life_axis_id"
-   ],
-   "references": []
-  },
-  {
-   "id": "long_term_goal_types",
-   "path": "res://data/tables/long_term_goal_types.csv",
-   "format": "csv",
-   "schema_version": 1,
-   "load_order": 46,
-   "sha256": "b7bbf10211e7a8f3d19bbac7c491a90708c848d35bec1d7424582fc6ea590980",
-   "columns": [
-    {
-     "name": "goal_type_id",
-     "type": "definition_id"
-    },
-    {
-     "name": "display_name",
-     "type": "string",
-     "allow_empty": false
-    },
-    {
-     "name": "category",
-     "type": "definition_id"
-    },
-    {
-     "name": "description",
-     "type": "string",
-     "allow_empty": false
-    },
-    {
-     "name": "sort_order",
-     "type": "int",
-     "min": 0
-    }
-   ],
-   "primary_key": [
-    "goal_type_id"
-   ],
-   "references": []
-  },
-  {
-   "id": "planning_strategies",
-   "path": "res://data/tables/planning_strategies.csv",
-   "format": "csv",
-   "schema_version": 1,
-   "load_order": 47,
-   "sha256": "d007ab7107b91f21191bb7c6f50ff660e46fa40421af4b0be0c3cad68afe43b6",
-   "columns": [
-    {
-     "name": "strategy_id",
-     "type": "definition_id"
-    },
-    {
-     "name": "display_name",
-     "type": "string",
-     "allow_empty": false
-    },
-    {
-     "name": "domain",
-     "type": "definition_id"
-    },
-    {
-     "name": "goal_category",
-     "type": "definition_id"
-    },
-    {
-     "name": "issue_type_id",
-     "type": "definition_id",
-     "allow_empty": true
-    },
-    {
-     "name": "bottleneck_id",
-     "type": "definition_id"
-    },
-    {
-     "name": "plan_step_kind",
-     "type": "definition_id"
-    },
-    {
-     "name": "base_score",
-     "type": "int",
-     "min": 0,
-     "max": 100
-    },
-    {
-     "name": "risk_weight",
-     "type": "int",
-     "min": -10,
-     "max": 10
-    },
-    {
-     "name": "ambition_weight",
-     "type": "int",
-     "min": -10,
-     "max": 10
-    },
-    {
-     "name": "time_weight",
-     "type": "int",
-     "min": -10,
-     "max": 10
-    },
-    {
-     "name": "promise_weight",
-     "type": "int",
-     "min": -10,
-     "max": 10
-    },
-    {
-     "name": "suspicion_weight",
-     "type": "int",
-     "min": -10,
-     "max": 10
-    },
-    {
-     "name": "requires_organization",
-     "type": "bool"
-    },
-    {
-     "name": "sort_order",
-     "type": "int",
-     "min": 0
-    }
-   ],
-   "primary_key": [
-    "strategy_id"
-   ],
-   "references": []
-  },
-  {
-   "id": "item_definitions",
-   "path": "res://data/tables/item_definitions.csv",
-   "format": "csv",
-   "schema_version": 2,
-   "load_order": 48,
-   "sha256": "1c1f06c98c79728e4e557952c64cd28f8dba86feeb60ba1700bd189861a3f088",
-   "columns": [
-    {
-     "name": "item_id",
-     "type": "definition_id"
-    },
-    {
-     "name": "display_name",
-     "type": "string",
-     "allow_empty": false
-    },
-    {
-     "name": "item_category",
-     "type": "definition_id"
-    },
-    {
-     "name": "is_stackable",
-     "type": "bool"
-    },
-    {
-     "name": "max_stack",
-     "type": "int",
-     "min": 1
-    },
-    {
-     "name": "container_capacity",
-     "type": "int",
-     "min": 0
-    },
-    {
-     "name": "content_chapter_ids",
-     "type": "string",
-     "allow_empty": true
-    },
-    {
-     "name": "description",
-     "type": "string",
-     "allow_empty": false
-    }
-   ],
-   "primary_key": [
-    "item_id"
-   ],
-   "references": []
-  },
-  {
-   "id": "wilderness_challenges",
-   "path": "res://data/tables/wilderness_challenges.csv",
-   "format": "csv",
-   "schema_version": 1,
-   "load_order": 49,
-   "sha256": "021f96bdfdee3669cbba0c8120b0dde45c06c8060453fd18589d0190d6be0a29",
-   "columns": [
-    {
-     "name": "challenge_id",
-     "type": "definition_id"
-    },
-    {
-     "name": "display_name",
-     "type": "string",
-     "allow_empty": false
-    },
-    {
-     "name": "location_id",
-     "type": "definition_id"
-    },
-    {
-     "name": "difficulty",
-     "type": "int",
-     "min": 1,
-     "max": 100
-    },
-    {
-     "name": "retreat_threshold",
-     "type": "int",
-     "min": 0,
-     "max": 100
-    },
-    {
-     "name": "injury_severity",
-     "type": "int",
-     "min": 1,
-     "max": 100
-    },
-    {
-     "name": "min_fatal_roll",
-     "type": "int",
-     "min": 0,
-     "max": 99
-    },
-    {
-     "name": "reward_item_id",
-     "type": "definition_id"
-    },
-    {
-     "name": "reward_quantity",
-     "type": "int",
-     "min": 1,
-     "max": 100
-    },
-    {
-     "name": "workload_days",
-     "type": "int",
-     "min": 1,
-     "max": 365
-    }
-   ],
-   "primary_key": [
-    "challenge_id"
-   ],
-   "references": [
-    {
-     "source_columns": [
-      "reward_item_id"
-     ],
-     "target_file_id": "item_definitions",
-     "target_columns": [
-      "item_id"
-     ]
-    }
-   ]
-  },
-  {
-   "id": "organization_position_definitions",
-   "path": "res://data/tables/organization_position_definitions.csv",
-   "format": "csv",
-   "schema_version": 1,
-   "load_order": 50,
-   "sha256": "a70bdf8824a360dbb521c018872e55c737148459b6256eae6f3d5d6407ed19d8",
-   "columns": [
-    {
-     "name": "position_id",
-     "type": "definition_id"
-    },
-    {
-     "name": "display_name",
-     "type": "string",
-     "allow_empty": false
-    },
-    {
-     "name": "permission_ids",
-     "type": "string",
-     "allow_empty": false
-    },
-    {
-     "name": "management_support",
-     "type": "int",
-     "min": 0,
-     "max": 100
-    },
-    {
-     "name": "allows_delegation",
-     "type": "bool"
-    },
-    {
-     "name": "seat_limit",
-     "type": "int",
-     "min": 1,
-     "max": 100
-    },
-    {
-     "name": "sort_order",
-     "type": "int",
-     "min": 0
-    }
-   ],
-   "primary_key": [
-    "position_id"
-   ],
-   "references": []
-  },
-  {
-   "id": "organization_affair_domains",
-   "path": "res://data/tables/organization_affair_domains.csv",
-   "format": "csv",
-   "schema_version": 1,
-   "load_order": 51,
-   "sha256": "b2553419316edb84cbf7b0cc84eb3d2b35b6c353f0f2c8140077ccc6cdd985df",
-   "columns": [
-    {
-     "name": "domain_id",
-     "type": "definition_id"
-    },
-    {
-     "name": "display_name",
-     "type": "string",
-     "allow_empty": false
-    },
-    {
-     "name": "required_permission_id",
-     "type": "definition_id"
-    },
-    {
-     "name": "sort_order",
-     "type": "int",
-     "min": 0
-    }
-   ],
-   "primary_key": [
-    "domain_id"
-   ],
-   "references": []
-  },
-  {
-   "id": "organization_decision_definitions",
-   "path": "res://data/tables/organization_decision_definitions.csv",
-   "format": "csv",
-   "schema_version": 1,
-   "load_order": 52,
-   "sha256": "7594875399ddcbf9df7dd0d0dcc16f72698f91cf0fc92935d52635397d6086a9",
-   "columns": [
-    {
-     "name": "candidate_id",
-     "type": "definition_id"
-    },
-    {
-     "name": "display_name",
-     "type": "string",
-     "allow_empty": false
-    },
-    {
-     "name": "decision_type",
-     "type": "definition_id"
-    },
-    {
-     "name": "required_permission_ids",
-     "type": "string",
-     "allow_empty": false
-    },
-    {
-     "name": "budget_amount",
-     "type": "int",
-     "min": 0
-    },
-    {
-     "name": "management_workload_days",
-     "type": "int",
-     "min": 1
-    },
-    {
-     "name": "reservation_duration_days",
-     "type": "int",
-     "min": 1
-    },
-    {
-     "name": "sort_order",
-     "type": "int",
-     "min": 0
-    }
-   ],
-   "primary_key": [
-    "candidate_id"
-   ],
-   "references": []
-  },
-  {
-   "id": "organization_task_templates",
-   "path": "res://data/tables/organization_task_templates.csv",
-   "format": "csv",
-   "schema_version": 1,
-   "load_order": 53,
-   "sha256": "f3aa45238d6179617722e2a5e0b095a687bd0e9013f43cd51d0cee69b6a8a10a",
-   "columns": [
-    {
-     "name": "template_id",
-     "type": "definition_id"
-    },
-    {
-     "name": "display_name",
-     "type": "string",
-     "allow_empty": false
-    },
-    {
-     "name": "task_type",
-     "type": "definition_id"
-    },
-    {
-     "name": "source_decision_type",
-     "type": "definition_id"
-    },
-    {
-     "name": "default_publication_mode",
-     "type": "string",
-     "allowed_values": [
-      "assigned",
-      "open_recruitment"
-     ]
-    },
-    {
-     "name": "required_permission_ids",
-     "type": "string",
-     "allow_empty": false
-    },
-    {
-     "name": "objective_code",
-     "type": "definition_id"
-    },
-    {
-     "name": "task_scope",
-     "type": "string",
-     "allowed_values": [
-      "single",
-      "collective"
-     ]
-    },
-    {
-     "name": "slot_role_id",
-     "type": "definition_id"
-    },
-    {
-     "name": "required_slot_count",
-     "type": "int",
-     "min": 1,
-     "max": 100
-    },
-    {
-     "name": "base_merit_value",
-     "type": "int",
-     "min": 0
-    },
-    {
-     "name": "base_contribution_points",
-     "type": "int",
-     "min": 0
-    },
-    {
-     "name": "outcome_rule_id",
-     "type": "definition_id"
-    },
-    {
-     "name": "responsibility_rule_id",
-     "type": "definition_id"
-    },
-    {
-     "name": "sort_order",
-     "type": "int",
-     "min": 0
-    }
-   ],
-   "primary_key": [
-    "template_id"
-   ],
-   "references": []
-  },
-  {
-   "id": "recruitment_rules",
-   "path": "res://data/tables/recruitment_rules.csv",
-   "format": "csv",
-   "schema_version": 1,
-   "load_order": 54,
-   "sha256": "77506c2d1ec730f4d720d5381df0d4ce653dbd0f45099a125c926d6d9e642c47",
-   "columns": [
-    {
-     "name": "rule_id",
-     "type": "definition_id"
-    },
-    {
-     "name": "interval_years",
-     "type": "int",
-     "min": 1,
-     "max": 60
-    },
-    {
-     "name": "low_population_max",
-     "type": "int",
-     "min": 1
-    },
-    {
-     "name": "stable_population_max",
-     "type": "int",
-     "min": 2
-    },
-    {
-     "name": "low_min_newcomers",
-     "type": "int",
-     "min": 0
-    },
-    {
-     "name": "low_max_newcomers",
-     "type": "int",
-     "min": 0
-    },
-    {
-     "name": "stable_min_newcomers",
-     "type": "int",
-     "min": 0
-    },
-    {
-     "name": "stable_max_newcomers",
-     "type": "int",
-     "min": 0
-    },
-    {
-     "name": "high_min_newcomers",
-     "type": "int",
-     "min": 0
-    },
-    {
-     "name": "high_max_newcomers",
-     "type": "int",
-     "min": 0
-    },
-    {
-     "name": "min_entry_age",
-     "type": "int",
-     "min": 1,
-     "max": 119
-    },
-    {
-     "name": "max_entry_age",
-     "type": "int",
-     "min": 1,
-     "max": 119
-    },
-    {
-     "name": "organization_target_alive_members",
-     "type": "int",
-     "min": 1
-    },
-    {
-     "name": "onboarding_rice_cost",
-     "type": "int",
-     "min": 0
-    },
-    {
-     "name": "onboarding_qi_cost",
-     "type": "int",
-     "min": 0
-    }
-   ],
-   "primary_key": [
-    "rule_id"
-   ],
-   "references": []
-  },
-  {
-   "id": "m1_default_scenario",
-   "path": "res://data/scenarios/m1_default.json",
-   "format": "json",
-   "schema_version": 1,
-   "load_order": 60,
-   "sha256": "c3155ee0a71a3228424145fee056433ad8c93c2495d60563a05d0195a4dfebb0",
-   "root_type": "dictionary",
-   "validator_id": "m3_scenario_v5"
-  }
- ]
+  ]
 }

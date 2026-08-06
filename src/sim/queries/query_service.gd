@@ -15,12 +15,14 @@ const WORLD_EVENT_FEED_SCRIPT := preload("res://src/sim/queries/snapshots/world_
 const CHARACTER_ACTIVITY_HISTORY_SCRIPT := preload("res://src/sim/queries/snapshots/character_activity_history_snapshot.gd")
 const ORGANIZATION_AUTHORITY_SCRIPT := preload("res://src/sim/organizations/organization_authority_service.gd")
 const WORLD_HISTORY_SCRIPT := preload("res://src/sim/history/world_history_service.gd")
+const STAGE_BOOK_SCRIPT := preload("res://src/sim/characters/cultivation_stage_book_service.gd")
 
 var _world_state: WorldState
 var _calendar_service: CalendarService
 var _config_catalog: ConfigCatalog
 var _state_hash_service := StateHashService.new()
 var _organization_authority: RefCounted
+var _stage_books: RefCounted
 
 
 func _init(world_state: WorldState, calendar_service: CalendarService, config_catalog: ConfigCatalog) -> void:
@@ -28,6 +30,7 @@ func _init(world_state: WorldState, calendar_service: CalendarService, config_ca
 	_calendar_service = calendar_service
 	_config_catalog = config_catalog
 	_organization_authority = ORGANIZATION_AUTHORITY_SCRIPT.new(config_catalog)
+	_stage_books = STAGE_BOOK_SCRIPT.new(config_catalog)
 
 
 func get_world_overview() -> WorldOverviewSnapshot:
@@ -105,6 +108,47 @@ func get_map_overview() -> RefCounted:
 	return snapshot
 
 
+## 6B.7：空间总览——按 8×8 宏格聚合亚格坐标、地点与人物位置，支持亚格下钻。
+func get_spatial_overview() -> Dictionary:
+	var map_data: Dictionary = _world_state.map_state.to_canonical_dict()
+	var characters: Array[Dictionary] = _world_state.characters.to_canonical_array()
+	var macros: Array[Dictionary] = []
+	for my: int in range(8):
+		for mx: int in range(8):
+			var macro_entry := {
+				"macro_x": mx, "macro_y": my,
+				"locations": [], "characters": [], "content_points": []
+			}
+			for loc: Dictionary in map_data["locations"]:
+				var lx: int = int(loc.get("subgrid_x", 0))
+				var ly: int = int(loc.get("subgrid_y", 0))
+				if lx / 5 == mx and ly / 5 == my:
+					macro_entry["locations"].append({
+						"runtime_id": int(loc["runtime_id"]),
+						"definition_id": String(loc["definition_id"]),
+						"location_type": String(loc["location_type"]),
+						"subgrid_x": lx, "subgrid_y": ly
+					})
+					if String(loc["location_type"]) in ["resource_site", "challenge_site"]:
+						macro_entry["content_points"].append({
+							"definition_id": String(loc["definition_id"]),
+							"subgrid_x": lx, "subgrid_y": ly,
+							"kind": String(loc["location_type"])
+						})
+			for ch: Dictionary in characters:
+				var cx: int = int(ch.get("subgrid_x", 0))
+				var cy: int = int(ch.get("subgrid_y", 0))
+				if cx / 5 == mx and cy / 5 == my:
+					macro_entry["characters"].append({
+						"runtime_id": int(ch["runtime_id"]),
+						"definition_id": String(ch["definition_id"]),
+						"subgrid_x": cx, "subgrid_y": cy,
+						"location_runtime_id": int(ch["location_runtime_id"])
+					})
+			macros.append(macro_entry)
+	return {"macro_grid": 8, "subgrid_grid": 40, "macros": macros}
+
+
 func get_map_cell_detail(cell_runtime_id: int) -> RefCounted:
 	var map_data: Dictionary = _world_state.map_state.to_canonical_dict()
 	var cell := _find_by_runtime_id(map_data["cells"], cell_runtime_id)
@@ -150,6 +194,10 @@ func get_location_detail(location_runtime_id: int) -> RefCounted:
 	snapshot.cell_runtime_id = int(location["cell_runtime_id"])
 	snapshot.cell_display_name = String(cell.get("display_name", ""))
 	snapshot.is_primary = bool(location["is_primary"])
+	snapshot.subgrid_x = int(location.get("subgrid_x", 0))
+	snapshot.subgrid_y = int(location.get("subgrid_y", 0))
+	snapshot.macro_x = snapshot.subgrid_x / 5
+	snapshot.macro_y = snapshot.subgrid_y / 5
 	for raw_tag: Variant in location["content_tags"]:
 		snapshot.content_tags.append(StringName(raw_tag))
 	for route: Dictionary in map_data["routes"]:
@@ -298,6 +346,15 @@ func get_character_detail(character_runtime_id: int) -> RefCounted:
 	snapshot.immortal_qi_units = int(cultivation["immortal_qi_units"])
 	snapshot.remaining_lifespan_sim_ticks = int(cultivation["remaining_lifespan_sim_ticks"])
 	snapshot.mastered_chapter_ids.assign(cultivation["mastered_chapter_ids"])
+	var runtime_character: Variant = _world_state.characters.get_character(character_runtime_id)
+	var stage_progress: Dictionary = _stage_books.progress(runtime_character)
+	snapshot.stage_book_target_realm_id = StringName(stage_progress["next_realm_id"])
+	snapshot.stage_book_target_realm_display_name = String(_definition_display_names(&"realms", "realm_id").get(snapshot.stage_book_target_realm_id, snapshot.stage_book_target_realm_id))
+	snapshot.stage_book_pool_total = int(stage_progress["pool_total"])
+	snapshot.stage_book_required_count = int(stage_progress["required_count"])
+	snapshot.stage_book_mastered_count = int(stage_progress["mastered_count"])
+	snapshot.stage_book_missing_chapter_ids.assign(stage_progress["missing_chapter_ids"])
+	snapshot.stage_book_blocker_code = _stage_books.blocker_code(_world_state, runtime_character)
 	snapshot.breakthrough_attempt_count = int(cultivation["breakthrough_attempt_count"])
 	snapshot.last_breakthrough_result_code = StringName(cultivation["last_breakthrough_result_code"])
 	snapshot.progression_history.assign(cultivation["progression_history"])

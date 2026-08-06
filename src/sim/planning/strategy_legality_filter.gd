@@ -1,6 +1,8 @@
 class_name StrategyLegalityFilter
 extends RefCounted
 
+const STAGE_BOOK_SCRIPT := preload("res://src/sim/characters/cultivation_stage_book_service.gd")
+
 const SUPPORTED_PLAN_STEP_KINDS: Array[StringName] = [
 	&"cultivate", &"recover", &"mentor", &"organization_support", &"move_explore", &"move_resource",
 	&"gather_resource", &"maintain", &"study",
@@ -10,11 +12,13 @@ const SUPPORTED_PLAN_STEP_KINDS: Array[StringName] = [
 
 var _chapter_technique: Dictionary = {}  # chapter_id -> {compatible_path_ids, realm_id}
 var _realm_rank: Dictionary = {}  # realm_id -> rank
+var _stage_books: RefCounted
 
 
 func _init(catalog: ConfigCatalog = null) -> void:
 	if catalog == null:
 		return
+	_stage_books = STAGE_BOOK_SCRIPT.new(catalog)
 	for row: Dictionary in catalog.get_csv_rows(&"realms"):
 		_realm_rank[StringName(row["realm_id"])] = int(row["rank"])
 	var technique_by_id: Dictionary = {}
@@ -67,22 +71,20 @@ func filter(world_state: WorldState, character: Variant, candidates: Array[Dicti
 				reason = &"substage_not_late"
 			elif character.cultivation_state.progress_to_next_realm < 8000:
 				reason = &"realm_progress_insufficient"
-			elif character.cultivation_state.mastered_chapter_ids.is_empty():
-				reason = &"technique_not_mastered"
+			elif int(_stage_books.progress(character)["mastered_count"]) < 4:
+				reason = &"current_stage_techniques_insufficient"
 			elif not _owns_item(world_state, character, &"item_realm_core"):
 				reason = &"breakthrough_material_missing"
 			elif character.vital_state.health < 80:
 				reason = &"health_insufficient"
 		elif StringName(candidate["plan_step_kind"]) == &"study_technique":
-			if character.cultivation_state.progress_to_next_realm < 4000:
-				reason = &"cultivation_progress_insufficient"
-			elif not _has_studyable_technique(world_state, character):
+			if not _has_active_study_job(character) and not _has_studyable_technique(world_state, character):
 				reason = &"no_studyable_technique_available"
 		elif StringName(candidate["plan_step_kind"]) == &"move_base":
 			if _at_org_base(world_state, character):
 				reason = &"already_at_org_base"
-			elif character.cultivation_state.progress_to_next_realm < 8000:
-				reason = &"realm_progress_insufficient"
+			elif not _stage_books.can_return_to_base_for_missing_book(world_state, character):
+				reason = &"current_stage_book_not_reachable_at_base"
 		elif StringName(candidate["plan_step_kind"]) == &"move_hunt":
 			if not _has_hunt_target(world_state, character):
 				reason = &"no_plunder_target_available"
@@ -96,11 +98,25 @@ func filter(world_state: WorldState, character: Variant, candidates: Array[Dicti
 	return {"legal": legal, "rejected": rejected}
 
 
+func _has_active_study_job(character: Variant) -> bool:
+	for job: Variant in character.decision_state.jobs:
+		if job.job_type == &"study_technique" and job.status in [&"scheduled", &"running"]:
+			return true
+	return false
+
+
 func _has_studyable_technique(world_state: WorldState, character: Variant) -> bool:
-	# 人物持有本道途兼容、境界可达且未掌握的功法书章节
+	# 人物可物理访问、本道途兼容、境界可达且未掌握的功法书章节。
+	if _stage_books != null:
+		return not _stage_books.select_accessible_missing_compatible_book(world_state, character).is_empty()
 	if _chapter_technique.is_empty():
 		return false
-	for item: Variant in world_state.items.get_items_owned_by(character.runtime_id):
+	for raw_item: Dictionary in world_state.items.to_canonical_array():
+		var item: Variant = world_state.items.get_item(int(raw_item["runtime_id"]))
+		if not _item_accessible(world_state, character, item):
+			continue
+		if item.reserved_trade_runtime_id > 0 or item.reserved_job_runtime_id > 0:
+			continue
 		if item.content_chapter_ids.is_empty():
 			continue
 		for chapter_id: StringName in item.content_chapter_ids:
@@ -111,12 +127,23 @@ func _has_studyable_technique(world_state: WorldState, character: Variant) -> bo
 				continue
 			if not (technique.get("compatible_path_ids") as Array[StringName]).has(character.path_definition_id):
 				continue
-			# 境界检查：功法要求境界不得高于人物当前境界
-			var required_rank := int(_realm_rank.get(StringName(technique.get("realm_id", "")), 0))
+			var required_rank := int(_realm_rank.get(StringName(technique.get("realm_id", "")), 99))
 			var character_rank := int(_realm_rank.get(character.realm_definition_id, 0))
-			if required_rank > 0 and character_rank > 0 and required_rank > character_rank:
+			if required_rank > character_rank:
 				continue
 			return true
+	return false
+
+
+func _item_accessible(world_state: WorldState, character: Variant, item: Variant) -> bool:
+	if item.owner_character_runtime_id == character.runtime_id or item.location_runtime_id == character.location_runtime_id:
+		return true
+	if item.container_item_runtime_id > 0:
+		var container: Variant = world_state.items.get_item(item.container_item_runtime_id)
+		return container != null and (
+			container.owner_character_runtime_id == character.runtime_id
+			or container.location_runtime_id == character.location_runtime_id
+		)
 	return false
 
 

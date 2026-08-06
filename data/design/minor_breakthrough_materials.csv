@@ -1,0 +1,13 @@
+path_id,path_name,realm_rank,realm_id,realm_display,material_key,material_name
+path_taixu_sword,太虚剑途,1,realm_fetal_breath,胎息,minor_taixu_sword_r1,剑灵淬骨砂
+path_taixu_sword,太虚剑途,2,realm_qi_refining,练气,minor_taixu_sword_r2,破军剑魄
+path_taixu_sword,太虚剑途,3,realm_foundation,筑基,minor_taixu_sword_r3,天罡剑髓
+path_qingmu_vitality,青木生机途,1,realm_fetal_breath,胎息,minor_qingmu_vitality_r1,春芽灵液
+path_qingmu_vitality,青木生机途,2,realm_qi_refining,练气,minor_qingmu_vitality_r2,长青木心
+path_qingmu_vitality,青木生机途,3,realm_foundation,筑基,minor_qingmu_vitality_r3,万象生机核
+path_xuanyue_body,玄岳炼体途,1,realm_fetal_breath,胎息,minor_xuanyue_body_r1,玄铁淬体液
+path_xuanyue_body,玄岳炼体途,2,realm_qi_refining,练气,minor_xuanyue_body_r2,镇岳石髓
+path_chixiao_fire,赤霄御火途,1,realm_fetal_breath,胎息,minor_chixiao_fire_r1,赤炎引火石
+path_chixiao_fire,赤霄御火途,2,realm_qi_refining,练气,minor_chixiao_fire_r2,焚天火精
+path_liuyun_talisman,流云符箓途,1,realm_fetal_breath,胎息,minor_liuyun_talisman_r1,云纹朱砂
+path_hanyuan_water,寒渊御水途,1,realm_fetal_breath,胎息,minor_hanyuan_water_r1,寒潭凝露

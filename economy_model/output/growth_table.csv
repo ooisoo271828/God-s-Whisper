@@ -1,4 +1,4 @@
-rank,realm,years,break_years,cultivate_years,expected_progress,speed_per_year,speed_per_90d
-0,胎息,20,0.4,13.7,14700.0,1070.0,264.0
-1,练气,40,0.4,27.7,31585.0,1140.0,281.0
-2,筑基,60,0.5,41.7,47000.0,1128.0,278.0
+rank,realm,years,break_years,cultivate_years,expected_progress,speed_per_year,speed_per_90d,book_mastery_years,book_gate_headroom_years,book_gate_status
+0,胎息,20,0.4,13.7,14700.0,1070.0,264.0,7.47,12.53,PASS
+1,练气,40,0.4,27.7,31585.0,1140.0,281.0,9.31,30.69,PASS
+2,筑基,60,0.5,41.7,47000.0,1128.0,278.0,16.21,43.79,PASS

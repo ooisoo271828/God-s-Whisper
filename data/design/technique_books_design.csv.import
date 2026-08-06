@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://cq1va6vyx8bu4"
+
+[deps]
+
+files=["res://data/design/technique_books_design.path.translation", "res://data/design/technique_books_design.book.translation", "res://data/design/technique_books_design.book.translation", "res://data/design/technique_books_design.realm.translation", "res://data/design/technique_books_design.realm.translation", "res://data/design/technique_books_design.origin.translation"]
+
+source_file="res://data/design/technique_books_design.csv"
+dest_files=["res://data/design/technique_books_design.path.translation", "res://data/design/technique_books_design.book.translation", "res://data/design/technique_books_design.book.translation", "res://data/design/technique_books_design.realm.translation", "res://data/design/technique_books_design.realm.translation", "res://data/design/technique_books_design.origin.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

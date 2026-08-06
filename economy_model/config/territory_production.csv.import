@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://co5rgnngidc2e"
+
+[deps]
+
+files=["res://economy_model/config/territory_production.rice.translation", "res://economy_model/config/territory_production.qi.translation", "res://economy_model/config/territory_production.spirit.translation", "res://economy_model/config/territory_production.spirit.translation"]
+
+source_file="res://economy_model/config/territory_production.csv"
+dest_files=["res://economy_model/config/territory_production.rice.translation", "res://economy_model/config/territory_production.qi.translation", "res://economy_model/config/territory_production.spirit.translation", "res://economy_model/config/territory_production.spirit.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

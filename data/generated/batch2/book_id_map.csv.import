@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://bjbeaqttlihmb"
+
+[deps]
+
+files=["res://data/generated/batch2/book_id_map.source.translation", "res://data/generated/batch2/book_id_map.path.translation", "res://data/generated/batch2/book_id_map.realm.translation", "res://data/generated/batch2/book_id_map.origin.translation", "res://data/generated/batch2/book_id_map.technique.translation", "res://data/generated/batch2/book_id_map.chapter.translation", "res://data/generated/batch2/book_id_map.book.translation", "res://data/generated/batch2/book_id_map.sort.translation"]
+
+source_file="res://data/generated/batch2/book_id_map.csv"
+dest_files=["res://data/generated/batch2/book_id_map.source.translation", "res://data/generated/batch2/book_id_map.path.translation", "res://data/generated/batch2/book_id_map.realm.translation", "res://data/generated/batch2/book_id_map.origin.translation", "res://data/generated/batch2/book_id_map.technique.translation", "res://data/generated/batch2/book_id_map.chapter.translation", "res://data/generated/batch2/book_id_map.book.translation", "res://data/generated/batch2/book_id_map.sort.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

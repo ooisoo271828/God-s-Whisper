@@ -16,8 +16,8 @@ func run() -> Array[String]:
 	_expect_true(failures, errors.is_empty(), "M4.1物质状态建局必须通过全域引用校验。")
 	if not errors.is_empty():
 		return failures
-	_expect_equal(failures, StateHashService.STATE_HASH_SCHEMA_VERSION, "state-hash-v12", "M4补员状态必须进入当前哈希契约。")
-	_expect_equal(failures, SAVE_SCRIPT.SAVE_SCHEMA_VERSION, 4, "M4补员状态必须进入当前存档契约。")
+	_expect_equal(failures, StateHashService.STATE_HASH_SCHEMA_VERSION, "state-hash-v13", "M4补员状态必须进入当前哈希契约。")
+	_expect_equal(failures, SAVE_SCRIPT.SAVE_SCHEMA_VERSION, 5, "M4补员状态必须进入当前存档契约。")
 	_expect_equal(failures, world.trade_offers.size(), 0, "新世界交易报价集合应为空。")
 	var character: Variant = world.characters.get_character(world.characters.get_runtime_ids()[0])
 	_expect_true(failures, character.cultivation_state.substage_index > 0, "人物必须具有修炼小阶段。")

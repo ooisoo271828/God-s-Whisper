@@ -5,6 +5,7 @@ const VITAL_STATE_SCRIPT := preload("res://src/sim/state/characters/character_vi
 const CULTIVATION_STATE_SCRIPT := preload("res://src/sim/state/characters/character_cultivation_state.gd")
 const LIVELIHOOD_STATE_SCRIPT := preload("res://src/sim/state/characters/character_livelihood_state.gd")
 const KNOWLEDGE_STATE_SCRIPT := preload("res://src/sim/state/characters/character_knowledge_state.gd")
+const SGS := preload("res://src/sim/state/map/spatial_grid_service.gd")
 
 var runtime_id: int = 0
 var definition_id: StringName = &""
@@ -18,6 +19,8 @@ var realm_definition_id: StringName = &""
 var life_state: StringName = &"alive"
 var cell_runtime_id: int = 0
 var location_runtime_id: int = 0
+var subgrid_x: int = 0   # 6B：权威亚格坐标（人物可在任意亚格停留）
+var subgrid_y: int = 0
 var organization_runtime_id: int = 0
 var is_focus_character: bool = false
 var died_sim_tick: int = -1
@@ -39,6 +42,10 @@ func _init() -> void:
 	knowledge_state = KNOWLEDGE_STATE_SCRIPT.new()
 
 
+func macro_coord() -> Vector2i:
+	return SGS.subgrid_to_macro(subgrid_x, subgrid_y)
+
+
 func to_canonical_dict() -> Dictionary:
 	return {
 		"birth_day": birth_day,
@@ -46,6 +53,8 @@ func to_canonical_dict() -> Dictionary:
 		"birth_month": birth_month,
 		"birth_year": birth_year,
 		"cell_runtime_id": cell_runtime_id,
+		"subgrid_x": subgrid_x,
+		"subgrid_y": subgrid_y,
 		"cultivation_state": cultivation_state.to_canonical_dict(),
 		"definition_id": String(definition_id),
 		"death_cause_code": String(death_cause_code),

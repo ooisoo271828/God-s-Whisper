@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://dg3e32ym06oqj"
+
+[deps]
+
+files=["res://data/generated/batch2/major_breakthrough_material_definitions.display.translation", "res://data/generated/batch2/major_breakthrough_material_definitions.item.translation", "res://data/generated/batch2/major_breakthrough_material_definitions.is.translation", "res://data/generated/batch2/major_breakthrough_material_definitions.max.translation", "res://data/generated/batch2/major_breakthrough_material_definitions.container.translation", "res://data/generated/batch2/major_breakthrough_material_definitions.description.translation"]
+
+source_file="res://data/generated/batch2/major_breakthrough_material_definitions.csv"
+dest_files=["res://data/generated/batch2/major_breakthrough_material_definitions.display.translation", "res://data/generated/batch2/major_breakthrough_material_definitions.item.translation", "res://data/generated/batch2/major_breakthrough_material_definitions.is.translation", "res://data/generated/batch2/major_breakthrough_material_definitions.max.translation", "res://data/generated/batch2/major_breakthrough_material_definitions.container.translation", "res://data/generated/batch2/major_breakthrough_material_definitions.description.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

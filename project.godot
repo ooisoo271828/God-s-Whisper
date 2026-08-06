@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="God'sWhisper"
-config/version="0.5.10-m4"
+config/version="0.5.12-inc2"
 run/main_scene="res://src/ui/scenes/m1_workbench.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"

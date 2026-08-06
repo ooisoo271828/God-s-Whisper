@@ -4,6 +4,7 @@ extends RefCounted
 const JOB_SCRIPT := preload("res://src/sim/state/characters/character_job_state.gd")
 const ITEM_SCRIPT := preload("res://src/sim/state/items/world_item_state.gd")
 const DEATH_SCRIPT := preload("res://src/sim/characters/character_death_service.gd")
+const STAGE_BOOK_SCRIPT := preload("res://src/sim/characters/cultivation_stage_book_service.gd")
 const DAY_TICKS: int = 1440
 
 var _technique_by_chapter: Dictionary = {}
@@ -12,12 +13,14 @@ var _realm_rank: Dictionary = {}
 var _realm_by_rank: Dictionary = {}
 var _path_max_rank: Dictionary = {}
 var _item_definitions: Dictionary = {}
+var _stage_books: RefCounted
 var _death: RefCounted
 var _errors: Array[String] = []
 
 
 func _init(catalog: ConfigCatalog) -> void:
 	_death = DEATH_SCRIPT.new()
+	_stage_books = STAGE_BOOK_SCRIPT.new(catalog)
 	if catalog == null:
 		_errors.append("成长服务缺少配置目录。")
 		return
@@ -102,13 +105,18 @@ func start_realm_breakthrough(world_state: WorldState, character_runtime_id: int
 	var material: Variant = world_state.items.get_item(material_item_runtime_id)
 	if character.cultivation_state.immortal_qi_units < qi_cost or character.vital_state.health < 80:
 		return _rejected("realm_resources_health_or_place_invalid")
-	if not _controlled_material(character, material, &"item_realm_core") or _compatible_mastered_chapter_count(character) < 1:
+	var mastered_current_stage_techniques: Array[StringName] = _stage_books.progress(character)["mastered_technique_ids"]
+	if not _controlled_material(character, material, &"item_realm_core") or mastered_current_stage_techniques.size() < 4:
 		return _rejected("realm_material_or_technique_invalid")
 	var job: Variant = _start_job(world_state, character, &"realm_breakthrough", 45 * DAY_TICKS)
 	job.target_item_runtime_id = material.runtime_id
 	job.target_realm_definition_id = next_realm
 	job.target_substage_index = 1
 	job.reserved_immortal_qi_units = qi_cost
+	var used_technique_ids: Array[String] = []
+	for index: int in range(4):
+		used_technique_ids.append(String(mastered_current_stage_techniques[index]))
+	job.resolution_audit = {"used_technique_ids": used_technique_ids}
 	material.reserved_job_runtime_id = job.runtime_id
 	return {"accepted": true, "job_runtime_id": job.runtime_id, "errors": [] as Array[String]}
 
@@ -182,6 +190,8 @@ func _complete_breakthrough(world_state: WorldState, character: Variant, job: Va
 	var success_percent: int = 75 if job.job_type == &"substage_breakthrough" else maxi(45, 95 - rank * 15)
 	var roll := int(world_state.draw_random_u32(&"cultivation_breakthrough") % 100)
 	var payload := {"roll": roll, "success_percent": success_percent}
+	if job.job_type == &"realm_breakthrough":
+		payload["used_technique_ids"] = job.resolution_audit.get("used_technique_ids", []).duplicate()
 	if roll < success_percent:
 		if job.job_type == &"substage_breakthrough":
 			character.cultivation_state.substage_index = job.target_substage_index
@@ -257,15 +267,6 @@ func _technique_compatible(character: Variant, technique: Dictionary) -> bool:
 		for raw_path: Variant in raw_paths:
 			compatible_paths.append(String(raw_path))
 	return compatible_paths.has(String(character.path_definition_id)) and int(_realm_rank.get(StringName(technique["realm_id"]), 99)) <= int(_realm_rank.get(character.realm_definition_id, 0))
-
-
-func _compatible_mastered_chapter_count(character: Variant) -> int:
-	var count: int = 0
-	for chapter_id: StringName in character.cultivation_state.mastered_chapter_ids:
-		var technique: Dictionary = _technique_by_chapter.get(chapter_id, {})
-		if not technique.is_empty() and _technique_compatible(character, technique):
-			count += 1
-	return count
 
 
 func _controlled_material(character: Variant, item: Variant, definition_id: StringName) -> bool:

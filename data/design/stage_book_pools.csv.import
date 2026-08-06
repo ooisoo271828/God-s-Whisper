@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://b5g75uq4vv3qe"
+
+[deps]
+
+files=["res://data/design/stage_book_pools.path.translation", "res://data/design/stage_book_pools.target.translation", "res://data/design/stage_book_pools.stage.translation", "res://data/design/stage_book_pools.pool.translation", "res://data/design/stage_book_pools.book.translation"]
+
+source_file="res://data/design/stage_book_pools.csv"
+dest_files=["res://data/design/stage_book_pools.path.translation", "res://data/design/stage_book_pools.target.translation", "res://data/design/stage_book_pools.stage.translation", "res://data/design/stage_book_pools.pool.translation", "res://data/design/stage_book_pools.book.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

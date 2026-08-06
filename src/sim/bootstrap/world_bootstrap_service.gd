@@ -12,6 +12,7 @@ const ORGANIZATION_APPOINTMENT_SCRIPT := preload("res://src/sim/state/organizati
 const ORGANIZATION_REPORT_SCRIPT := preload("res://src/sim/state/organizations/organization_report_state.gd")
 const ORGANIZATION_AUTHORITY_SCRIPT := preload("res://src/sim/organizations/organization_authority_service.gd")
 const ITEM_STATE_SCRIPT := preload("res://src/sim/state/items/world_item_state.gd")
+const SGS := preload("res://src/sim/state/map/spatial_grid_service.gd")
 
 const DEFAULT_SCENARIO_FILE_ID: StringName = &"m1_default_scenario"
 const CATEGORY_ORDER: Array[String] = ["cells", "locations", "routes", "organizations", "characters", "initial_items"]
@@ -54,7 +55,7 @@ func bootstrap(world_state: WorldState, catalog: ConfigCatalog, scenario_file_id
 	_build_locations(world_state, sorted_entries["locations"], runtime_ids, errors)
 	_build_routes(world_state, sorted_entries["routes"], runtime_ids, errors)
 	_build_characters(world_state, sorted_entries["characters"], runtime_ids, errors)
-	_build_initial_items(world_state, sorted_entries["initial_items"], runtime_ids, catalog, errors)
+	_build_initial_items(world_state, sorted_entries["initial_items"], sorted_entries["locations"], runtime_ids, catalog, errors)
 	_build_organizations(world_state, sorted_entries["organizations"], runtime_ids, authority_service, errors)
 	_initialize_m4_material_state(world_state)
 	_initialize_character_cognition(world_state)
@@ -106,6 +107,7 @@ func _build_cells(world_state: WorldState, entries: Array[Dictionary], runtime_i
 
 
 func _build_locations(world_state: WorldState, entries: Array[Dictionary], runtime_ids: Dictionary, errors: Array[String]) -> void:
+	var cell_location_count: Dictionary = {}
 	for entry: Dictionary in entries:
 		var location := LOCATION_STATE_SCRIPT.new()
 		location.definition_id = StringName(entry["location_id"])
@@ -116,10 +118,28 @@ func _build_locations(world_state: WorldState, entries: Array[Dictionary], runti
 		location.is_primary = bool(entry["is_primary"])
 		for raw_tag: Variant in entry["content_tags"]:
 			location.content_tags.append(StringName(String(raw_tag)))
+		# 6B.2：地点锚定到权威亚格坐标。优先用场景显式亚格；否则在该宏格 5×5 块内按确定顺序铺开。
+		var cell: Variant = world_state.map_state.get_cell(location.cell_runtime_id)
+		if cell != null:
+			var base_x: int = cell.x * SGS.SUBGRID_PER_MACRO
+			var base_y: int = cell.y * SGS.SUBGRID_PER_MACRO
+			if entry.has("subgrid_x") and entry.has("subgrid_y"):
+				var sx: int = int(entry["subgrid_x"])
+				var sy: int = int(entry["subgrid_y"])
+				if not SGS.is_valid_subgrid(sx, sy) or sx < base_x or sx > base_x + SGS.SUBGRID_PER_MACRO - 1 or sy < base_y or sy > base_y + SGS.SUBGRID_PER_MACRO - 1:
+					errors.append("地点%s亚格坐标越出其所属宏格块。" % location.definition_id)
+				else:
+					location.subgrid_x = sx
+					location.subgrid_y = sy
+			else:
+				var cnt: int = int(cell_location_count.get(location.cell_runtime_id, 0))
+				cnt = mini(cnt, SGS.SUBGRID_PER_MACRO * SGS.SUBGRID_PER_MACRO - 1)
+				location.subgrid_x = base_x + (cnt % SGS.SUBGRID_PER_MACRO)
+				location.subgrid_y = base_y + (cnt / SGS.SUBGRID_PER_MACRO)
+				cell_location_count[location.cell_runtime_id] = cnt + 1
 		if not world_state.map_state.add_location(location):
 			errors.append("地点运行状态加入失败：%s。" % location.definition_id)
 		elif location.location_type == &"travel_anchor":
-			var cell: Variant = world_state.map_state.get_cell(location.cell_runtime_id)
 			if cell != null and cell.storage_location_runtime_id <= 0:
 				cell.storage_location_runtime_id = location.runtime_id
 
@@ -152,6 +172,10 @@ func _build_characters(world_state: WorldState, entries: Array[Dictionary], runt
 		character.life_state = StringName(entry["life_state"])
 		character.cell_runtime_id = _resolve(entry["cell_id"], runtime_ids, "人物%s所在格子" % character.definition_id, errors)
 		character.location_runtime_id = _resolve(entry["location_id"], runtime_ids, "人物%s所在地点" % character.definition_id, errors)
+		var char_loc: Variant = world_state.map_state.get_location(character.location_runtime_id)
+		if char_loc != null:
+			character.subgrid_x = char_loc.subgrid_x
+			character.subgrid_y = char_loc.subgrid_y
 		character.organization_runtime_id = _resolve_nullable(entry.get("organization_id"), runtime_ids, "人物%s所属宗门" % character.definition_id, errors)
 		character.is_focus_character = bool(entry["is_focus_character"])
 		character.cultivation_state.substage_index = int(entry.get("substage_index", 1))
@@ -185,7 +209,7 @@ func _build_characters(world_state: WorldState, entries: Array[Dictionary], runt
 			location.character_runtime_ids.append(character.runtime_id)
 
 
-func _build_initial_items(world_state: WorldState, entries: Array[Dictionary], runtime_ids: Dictionary, catalog: ConfigCatalog, errors: Array[String]) -> void:
+func _build_initial_items(world_state: WorldState, entries: Array[Dictionary], location_entries: Array[Dictionary], runtime_ids: Dictionary, catalog: ConfigCatalog, errors: Array[String]) -> void:
 	var definitions: Dictionary = {}
 	for row: Dictionary in catalog.get_csv_rows(&"item_definitions"):
 		definitions[StringName(row["item_id"])] = row
@@ -205,6 +229,49 @@ func _build_initial_items(world_state: WorldState, entries: Array[Dictionary], r
 		if not world_state.items.add(item):
 			errors.append("初始物品运行状态加入失败：%s。" % entry["item_instance_id"])
 	_grant_initial_breakthrough_materials(world_state, catalog)
+	_grant_batch2_book_instances(world_state, location_entries, runtime_ids, catalog, errors)
+
+
+func _grant_batch2_book_instances(world_state: WorldState, location_entries: Array[Dictionary], runtime_ids: Dictionary, catalog: ConfigCatalog, errors: Array[String]) -> void:
+	var book_definitions: Array[Dictionary] = []
+	for row: Dictionary in catalog.get_csv_rows(&"item_definitions"):
+		var item_id := String(row.get("item_id", ""))
+		if item_id.begins_with("item_book_b2_") and String(row.get("item_category", "")) == "technique_manual":
+			book_definitions.append(row)
+	book_definitions.sort_custom(func(left: Dictionary, right: Dictionary) -> bool:
+		return String(left.get("item_id", "")) < String(right.get("item_id", ""))
+	)
+	if book_definitions.size() != 124:
+		errors.append("批次2B功法书定义必须恰好为124条，实际为%d条。" % book_definitions.size())
+		return
+	if location_entries.is_empty():
+		errors.append("批次2B功法书建局至少需要一个地点。")
+		return
+
+	for index: int in range(book_definitions.size()):
+		var definition: Dictionary = book_definitions[index]
+		var item := ITEM_STATE_SCRIPT.new()
+		item.runtime_id = world_state.allocate_runtime_id()
+		item.definition_id = StringName(definition["item_id"])
+		item.quantity = 1
+		item.owner_character_runtime_id = 0
+		item.claimant_kind = &"unowned"
+		item.claimant_runtime_id = 0
+		var location_entry: Dictionary = location_entries[index % location_entries.size()]
+		item.location_runtime_id = _resolve(
+			location_entry["location_id"],
+			runtime_ids,
+			"批次2B功法书%s所在地" % item.definition_id,
+			errors,
+		)
+		item.is_stackable = bool(definition.get("is_stackable", false))
+		item.max_stack = int(definition.get("max_stack", 1))
+		item.container_capacity = int(definition.get("container_capacity", 0))
+		for raw_chapter: String in String(definition.get("content_chapter_ids", "")).split("|", false):
+			item.content_chapter_ids.append(StringName(raw_chapter))
+		item.created_sim_tick = world_state.absolute_sim_tick
+		if not world_state.items.add(item):
+			errors.append("批次2B功法书运行状态加入失败：%s。" % item.definition_id)
 
 
 func _grant_initial_breakthrough_materials(world_state: WorldState, catalog: ConfigCatalog) -> void:
@@ -377,6 +444,8 @@ func _initialize_m4_material_state(world_state: WorldState) -> void:
 	for item_data: Dictionary in world_state.items.to_canonical_array():
 		var item: Variant = world_state.items.get_item(int(item_data["runtime_id"]))
 		if item.location_runtime_id <= 0:
+			continue
+		if String(item.definition_id).begins_with("item_book_b2_"):
 			continue
 		var location: Variant = world_state.map_state.get_location(item.location_runtime_id)
 		var cell: Variant = null if location == null else world_state.map_state.get_cell(location.cell_runtime_id)

@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://bosqchsppdego"
+
+[deps]
+
+files=["res://data/design/major_breakthrough_recipes.path.translation", "res://data/design/major_breakthrough_recipes.target.translation", "res://data/design/major_breakthrough_recipes.target.translation", "res://data/design/major_breakthrough_recipes.stage.translation", "res://data/design/major_breakthrough_recipes.recipe.translation", "res://data/design/major_breakthrough_recipes.material.translation"]
+
+source_file="res://data/design/major_breakthrough_recipes.csv"
+dest_files=["res://data/design/major_breakthrough_recipes.path.translation", "res://data/design/major_breakthrough_recipes.target.translation", "res://data/design/major_breakthrough_recipes.target.translation", "res://data/design/major_breakthrough_recipes.stage.translation", "res://data/design/major_breakthrough_recipes.recipe.translation", "res://data/design/major_breakthrough_recipes.material.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

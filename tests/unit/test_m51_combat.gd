@@ -54,6 +54,21 @@ func run() -> Array[String]:
 		return failures
 	
 	_expect_equal(failures, loaded.calculate_state_hash(), world_hash, "战斗世界读档后权威哈希必须一致。")
+
+	var session_world: WorldState = session.get_world_state_reference()
+	var loaded_world: WorldState = loaded.get_world_state_reference()
+	_expect_true(failures, session_world.combat_service.to_canonical_array().size() > 0, "生命周期回归样本必须实际包含战斗实例。")
+	var session_world_weak: WeakRef = weakref(session_world)
+	var loaded_world_weak: WeakRef = weakref(loaded_world)
+	session_world = null
+	loaded_world = null
+	controller = null
+	session = null
+	loaded = null
+	_expect_true(failures, session_world_weak.get_ref() == null, "结束战斗不得通过 CombatInstance 强引用泄漏原世界。")
+	_expect_true(failures, loaded_world_weak.get_ref() == null, "读档恢复的战斗实例不得强引用泄漏世界。")
+	if FileAccess.file_exists(quick_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(quick_path))
 	
 	return failures
 

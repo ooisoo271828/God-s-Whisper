@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://c8co8pibrlsde"
+
+[deps]
+
+files=["res://data/generated/batch2/major_breakthrough_recipe_entries.path.translation", "res://data/generated/batch2/major_breakthrough_recipe_entries.target.translation", "res://data/generated/batch2/major_breakthrough_recipe_entries.recipe.translation", "res://data/generated/batch2/major_breakthrough_recipe_entries.material.translation", "res://data/generated/batch2/major_breakthrough_recipe_entries.quantity.translation", "res://data/generated/batch2/major_breakthrough_recipe_entries.sort.translation"]
+
+source_file="res://data/generated/batch2/major_breakthrough_recipe_entries.csv"
+dest_files=["res://data/generated/batch2/major_breakthrough_recipe_entries.path.translation", "res://data/generated/batch2/major_breakthrough_recipe_entries.target.translation", "res://data/generated/batch2/major_breakthrough_recipe_entries.recipe.translation", "res://data/generated/batch2/major_breakthrough_recipe_entries.material.translation", "res://data/generated/batch2/major_breakthrough_recipe_entries.quantity.translation", "res://data/generated/batch2/major_breakthrough_recipe_entries.sort.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

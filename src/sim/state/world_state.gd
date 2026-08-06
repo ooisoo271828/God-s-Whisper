@@ -101,6 +101,9 @@ func move_character(character_runtime_id: int, target_location_runtime_id: int) 
 	if not map_state.move_character_between_locations(character_runtime_id, origin_location_runtime_id, target_location_runtime_id):
 		return false
 	if characters.move_character(character_runtime_id, target_location_runtime_id, target_location.cell_runtime_id):
+		# 6B.4：到达即锚定到目标地点亚格坐标（亚格是权威位置）。
+		character.subgrid_x = target_location.subgrid_x
+		character.subgrid_y = target_location.subgrid_y
 		return true
 	map_state.move_character_between_locations(character_runtime_id, target_location_runtime_id, origin_location_runtime_id)
 	return false

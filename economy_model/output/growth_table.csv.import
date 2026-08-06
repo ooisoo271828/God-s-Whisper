@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://c3us2mtcvt423"
+
+[deps]
+
+files=["res://economy_model/output/growth_table.realm.translation", "res://economy_model/output/growth_table.years.translation", "res://economy_model/output/growth_table.break.translation", "res://economy_model/output/growth_table.cultivate.translation", "res://economy_model/output/growth_table.expected.translation", "res://economy_model/output/growth_table.speed.translation", "res://economy_model/output/growth_table.speed.translation"]
+
+source_file="res://economy_model/output/growth_table.csv"
+dest_files=["res://economy_model/output/growth_table.realm.translation", "res://economy_model/output/growth_table.years.translation", "res://economy_model/output/growth_table.break.translation", "res://economy_model/output/growth_table.cultivate.translation", "res://economy_model/output/growth_table.expected.translation", "res://economy_model/output/growth_table.speed.translation", "res://economy_model/output/growth_table.speed.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

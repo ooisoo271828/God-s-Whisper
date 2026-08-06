@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://de50lyth2jrku"
+
+[deps]
+
+files=["res://data/generated/batch2/technique_chapters.technique.translation", "res://data/generated/batch2/technique_chapters.volume.translation", "res://data/generated/batch2/technique_chapters.chapter.translation", "res://data/generated/batch2/technique_chapters.display.translation", "res://data/generated/batch2/technique_chapters.sort.translation"]
+
+source_file="res://data/generated/batch2/technique_chapters.csv"
+dest_files=["res://data/generated/batch2/technique_chapters.technique.translation", "res://data/generated/batch2/technique_chapters.volume.translation", "res://data/generated/batch2/technique_chapters.chapter.translation", "res://data/generated/batch2/technique_chapters.display.translation", "res://data/generated/batch2/technique_chapters.sort.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

@@ -8,6 +8,11 @@ var location_type: StringName = &""
 var cell_runtime_id: int = 0
 var cell_display_name: String = ""
 var is_primary: bool = false
+# 6B：地点锚定的权威亚格坐标（40×40 网格）
+var subgrid_x: int = 0
+var subgrid_y: int = 0
+var macro_x: int = 0
+var macro_y: int = 0
 var content_tags: Array[StringName] = []
 var adjacent_routes: Array[Dictionary] = []
 var characters: Array[Dictionary] = []

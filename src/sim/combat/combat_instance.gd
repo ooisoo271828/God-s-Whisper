@@ -41,7 +41,7 @@ var tick_count: int = 0
 var combat_log: Array[Dictionary] = []
 var initiator_runtime_id: int = 0
 var target_runtime_id: int = 0
-var world_state: Variant
+var _world_state_ref: WeakRef
 var loot_results: Array[Dictionary] = []
 
 
@@ -49,7 +49,7 @@ func _init(combat_runtime_id: int, initiator_id: int, target_id: int, ws: Varian
 	runtime_id = combat_runtime_id
 	initiator_runtime_id = initiator_id
 	target_runtime_id = target_id
-	world_state = ws
+	_world_state_ref = weakref(ws) if ws != null else null
 
 
 func add_participant(character_runtime_id: int) -> bool:
@@ -64,6 +64,7 @@ func add_participant(character_runtime_id: int) -> bool:
 
 
 func _get_character_dict(character_runtime_id: int) -> Dictionary:
+	var world_state: Variant = _get_world_state()
 	if world_state == null:
 		return {}
 	var char_state: Variant = world_state.characters.get_character(character_runtime_id)
@@ -214,6 +215,7 @@ func _maybe_mark_fatal(attacker: Dictionary, defender: Dictionary) -> void:
 		fatal_chance = 60
 	elif rank_gap == 1:
 		fatal_chance = 35
+	var world_state: Variant = _get_world_state()
 	if world_state != null:
 		var roll: int = world_state.draw_random_u32(&"combat") % 100
 		if roll < fatal_chance:
@@ -237,6 +239,7 @@ func _resolve_retreat(p: Dictionary) -> void:
 		escape_chance += (_realm_rank(StringName(p["realm_id"])) - _realm_rank(StringName(opponent["realm_id"]))) * 10
 	escape_chance = clampi(escape_chance, 10, 60)
 	var stream_name: StringName = &"combat"
+	var world_state: Variant = _get_world_state()
 	if world_state != null:
 		var roll: int = world_state.draw_random_u32(stream_name) % 100
 		var success: bool = roll < escape_chance
@@ -259,6 +262,7 @@ func _resolve_surrender(p: Dictionary) -> void:
 func _finish(reason: StringName) -> void:
 	state = State.FINISHED
 	var winner: Dictionary = get_winner()
+	var world_state: Variant = _get_world_state()
 	for p: Dictionary in participants:
 		var char_state: Variant = world_state.characters.get_character(int(p["runtime_id"])) if world_state != null else null
 		if char_state == null:
@@ -275,6 +279,7 @@ func _finish(reason: StringName) -> void:
 
 
 func _loot_items(winner_id: int, loser_id: int) -> void:
+	var world_state: Variant = _get_world_state()
 	if world_state == null:
 		return
 	var gained: Array[int] = []
@@ -320,6 +325,10 @@ func get_losers() -> Array[Dictionary]:
 		if bool(p["is_incapacitated"]):
 			result.append(p)
 	return result
+
+
+func _get_world_state() -> Variant:
+	return null if _world_state_ref == null else _world_state_ref.get_ref()
 
 
 func to_canonical_dict() -> Dictionary:

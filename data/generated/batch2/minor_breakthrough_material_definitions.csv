@@ -1,0 +1,13 @@
+item_id,display_name,item_category,is_stackable,max_stack,container_capacity,content_chapter_ids,description
+item_breakthrough_b2_taixu_sword_r1,剑灵淬骨砂,breakthrough_material,true,99,0,,剑灵淬骨砂
+item_breakthrough_b2_taixu_sword_r2,破军剑魄,breakthrough_material,true,99,0,,破军剑魄
+item_breakthrough_b2_taixu_sword_r3,天罡剑髓,breakthrough_material,true,99,0,,天罡剑髓
+item_breakthrough_b2_qingmu_vitality_r1,春芽灵液,breakthrough_material,true,99,0,,春芽灵液
+item_breakthrough_b2_qingmu_vitality_r2,长青木心,breakthrough_material,true,99,0,,长青木心
+item_breakthrough_b2_qingmu_vitality_r3,万象生机核,breakthrough_material,true,99,0,,万象生机核
+item_breakthrough_b2_xuanyue_body_r1,玄铁淬体液,breakthrough_material,true,99,0,,玄铁淬体液
+item_breakthrough_b2_xuanyue_body_r2,镇岳石髓,breakthrough_material,true,99,0,,镇岳石髓
+item_breakthrough_b2_chixiao_fire_r1,赤炎引火石,breakthrough_material,true,99,0,,赤炎引火石
+item_breakthrough_b2_chixiao_fire_r2,焚天火精,breakthrough_material,true,99,0,,焚天火精
+item_breakthrough_b2_liuyun_talisman_r1,云纹朱砂,breakthrough_material,true,99,0,,云纹朱砂
+item_breakthrough_b2_hanyuan_water_r1,寒潭凝露,breakthrough_material,true,99,0,,寒潭凝露

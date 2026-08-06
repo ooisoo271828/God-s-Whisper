@@ -392,6 +392,25 @@ func _show_character_detail(runtime_id: int) -> void:
 		detail.remaining_lifespan_sim_ticks, detail.mastered_chapter_ids.size(),
 		detail.breakthrough_attempt_count, "尚无" if detail.last_breakthrough_result_code.is_empty() else detail.last_breakthrough_result_code,
 	]
+	var stage_blocker_names := {
+		&"no_next_realm": "当前道途暂无后续境界",
+		&"current_stage_book_ready_to_study": "眼前有缺失功法书可研读",
+		&"current_stage_book_at_base": "宗门基地有缺失功法书，可规划返程",
+		&"current_stage_book_unavailable": "暂无可访问的缺失功法书",
+		&"substage_not_late": "尚未修至本境界后期",
+		&"realm_progress_insufficient": "修为积累不足",
+		&"breakthrough_core_missing": "缺少大境界突破核心",
+		&"health_insufficient": "健康不足",
+		&"breakthrough_ready": "已具备突破条件，仍可继续研读",
+	}
+	if detail.stage_book_target_realm_id.is_empty():
+		_detail_view.text += "\n当前阶段书库：无后续突破池 · %s" % String(stage_blocker_names.get(detail.stage_book_blocker_code, detail.stage_book_blocker_code))
+	else:
+		_detail_view.text += "\n当前阶段书库：已掌握%d/%d（池共%d）· 目标%s · 缺失%d · %s" % [
+			detail.stage_book_mastered_count, detail.stage_book_required_count, detail.stage_book_pool_total,
+			detail.stage_book_target_realm_display_name, detail.stage_book_missing_chapter_ids.size(),
+			String(stage_blocker_names.get(detail.stage_book_blocker_code, detail.stage_book_blocker_code)),
+		]
 	if detail.assigned_inheritance_item_runtime_id > 0:
 		_detail_view.text += "\n传承分配：实体书#%d · 卷章%s · SimTick %d（仍需合法接触并研读）" % [detail.assigned_inheritance_item_runtime_id, detail.assigned_inheritance_chapter_id, detail.inheritance_assigned_sim_tick]
 	if character.life_state == &"dead":

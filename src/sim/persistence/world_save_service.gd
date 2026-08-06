@@ -2,7 +2,7 @@ class_name WorldSaveService
 extends RefCounted
 
 const FORMAT_ID: String = "gods-whisper-world-save"
-const SAVE_SCHEMA_VERSION: int = 4
+const SAVE_SCHEMA_VERSION: int = 5
 
 const CELL_SCRIPT := preload("res://src/sim/state/map/map_cell_state.gd")
 const LOCATION_SCRIPT := preload("res://src/sim/state/map/location_state.gd")

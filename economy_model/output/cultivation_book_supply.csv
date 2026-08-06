@@ -1,0 +1,7 @@
+stage_id,display_name,node_tier,book_type_count,stage_pool_count,books_per_pool,books_required,rotation_years,annual_new_books,study_days_per_book,study_days_required,resource_share,challenge_share,expected_access_years,expected_mastery_years,stage_year_budget,headroom_years
+to_qi,升练气,C,40,6,10,4,16.0,2.5,10.0,40,0.85,0.15,7.36,7.47,20.0,12.53
+terminal_qi_books,练气终端书库,B,12,0,0,0,20.0,0.6,10.0,0,0.7,0.3,,,0.0,
+to_foundation,升筑基,B,28,4,10,4,20.0,1.4,10.0,40,0.7,0.3,9.2,9.31,40.0,30.69
+terminal_foundation_books,筑基终端书库,A,12,0,0,0,35.0,0.3429,10.0,0,0.45,0.55,,,0.0,
+to_zifu,升紫府,A,16,2,10,4,35.0,0.4571,10.0,40,0.45,0.55,16.1,16.21,60.0,43.79
+terminal_zifu_books,紫府终端书库,A,16,0,0,0,64.0,0.25,10.0,0,0.2,0.8,,,0.0,

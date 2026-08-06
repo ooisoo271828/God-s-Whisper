@@ -1,0 +1,4 @@
+point_tier,point_count,completion_rate,refresh_weeks
+A,3,0.45,13
+B,6,0.60,12
+C,12,0.75,8

@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://d00ohskwvka5k"
+
+[deps]
+
+files=["res://data/generated/batch2/item_definitions.display.translation", "res://data/generated/batch2/item_definitions.item.translation", "res://data/generated/batch2/item_definitions.is.translation", "res://data/generated/batch2/item_definitions.max.translation", "res://data/generated/batch2/item_definitions.container.translation", "res://data/generated/batch2/item_definitions.content.translation", "res://data/generated/batch2/item_definitions.description.translation"]
+
+source_file="res://data/generated/batch2/item_definitions.csv"
+dest_files=["res://data/generated/batch2/item_definitions.display.translation", "res://data/generated/batch2/item_definitions.item.translation", "res://data/generated/batch2/item_definitions.is.translation", "res://data/generated/batch2/item_definitions.max.translation", "res://data/generated/batch2/item_definitions.container.translation", "res://data/generated/batch2/item_definitions.content.translation", "res://data/generated/batch2/item_definitions.description.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

@@ -1,0 +1,7 @@
+stage_id,display_name,node_tier,material_class,material_type_count,successful_promotions_per_year,yearly_demand,target_yearly_supply,coverage_ratio,resource_share,challenge_share
+to_qi,升练气,C,minor,6,1.0,4.0,6.0,1.5,0.9,0.1
+to_qi,升练气,C,major,13,1.0,3.75,4.6875,1.25,0.7,0.3
+to_foundation,升筑基,B,minor,4,0.3333,1.3333,2.0,1.5,0.75,0.25
+to_foundation,升筑基,B,major,16,0.3333,2.0513,2.5641,1.25,0.45,0.55
+to_zifu,升紫府,A,minor,2,0.0667,0.2667,0.4,1.5,0.55,0.45
+to_zifu,升紫府,A,major,7,0.0667,0.5333,0.6667,1.25,0.2,0.8

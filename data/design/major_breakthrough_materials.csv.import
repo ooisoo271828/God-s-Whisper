@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://bjwyhb68f1sol"
+
+[deps]
+
+files=["res://data/design/major_breakthrough_materials.material.translation", "res://data/design/major_breakthrough_materials.property.translation"]
+
+source_file="res://data/design/major_breakthrough_materials.csv"
+dest_files=["res://data/design/major_breakthrough_materials.material.translation", "res://data/design/major_breakthrough_materials.property.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

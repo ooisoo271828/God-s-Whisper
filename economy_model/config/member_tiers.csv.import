@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://bjwyap1ki0uie"
+
+[deps]
+
+files=["res://economy_model/config/member_tiers.display.translation", "res://economy_model/config/member_tiers.share.translation", "res://economy_model/config/member_tiers.quarterly.translation"]
+
+source_file="res://economy_model/config/member_tiers.csv"
+dest_files=["res://economy_model/config/member_tiers.display.translation", "res://economy_model/config/member_tiers.share.translation", "res://economy_model/config/member_tiers.quarterly.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

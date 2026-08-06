@@ -1,11 +1,15 @@
 class_name LocationState
 extends RefCounted
 
+const SGS := preload("res://src/sim/state/map/spatial_grid_service.gd")
+
 var runtime_id: int = 0
 var definition_id: StringName = &""
 var display_name: String = ""
 var location_type: StringName = &""
 var cell_runtime_id: int = 0
+var subgrid_x: int = 0   # 6B：地点锚定的权威亚格坐标
+var subgrid_y: int = 0
 var is_primary: bool = false
 var content_tags: Array[StringName] = []
 var route_runtime_ids: Array[int] = []
@@ -23,6 +27,8 @@ func to_canonical_dict() -> Dictionary:
 	characters.sort()
 	return {
 		"cell_runtime_id": cell_runtime_id,
+		"subgrid_x": subgrid_x,
+		"subgrid_y": subgrid_y,
 		"character_runtime_ids": characters,
 		"content_tags": tags,
 		"definition_id": String(definition_id),

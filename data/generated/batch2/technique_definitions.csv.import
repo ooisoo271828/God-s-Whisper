@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://cc6uloosmimgi"
+
+[deps]
+
+files=["res://data/generated/batch2/technique_definitions.display.translation", "res://data/generated/batch2/technique_definitions.realm.translation", "res://data/generated/batch2/technique_definitions.compatible.translation", "res://data/generated/batch2/technique_definitions.chapter.translation", "res://data/generated/batch2/technique_definitions.sort.translation"]
+
+source_file="res://data/generated/batch2/technique_definitions.csv"
+dest_files=["res://data/generated/batch2/technique_definitions.display.translation", "res://data/generated/batch2/technique_definitions.realm.translation", "res://data/generated/batch2/technique_definitions.compatible.translation", "res://data/generated/batch2/technique_definitions.chapter.translation", "res://data/generated/batch2/technique_definitions.sort.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

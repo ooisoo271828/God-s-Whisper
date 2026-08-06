@@ -10,9 +10,12 @@ func run() -> Array[String]:
 	var loaded := ConfigService.new().load_default_manifest()
 	if not loaded.is_success(): return ["M4.7配置加载失败。"]
 	var catalog: ConfigCatalog = loaded.catalog
-	_test_transition(failures, catalog, 4701, &"path_chixiao_fire", &"realm_fetal_breath", &"realm_qi_refining", [&"chapter_chixiao_flame_1"])
-	_test_transition(failures, catalog, 4702, &"path_chixiao_fire", &"realm_qi_refining", &"realm_foundation", [&"chapter_chixiao_flame_1", &"chapter_chixiao_flame_2"])
-	_test_transition(failures, catalog, 4703, &"path_taixu_sword", &"realm_foundation", &"realm_zifu", [&"chapter_taixu_foundation_1", &"chapter_taixu_foundation_2", &"chapter_taixu_foundation_3"])
+	_assert_transition_pool_uses_current_realm(failures, catalog, &"path_chixiao_fire", &"realm_fetal_breath", &"realm_qi_refining")
+	_assert_transition_pool_uses_current_realm(failures, catalog, &"path_chixiao_fire", &"realm_qi_refining", &"realm_foundation")
+	_assert_transition_pool_uses_current_realm(failures, catalog, &"path_taixu_sword", &"realm_foundation", &"realm_zifu")
+	_test_transition(failures, catalog, 4701, &"path_chixiao_fire", &"realm_fetal_breath", &"realm_qi_refining", _stage_pool_chapters(catalog, &"path_chixiao_fire", &"realm_qi_refining", 4))
+	_test_transition(failures, catalog, 4702, &"path_chixiao_fire", &"realm_qi_refining", &"realm_foundation", _stage_pool_chapters(catalog, &"path_chixiao_fire", &"realm_foundation", 4))
+	_test_transition(failures, catalog, 4703, &"path_taixu_sword", &"realm_foundation", &"realm_zifu", _stage_pool_chapters(catalog, &"path_taixu_sword", &"realm_zifu", 4))
 	var limited: Dictionary = _new_context(catalog, 4704)
 	var limited_character: Variant = limited.world.characters.get_character_by_definition_id(&"character_shen_hengyue")
 	_prepare(limited.world, limited_character, &"path_liuyun_talisman", &"realm_qi_refining", [&"chapter_liuyun_talisman_1", &"chapter_liuyun_talisman_2"])
@@ -23,14 +26,16 @@ func run() -> Array[String]:
 	var fatal_character: Variant = fatal_context.world.characters.get_character_by_definition_id(&"character_shen_hengyue")
 	var saw_fatal := false
 	for attempt: int in range(120):
-		_prepare(fatal_context.world, fatal_character, &"path_taixu_sword", &"realm_foundation", [&"chapter_taixu_foundation_1", &"chapter_taixu_foundation_2", &"chapter_taixu_foundation_3"])
+		_prepare(fatal_context.world, fatal_character, &"path_taixu_sword", &"realm_foundation", _stage_pool_chapters(catalog, &"path_taixu_sword", &"realm_zifu", 4))
 		var core: Variant = _make_core(fatal_context.world, fatal_character)
 		var start: Dictionary = fatal_context.service.start_realm_breakthrough(fatal_context.world, fatal_character.runtime_id, core.runtime_id)
 		if not bool(start.get("accepted", false)): break
 		var job: Variant = _job(fatal_character, int(start["job_runtime_id"]))
+		var used_technique_ids: Array = job.resolution_audit.get("used_technique_ids", []).duplicate()
 		var result: Dictionary = fatal_context.service.complete_growth_job(fatal_context.world, fatal_character, job)
 		if result.get("result_code") == &"realm_breakthrough_failed_fatal":
-			saw_fatal = fatal_character.life_state == &"dead" and fatal_character.estate_settled
+			var history: Array = fatal_character.cultivation_state.progression_history
+			saw_fatal = fatal_character.life_state == &"dead" and fatal_character.estate_settled and not history.is_empty() and history[-1].payload.get("used_technique_ids", []) == used_technique_ids
 			break
 		job.status = &"succeeded" if bool(result.get("succeeded", false)) else &"failed"
 		fatal_character.decision_state.foreground_job_runtime_id = 0
@@ -88,6 +93,38 @@ func _job(character: Variant, runtime_id: int) -> Variant:
 	for job: Variant in character.decision_state.jobs:
 		if job.runtime_id == runtime_id: return job
 	return null
+
+
+func _stage_pool_chapters(catalog: ConfigCatalog, path_id: StringName, target_realm_id: StringName, count: int) -> Array[StringName]:
+	var chapter_by_technique: Dictionary = {}
+	for row: Dictionary in catalog.get_csv_rows(&"technique_chapters"):
+		var technique_id := StringName(row["technique_id"])
+		if not chapter_by_technique.has(technique_id):
+			chapter_by_technique[technique_id] = StringName(row["chapter_id"])
+	var result: Array[StringName] = []
+	for row: Dictionary in catalog.get_csv_rows(&"stage_book_pool_entries"):
+		if StringName(row["path_id"]) != path_id or StringName(row["target_realm_id"]) != target_realm_id:
+			continue
+		result.append(StringName(chapter_by_technique[StringName(row["technique_id"])]))
+		if result.size() >= count:
+			break
+	return result
+
+
+func _assert_transition_pool_uses_current_realm(failures: Array[String], catalog: ConfigCatalog, path_id: StringName, current_realm_id: StringName, target_realm_id: StringName) -> void:
+	var technique_by_id: Dictionary = {}
+	for row: Dictionary in catalog.get_csv_rows(&"technique_definitions"):
+		technique_by_id[StringName(row["technique_id"])] = row
+	var invalid: Array[String] = []
+	var count: int = 0
+	for row: Dictionary in catalog.get_csv_rows(&"stage_book_pool_entries"):
+		if StringName(row["path_id"]) != path_id or StringName(row["target_realm_id"]) != target_realm_id:
+			continue
+		count += 1
+		var technique: Dictionary = technique_by_id.get(StringName(row["technique_id"]), {})
+		if technique.is_empty() or StringName(technique["realm_id"]) != current_realm_id:
+			invalid.append(String(row["technique_id"]))
+	_expect(failures, count == 10 and invalid.is_empty(), "%s到%s的突破池必须全部使用当前境界功法。" % [current_realm_id, target_realm_id])
 
 
 func _expect(failures: Array[String], value: bool, message: String) -> void:

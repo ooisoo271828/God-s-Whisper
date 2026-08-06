@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://30uvks2wcx5s"
+
+[deps]
+
+files=["res://data/design/minor_breakthrough_materials.path.translation", "res://data/design/minor_breakthrough_materials.realm.translation", "res://data/design/minor_breakthrough_materials.realm.translation", "res://data/design/minor_breakthrough_materials.realm.translation", "res://data/design/minor_breakthrough_materials.material.translation", "res://data/design/minor_breakthrough_materials.material.translation"]
+
+source_file="res://data/design/minor_breakthrough_materials.csv"
+dest_files=["res://data/design/minor_breakthrough_materials.path.translation", "res://data/design/minor_breakthrough_materials.realm.translation", "res://data/design/minor_breakthrough_materials.realm.translation", "res://data/design/minor_breakthrough_materials.realm.translation", "res://data/design/minor_breakthrough_materials.material.translation", "res://data/design/minor_breakthrough_materials.material.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

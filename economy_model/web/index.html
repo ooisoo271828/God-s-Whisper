@@ -86,7 +86,7 @@
   <div class="meta">数据 <code>output/data.js</code> · 调参改 <code>config/*.csv</code> 后重跑 <code>python economy_model/model/calculate.py</code> · 生成 <span id="gen-date"></span></div>
 
   <nav class="nav">
-    <a href="#s1">总览</a><a href="#s2">世界供需</a><a href="#s3">境界结构</a><a href="#s4">宗门经济</a><a href="#s5">等级工资</a><a href="#s6">成长时间线</a><a href="#s7">资源点</a><a href="#s8">阶层分布</a><a href="#s9">行为时间</a><a href="#s10">知识经济</a><a href="#s11">人口循环</a><a href="#s12">总装校验</a>
+    <a href="#s1">总览</a><a href="#s2">世界供需</a><a href="#s3">境界结构</a><a href="#s4">宗门经济</a><a href="#s5">等级工资</a><a href="#s6">成长时间线</a><a href="#s7">资源点</a><a href="#s8">阶层分布</a><a href="#s9">行为时间</a><a href="#s10">知识经济</a><a href="#s11">人口循环</a><a href="#s12">总装校验</a><a href="#s13">突破材料</a><a href="#s14">功法书投放</a><a href="#s15">概率拟合</a>
   </nav>
 
   <!-- ① 总览 -->
@@ -151,7 +151,7 @@
     <div class="tbl-chart">
       <div class="chart-card"><h3>各境界分配年 vs 修炼/突破耗时</h3><div class="chart-box"><canvas id="growth-chart"></canvas></div></div>
       <div class="tbl-wrap">
-        <table id="growth-table"><thead><tr><th>境界</th><th class="num">分配年</th><th class="num">突破耗时</th><th class="num">修炼年</th><th class="num">反推速度</th></tr></thead><tbody></tbody></table>
+        <table id="growth-table"><thead><tr><th>境界</th><th class="num">分配年</th><th class="num">突破耗时</th><th class="num">修炼年</th><th class="num">反推速度</th><th class="num">功法掌握</th><th class="num">门槛余量</th></tr></thead><tbody></tbody></table>
       </div>
     </div>
     <div class="note"><b>锚点：</b>胎息+练气+筑基 = 120 年到紫府门槛；境界需求递增（13.5k→27k→36k）；修炼 30 天/次、产出 208；失败扣修为 30-60%。</div>
@@ -224,14 +224,57 @@
     </div>
   </section>
 
-  <footer>修仙世界 · 经济数值模型看板 · 数据由 calculate.py 生成 · 2026-07-31</footer>
+  <!-- ⑬ 突破材料供需 -->
+  <section id="s13">
+    <div class="section-head"><span class="num">13</span><h2>突破材料持续投放</h2><span class="tag">资源点 + 挑战点</span></div>
+    <div class="tbl-chart">
+      <div class="chart-card"><h3>材料年需求与目标供给</h3><div class="chart-box"><canvas id="material-supply-chart"></canvas></div></div>
+      <div class="tbl-wrap">
+        <table id="material-supply-table"><thead><tr><th>晋升段</th><th>材料类</th><th class="num">种数</th><th class="num">需求/年</th><th class="num">供给/年</th><th class="num">覆盖</th><th>来源</th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+    <div class="note"><b>口径：</b>小阶段材料按 75% 成功率计入失败重试，供给留 1.50 倍缓冲；大境界材料按 80% / 65% / 50% 成功率与正式配方件数计算，供给留 1.25 倍缓冲。两类来源分别独立判定，不互相挤占。</div>
+  </section>
+
+  <!-- ⑭ 功法书投放 -->
+  <section id="s14">
+    <div class="section-head"><span class="num">14</span><h2>功法书持续投放与可达性</h2><span class="tag">124 本正式书库</span></div>
+    <div class="tbl-chart">
+      <div class="chart-card"><h3>各档年新增实体书与凑齐 4 本时间</h3><div class="chart-box"><canvas id="book-access-chart"></canvas></div></div>
+      <div class="tbl-wrap">
+        <table id="book-access-table"><thead><tr><th>档位</th><th class="num">书种</th><th class="num">阶段池</th><th class="num">新增/年</th><th class="num">资源/挑战</th><th class="num">凑齐4本</th><th class="num">掌握4本</th><th class="num">全轮换</th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+    <div class="note"><b>口径：</b>突破使用当前境界书库：胎息 40 本进入升练气池；练气 40 本中 28 本进入升筑基池，另 12 本仍是练气终端书库；筑基 28 本中 16 本进入升紫府池，另 12 本仍是筑基终端书库；紫府 16 本为终端书库。4 本只是资格线，掌握后仍可继续研读。预计时间含 15% 重复与流通损耗，并把正式 10 日研读 Job 计入掌握时间。</div>
+    <div style="height:18px"></div>
+    <div class="tbl-wrap">
+      <table id="path-lock-table"><thead><tr><th>道途</th><th>过渡池</th><th class="num">池数</th><th class="num">预计掌握</th><th class="num">阶段预算</th><th class="num">结构卡关率</th><th>状态</th></tr></thead><tbody></tbody></table>
+    </div>
+  </section>
+
+  <!-- ⑮ 投放概率拟合 -->
+  <section id="s15">
+    <div class="section-head"><span class="num">15</span><h2>资源点 / 挑战点投放概率拟合</h2><span class="tag">可直接转配置</span></div>
+    <div class="kpi-grid" id="opportunity-kpis"></div>
+    <div style="height:18px"></div>
+    <div class="tbl-wrap">
+      <table id="source-fit-table"><thead><tr><th>晋升段</th><th>类别</th><th>路径</th><th>等级</th><th class="num">有效次数/年</th><th class="num">目标产出/年</th><th class="num">独立概率</th><th>状态</th></tr></thead><tbody></tbody></table>
+    </div>
+    <div style="height:18px"></div>
+    <div class="tbl-wrap">
+      <table id="supply-check-table"><thead><tr><th>自动验算</th><th>实际</th><th>期望</th><th>说明</th><th>结果</th></tr></thead><tbody></tbody></table>
+    </div>
+    <div class="note"><b>实现语义：</b>表中的概率是一次有效采集或一次有效挑战完成时，对该物品类别单独掷一次判定；命中后再从对应等级、阶段与类别池中选具体物品。最高单项概率必须 ≤ 35%。</div>
+  </section>
+
+  <footer>修仙世界 · 经济数值模型看板 · 数据由 calculate.py 生成 · 2026-08-06</footer>
 </div>
 
 <script src="../output/data.js"></script>
 <script>
 const S = {};
 for (const row of MODEL_DATA.summary) S[row.key] = row.value;
-document.getElementById('gen-date').textContent = '2026-07-31';
+document.getElementById('gen-date').textContent = '2026-08-06';
 
 // ---------- ① KPI ----------
 const KPIS = [
@@ -337,7 +380,7 @@ new Chart(document.getElementById('growth-chart'), { type:'bar',
     scales:{y:{beginAtZero:true, grid:{color:'#2c3444'}, ticks:{color:'#8b95a7'}}, x:{ticks:{color:'#8b95a7'}}}}});
 const gtb = document.querySelector('#growth-table tbody');
 for (const r of MODEL_DATA.growth) {
-  gtb.innerHTML += `<tr><td>${r.realm}</td><td class="num">${r.years}</td><td class="num">${r.break_years}</td><td class="num">${r.cultivate_years}</td><td class="num">${r.speed_per_90d}/90天</td></tr>`;
+  gtb.innerHTML += `<tr><td>${r.realm}</td><td class="num">${r.years}</td><td class="num">${r.break_years}</td><td class="num">${r.cultivate_years}</td><td class="num">${r.speed_per_90d}/90天</td><td class="num">${Number(r.book_mastery_years).toFixed(2)}年</td><td class="num ${r.book_gate_status==='PASS'?'pos':'neg'}">${Number(r.book_gate_headroom_years).toFixed(2)}年</td></tr>`;
 }
 
 // ---------- ⑦ 资源点 ----------
@@ -398,7 +441,7 @@ new Chart(document.getElementById('pop-chart'), { type:'line',
     scales:{y:{beginAtZero:false, min:30, max:50, grid:{color:'#2c3444'}, ticks:{color:'#8b95a7'}}, x:{ticks:{color:'#8b95a7'}}}}});
 const ptb = document.querySelector('#pop-table tbody');
 ptb.innerHTML += `<tr><td>基准人口</td><td class="num">${S.pop_base}</td><td>±10% 波动合理</td></tr>`;
-ptb.innerHTML += `<tr><td>30年模拟</td><td class="num">${S.pop_30y}</td><td>${S.pop_stable==='1'?'<span class="badge b-ok">稳定</span>':'<span class="badge b-warn">不稳定</span>'}</td></tr>`;
+ptb.innerHTML += `<tr><td>30年模拟</td><td class="num">${S.pop_30y}</td><td>${Number(S.pop_stable)===1?'<span class="badge b-ok">稳定</span>':'<span class="badge b-warn">不稳定</span>'}</td></tr>`;
 ptb.innerHTML += `<tr><td>30年漂移</td><td class="num">${S.pop_drift}</td><td>${Math.abs(S.pop_drift)<=4?'在 ±10% 内':'超出'}</td></tr>`;
 
 // ---------- ⑫ 总装 ----------
@@ -407,10 +450,73 @@ const ASSEMBLY = [
   ['修炼-成长', `${S.growth_supply_per_person} vs 需求 ${S.growth_need_per_person}`, Number(S.growth_check)===1?'<span class="badge b-ok">OK</span>':'<span class="badge b-warn">不足</span>'],
   ['修炼口粮', `${S.rice_cost_cultivation}/年, 余 ${S.rice_surplus_after_cultivation}`, Number(S.rice_surplus_after_cultivation)>=0?'<span class="badge b-ok">OK</span>':'<span class="badge b-warn">缺口</span>'],
   ['仙炁', `${S.yearly_qi_supply} vs ${S.yearly_qi_demand}`, Number(S.yearly_qi_supply)>=Number(S.yearly_qi_demand)?'<span class="badge b-ok">OK</span>':'<span class="badge b-warn">不足</span>'],
-  ['宗门池', `结余 ${S.sect_pool_rice_balance}`, S.wage_shortfall==='1'?'<span class="badge b-warn">欠薪</span>':'<span class="badge b-ok">OK</span>'],
-  ['人口', `30年漂移 ${S.pop_drift}`, S.pop_stable==='1'?'<span class="badge b-ok">稳定</span>':'<span class="badge b-warn">不稳定</span>'],
+  ['宗门池', `结余 ${S.sect_pool_rice_balance}`, Number(S.wage_shortfall)===1?'<span class="badge b-warn">欠薪</span>':'<span class="badge b-ok">OK</span>'],
+  ['人口', `30年漂移 ${S.pop_drift}`, Number(S.pop_stable)===1?'<span class="badge b-ok">稳定</span>':'<span class="badge b-warn">不稳定</span>'],
 ];
 for (const [n,v,st] of ASSEMBLY) atb.innerHTML += `<tr><td>${n}</td><td class="num" style="text-align:left">${v}</td><td>${st}</td></tr>`;
+
+// ---------- ⑬ 突破材料 ----------
+const materialLabels = MODEL_DATA.cultivation_materials.map(r=>`${r.display_name}·${r.material_class==='minor'?'小材料':'大材料'}`);
+new Chart(document.getElementById('material-supply-chart'), { type:'bar',
+  data:{labels:materialLabels, datasets:[
+    {label:'年需求', data:MODEL_DATA.cultivation_materials.map(r=>r.yearly_demand), backgroundColor:'#5b6474', borderRadius:5},
+    {label:'目标年供给', data:MODEL_DATA.cultivation_materials.map(r=>r.target_yearly_supply), backgroundColor:'#d4a15f', borderRadius:5},
+  ]},
+  options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom',labels:{color:'#8b95a7'}}},
+    scales:{y:{beginAtZero:true, grid:{color:'#2c3444'}, ticks:{color:'#8b95a7'}}, x:{ticks:{color:'#8b95a7',maxRotation:35,minRotation:20}}}}});
+const mstb = document.querySelector('#material-supply-table tbody');
+for (const r of MODEL_DATA.cultivation_materials) {
+  mstb.innerHTML += `<tr><td>${r.display_name}</td><td>${r.material_class==='minor'?'小阶段材料':'大境界材料'}</td><td class="num">${r.material_type_count}</td><td class="num">${r.yearly_demand.toFixed(2)}</td><td class="num">${r.target_yearly_supply.toFixed(2)}</td><td class="num pos">${r.coverage_ratio.toFixed(2)}×</td><td>资源 ${Math.round(r.resource_share*100)}% / 挑战 ${Math.round(r.challenge_share*100)}%</td></tr>`;
+}
+
+// ---------- ⑭ 功法书 ----------
+new Chart(document.getElementById('book-access-chart'), { type:'bar',
+  data:{labels:MODEL_DATA.cultivation_books.map(r=>r.display_name), datasets:[
+    {label:'新增实体书/年', data:MODEL_DATA.cultivation_books.map(r=>r.annual_new_books), backgroundColor:'#7ea0c9', borderRadius:6, yAxisID:'y'},
+    {label:'凑齐4本预计年', data:MODEL_DATA.cultivation_books.map(r=>r.expected_access_years===''?0:r.expected_access_years), backgroundColor:'#d4a15f', borderRadius:6, yAxisID:'y1'},
+  ]},
+  options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom',labels:{color:'#8b95a7'}}},
+    scales:{y:{beginAtZero:true, position:'left', grid:{color:'#2c3444'}, ticks:{color:'#8b95a7'}}, y1:{beginAtZero:true, position:'right', grid:{display:false}, ticks:{color:'#8b95a7'}}, x:{ticks:{color:'#8b95a7'}}}}});
+const batb = document.querySelector('#book-access-table tbody');
+for (const r of MODEL_DATA.cultivation_books) {
+  const access = r.expected_access_years==='' ? '—' : `${Number(r.expected_access_years).toFixed(2)} 年`;
+  const mastery = r.expected_mastery_years==='' ? '—' : `${Number(r.expected_mastery_years).toFixed(2)} 年`;
+  batb.innerHTML += `<tr><td>${r.display_name}</td><td class="num">${r.book_type_count}</td><td class="num">${r.stage_pool_count}</td><td class="num">${r.annual_new_books.toFixed(2)}</td><td class="num">${Math.round(r.resource_share*100)}% / ${Math.round(r.challenge_share*100)}%</td><td class="num">${access}</td><td class="num">${mastery}</td><td class="num">${r.rotation_years} 年</td></tr>`;
+}
+const pathAgg = {};
+for (const r of MODEL_DATA.cultivation_path_lock_fit) {
+  if (!pathAgg[r.path_id]) pathAgg[r.path_id] = {name:r.path_name, pools:0, blocked:0, maxMastery:0, minBudget:Infinity};
+  const a = pathAgg[r.path_id];
+  a.pools += 1; a.blocked += Number(r.structural_lock_rate);
+  a.maxMastery = Math.max(a.maxMastery, Number(r.expected_mastery_years));
+  a.minBudget = Math.min(a.minBudget, Number(r.stage_year_budget));
+}
+const pltb = document.querySelector('#path-lock-table tbody');
+for (const a of Object.values(pathAgg)) {
+  const rate = a.blocked / a.pools;
+  pltb.innerHTML += `<tr><td>${a.name}</td><td>当前境界阶段池</td><td class="num">${a.pools}</td><td class="num">${a.maxMastery.toFixed(2)}年</td><td class="num">${a.minBudget.toFixed(0)}年起</td><td class="num">${(rate*100).toFixed(0)}%</td><td><span class="badge ${rate===0?'b-ok':'b-warn'}">${rate===0?'PASS':'卡点'}</span></td></tr>`;
+}
+
+// ---------- ⑮ 概率拟合 ----------
+const opp = MODEL_DATA.cultivation_opportunities;
+const worldDist = MODEL_DATA.cultivation_world_distribution;
+const opportunityKpis = document.getElementById('opportunity-kpis');
+opportunityKpis.innerHTML += `<div class="kpi"><div class="label">世界挑战点总数</div><div class="value">${worldDist.challenge_point_total}</div><div class="unit">64格 · 平均${worldDist.cells_per_challenge_point}格/点</div></div>`;
+opportunityKpis.innerHTML += `<div class="kpi"><div class="label">世界资源点总数</div><div class="value">${worldDist.resource_point_total}</div><div class="unit">与挑战点并行分布</div></div>`;
+for (const tier of ['A','B','C']) {
+  opportunityKpis.innerHTML += `<div class="kpi"><div class="label">${tier} 级资源点 · ${worldDist.resource_point_counts[tier]}个</div><div class="value">${opp.resource_point[tier].toFixed(2)}</div><div class="unit">有效采集/年</div></div>`;
+  opportunityKpis.innerHTML += `<div class="kpi"><div class="label">${tier} 级挑战点 · ${worldDist.challenge_point_counts[tier]}个</div><div class="value">${opp.challenge_point[tier].toFixed(2)}</div><div class="unit">有效完成/年</div></div>`;
+}
+const classNames = {minor:'小材料', major:'大材料', book:'功法书'};
+const sourceNames = {resource_point:'资源点', challenge_point:'挑战点'};
+const sftb = document.querySelector('#source-fit-table tbody');
+for (const r of MODEL_DATA.cultivation_source_fit) {
+  sftb.innerHTML += `<tr><td>${r.display_name}</td><td>${classNames[r.item_class]}</td><td>${sourceNames[r.source_type]}</td><td>${r.node_tier}</td><td class="num">${r.yearly_opportunities.toFixed(2)}</td><td class="num">${r.target_yearly_supply.toFixed(3)}</td><td class="num">${r.drop_percent.toFixed(2)}%</td><td><span class="badge ${r.status==='PASS'?'b-ok':'b-warn'}">${r.status}</span></td></tr>`;
+}
+const sctb = document.querySelector('#supply-check-table tbody');
+for (const r of MODEL_DATA.cultivation_supply_checks) {
+  sctb.innerHTML += `<tr><td>${r.check_id}</td><td>${r.actual}</td><td>${r.expected}</td><td>${r.detail}</td><td><span class="badge ${r.status==='PASS'?'b-ok':'b-warn'}">${r.status}</span></td></tr>`;
+}
 </script>
 </body>
 </html>

@@ -26,6 +26,11 @@ var progress_retention_percent: int = 100
 var origin_location_runtime_id: int = 0
 var target_location_runtime_id: int = 0
 var route_runtime_id: int = 0
+# 6B.4 逐段移动：路径起止亚格（确定性可据起止点重算路径，无需存档整条路径）
+var travel_start_x: int = 0
+var travel_start_y: int = 0
+var travel_goal_x: int = 0
+var travel_goal_y: int = 0
 var target_character_runtime_id: int = 0
 var target_item_runtime_id: int = 0
 var target_chapter_ids: Array[StringName] = []
@@ -90,6 +95,10 @@ func to_canonical_dict() -> Dictionary:
 		"started_sim_tick": started_sim_tick,
 		"status": String(status),
 		"target_location_runtime_id": target_location_runtime_id,
+		"travel_start_x": travel_start_x,
+		"travel_start_y": travel_start_y,
+		"travel_goal_x": travel_goal_x,
+		"travel_goal_y": travel_goal_y,
 		"target_character_runtime_id": target_character_runtime_id,
 		"target_chapter_ids": _canonical_chapters(),
 		"target_item_runtime_id": target_item_runtime_id,

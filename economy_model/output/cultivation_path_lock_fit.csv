@@ -1,0 +1,13 @@
+path_id,path_name,pool_id,target_realm_id,stage_id,pool_book_count,path_book_count,shared_book_count,expected_mastery_years,stage_year_budget,headroom_years,structural_lock_rate,status,path_transition_count,path_structural_lock_rate
+path_taixu_sword,太虚剑途,pool_b2_taixu_sword_r2,realm_qi_refining,to_qi,10,6,4,7.47,20.0,12.53,0.0,PASS,3,0.0
+path_taixu_sword,太虚剑途,pool_b2_taixu_sword_r3,realm_foundation,to_foundation,10,6,4,9.31,40.0,30.69,0.0,PASS,3,0.0
+path_taixu_sword,太虚剑途,pool_b2_taixu_sword_r4,realm_zifu,to_zifu,10,6,4,16.21,60.0,43.79,0.0,PASS,3,0.0
+path_qingmu_vitality,青木生机途,pool_b2_qingmu_vitality_r2,realm_qi_refining,to_qi,10,6,4,7.47,20.0,12.53,0.0,PASS,3,0.0
+path_qingmu_vitality,青木生机途,pool_b2_qingmu_vitality_r3,realm_foundation,to_foundation,10,6,4,9.31,40.0,30.69,0.0,PASS,3,0.0
+path_qingmu_vitality,青木生机途,pool_b2_qingmu_vitality_r4,realm_zifu,to_zifu,10,6,4,16.21,60.0,43.79,0.0,PASS,3,0.0
+path_xuanyue_body,玄岳炼体途,pool_b2_xuanyue_body_r2,realm_qi_refining,to_qi,10,6,4,7.47,20.0,12.53,0.0,PASS,2,0.0
+path_xuanyue_body,玄岳炼体途,pool_b2_xuanyue_body_r3,realm_foundation,to_foundation,10,6,4,9.31,40.0,30.69,0.0,PASS,2,0.0
+path_chixiao_fire,赤霄御火途,pool_b2_chixiao_fire_r2,realm_qi_refining,to_qi,10,6,4,7.47,20.0,12.53,0.0,PASS,2,0.0
+path_chixiao_fire,赤霄御火途,pool_b2_chixiao_fire_r3,realm_foundation,to_foundation,10,6,4,9.31,40.0,30.69,0.0,PASS,2,0.0
+path_liuyun_talisman,流云符箓途,pool_b2_liuyun_talisman_r2,realm_qi_refining,to_qi,10,6,4,7.47,20.0,12.53,0.0,PASS,1,0.0
+path_hanyuan_water,寒渊御水途,pool_b2_hanyuan_water_r2,realm_qi_refining,to_qi,10,6,4,7.47,20.0,12.53,0.0,PASS,1,0.0

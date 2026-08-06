@@ -7,8 +7,10 @@ const ITEM_STATE_SCRIPT := preload("res://src/sim/state/items/world_item_state.g
 const ORGANIZATION_DECISION_SERVICE_SCRIPT := preload("res://src/sim/organizations/organization_decision_service.gd")
 const ORGANIZATION_TASK_EXECUTION_SCRIPT := preload("res://src/sim/organizations/organization_task_execution_service.gd")
 const CULTIVATION_PROGRESSION_SCRIPT := preload("res://src/sim/characters/cultivation_progression_service.gd")
+const STAGE_BOOK_SCRIPT := preload("res://src/sim/characters/cultivation_stage_book_service.gd")
 const LIFESPAN_SCRIPT := preload("res://src/sim/characters/lifespan_service.gd")
 const DEATH_SCRIPT := preload("res://src/sim/characters/character_death_service.gd")
+const SGS := preload("res://src/sim/state/map/spatial_grid_service.gd")
 const MINUTES_PER_STANDARD_DAY: int = 1440
 const CULTIVATION_WORKLOAD: int = 30 * MINUTES_PER_STANDARD_DAY
 const CULTIVATION_PROGRESS_GAIN: int = 208  # 每次修炼 Job 的修为增量（30天上限，120年锚点反推）
@@ -28,6 +30,7 @@ var _realm_rank: Dictionary = {}
 var _organization_decisions: RefCounted
 var _organization_tasks: RefCounted
 var _cultivation_progression: RefCounted
+var _stage_books: RefCounted
 var _lifespan: RefCounted
 var _death: RefCounted
 
@@ -38,6 +41,7 @@ func _init(catalog: ConfigCatalog = null) -> void:
 	_organization_decisions = ORGANIZATION_DECISION_SERVICE_SCRIPT.new(catalog)
 	_organization_tasks = ORGANIZATION_TASK_EXECUTION_SCRIPT.new(catalog)
 	_cultivation_progression = CULTIVATION_PROGRESSION_SCRIPT.new(catalog)
+	_stage_books = STAGE_BOOK_SCRIPT.new(catalog)
 	_lifespan = LIFESPAN_SCRIPT.new()
 	_death = DEATH_SCRIPT.new()
 	for row: Dictionary in catalog.get_csv_rows(&"wilderness_challenges"):
@@ -193,6 +197,14 @@ func _advance_running_job(world_state: WorldState, character: Variant, job: Vari
 	if job.job_type == &"cultivate":
 		character.cultivation_state.total_training_sim_ticks += applied_work
 		character.cultivation_state.state_version += 1
+	elif job.job_type == &"move" and job.travel_goal_x != job.travel_start_x or job.travel_goal_y != job.travel_start_y:
+		# 6B.4：逐段移动——按进度沿路径推进亚格坐标（权威在途位置）。
+		var path := SGS.find_path(Vector2i(job.travel_start_x, job.travel_start_y), Vector2i(job.travel_goal_x, job.travel_goal_y))
+		var traveled_days := float(job.progress) / float(MINUTES_PER_STANDARD_DAY)
+		var pos := SGS.path_position_at_days(path, traveled_days)
+		if pos.x >= 0:
+			character.subgrid_x = pos.x
+			character.subgrid_y = pos.y
 	return applied_work > 0
 
 
@@ -207,6 +219,10 @@ func _complete_job(world_state: WorldState, character: Variant, job: Variant) ->
 		&"move":
 			succeeded = world_state.move_character(character.runtime_id, job.target_location_runtime_id)
 			if succeeded:
+				var arrival_loc: Variant = world_state.map_state.get_location(job.target_location_runtime_id)
+				if arrival_loc != null:
+					character.subgrid_x = arrival_loc.subgrid_x
+					character.subgrid_y = arrival_loc.subgrid_y
 				_learn_arrival_surroundings(world_state, character)
 			job.result_code = &"movement_completed" if succeeded else &"movement_target_invalid"
 			if succeeded and job.source_organization_task_runtime_id > 0:
@@ -451,6 +467,18 @@ func _create_job_for_current_step(world_state: WorldState, character: Variant) -
 			workload = maxi(1, ceili(float(hunt_movement["distance"]) * MOVEMENT_WORKLOAD_PER_DISTANCE_UNIT / MOVEMENT_DISTANCE_UNIT))
 		_:
 			return {"created": false, "errors": []}
+	# 6B.4：移动 Job 的工作量改用亚格路径耗时（6 日/亚格基准，对角 √2），与"距离=时间"不变量一致。
+	# 旧 route.distance 仅作退化兜底（无可达路径时），正常情况下路径由起止亚格确定性生成。
+	if job_type == &"move" and target_location_runtime_id > 0:
+		var tloc: Variant = world_state.map_state.get_location(target_location_runtime_id)
+		if tloc != null:
+			var path := SGS.find_path(Vector2i(character.subgrid_x, character.subgrid_y), Vector2i(tloc.subgrid_x, tloc.subgrid_y))
+			var days := 0.0
+			if path.is_empty():
+				days = float(SGS.manhattan_subgrid(character.subgrid_x, character.subgrid_y, tloc.subgrid_x, tloc.subgrid_y)) * SGS.DAYS_PER_SUBGRID_BASE
+			else:
+				days = SGS.path_days(path)
+			workload = maxi(1, ceili(days * MINUTES_PER_STANDARD_DAY))
 	var job := JOB_STATE_SCRIPT.new()
 	job.runtime_id = world_state.allocate_runtime_id()
 	job.job_type = job_type
@@ -466,6 +494,15 @@ func _create_job_for_current_step(world_state: WorldState, character: Variant) -
 	job.target_location_runtime_id = target_location_runtime_id
 	job.route_runtime_id = route_runtime_id
 	job.target_character_runtime_id = target_character_runtime_id
+	# 6B.4：记录移动路径起止亚格（确定性可据起止点重算路径，无需存档整条路径）。
+	if job_type == &"move" and target_location_runtime_id > 0:
+		var tloc2: Variant = world_state.map_state.get_location(target_location_runtime_id)
+		if tloc2 != null:
+			job.travel_start_x = character.subgrid_x
+			job.travel_start_y = character.subgrid_y
+			job.travel_goal_x = tloc2.subgrid_x
+			job.travel_goal_y = tloc2.subgrid_y
+			job.expected_completion_sim_tick = world_state.absolute_sim_tick + job.workload
 	job.is_fallback = is_fallback
 	job.fallback_reason_code = fallback_reason_code
 	if job_type == &"wilderness_challenge":
@@ -656,24 +693,46 @@ func _select_base_movement(world_state: WorldState, character: Variant) -> Dicti
 
 
 func _select_study_target(world_state: WorldState, character: Variant) -> Dictionary:
-	# 在人物持有物品中找一本本道途兼容且含未掌握章节的功法书
-	for item: Variant in world_state.items.get_items_owned_by(character.runtime_id):
-		if item.reserved_job_runtime_id > 0 or item.content_chapter_ids.is_empty():
+	# 按实体访问语义选择确定性最早的可研读功法书。
+	var current_stage_target: Dictionary = _stage_books.select_accessible_missing_current_stage_book(world_state, character)
+	if not current_stage_target.is_empty():
+		return current_stage_target
+	for raw_item: Dictionary in world_state.items.to_canonical_array():
+		var item: Variant = world_state.items.get_item(int(raw_item["runtime_id"]))
+		if not _item_accessible(world_state, character, item):
+			continue
+		if item.reserved_trade_runtime_id > 0 or item.reserved_job_runtime_id > 0 or item.content_chapter_ids.is_empty():
 			continue
 		for chapter_id: StringName in item.content_chapter_ids:
 			if character.cultivation_state.mastered_chapter_ids.has(chapter_id):
 				continue
-			if not _technique_path_compatible(chapter_id, character.path_definition_id):
+			if not _technique_compatible(chapter_id, character.path_definition_id, character.realm_definition_id):
 				continue
 			return {"item_runtime_id": item.runtime_id, "chapter_id": chapter_id}
 	return {}
 
 
-func _technique_path_compatible(chapter_id: StringName, path_id: StringName) -> bool:
+func _technique_compatible(chapter_id: StringName, path_id: StringName, realm_id: StringName) -> bool:
 	var technique: Dictionary = _chapter_technique_by_id.get(chapter_id, {})
 	if technique.is_empty():
 		return false
-	return (technique.get("compatible_path_ids") as Array[StringName]).has(path_id)
+	if not (technique.get("compatible_path_ids") as Array[StringName]).has(path_id):
+		return false
+	var required_rank := int(_realm_rank.get(StringName(technique.get("realm_id", "")), 99))
+	var character_rank := int(_realm_rank.get(realm_id, 0))
+	return required_rank <= character_rank
+
+
+func _item_accessible(world_state: WorldState, character: Variant, item: Variant) -> bool:
+	if item.owner_character_runtime_id == character.runtime_id or item.location_runtime_id == character.location_runtime_id:
+		return true
+	if item.container_item_runtime_id > 0:
+		var container: Variant = world_state.items.get_item(item.container_item_runtime_id)
+		return container != null and (
+			container.owner_character_runtime_id == character.runtime_id
+			or container.location_runtime_id == character.location_runtime_id
+		)
+	return false
 
 
 func _split_paths(value: String) -> Array[StringName]:

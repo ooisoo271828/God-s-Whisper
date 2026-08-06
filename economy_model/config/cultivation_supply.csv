@@ -1,0 +1,7 @@
+supply_id,display_name,node_tier,successful_promotions_per_30y,substage_success_rate,minor_supply_buffer,realm_success_rate,major_supply_buffer,book_rotation_years,book_duplicate_overhead,minor_resource_share,major_resource_share,book_resource_share,stage_year_budget,book_study_days_per_book
+to_qi,升练气,C,30,0.75,1.50,0.80,1.25,16,1.15,0.90,0.70,0.85,20,10
+terminal_qi_books,练气终端书库,B,0,0.75,1.50,0.65,1.25,20,1.15,1.00,1.00,0.70,0,10
+to_foundation,升筑基,B,10,0.75,1.50,0.65,1.25,20,1.15,0.75,0.45,0.70,40,10
+terminal_foundation_books,筑基终端书库,A,0,0.75,1.50,0.50,1.25,35,1.15,1.00,1.00,0.45,0,10
+to_zifu,升紫府,A,2,0.75,1.50,0.50,1.25,35,1.15,0.55,0.20,0.45,60,10
+terminal_zifu_books,紫府终端书库,A,0,0.75,1.50,0.50,1.25,64,1.15,1.00,1.00,0.20,0,10

@@ -107,7 +107,9 @@ func _create_decision(world_state: WorldState, organization: Variant, issue: Var
 		return {"errors": ["宗门%d管理者缺少领地决议权限。" % organization.runtime_id], "event_specs": [] as Array[Dictionary]}
 	if int(organization.resources.get("management_budget_units", 0)) < BUDGET_AMOUNT:
 		return {"errors": [] as Array[String], "event_specs": [] as Array[Dictionary]}
-	var participant_id := _select_participant(world_state, organization, manager.runtime_id)
+	# 领地任务的阵基必定在宗门基地；优先指派距离阵基最近的可用成员，
+	# 避免把一个本可在基地完成的取件任务交给远端成员，造成不必要的长途往返。
+	var participant_id := _select_participant(world_state, organization, manager.runtime_id, core.location_runtime_id)
 	if participant_id <= 0:
 		return {"errors": [] as Array[String], "event_specs": [] as Array[Dictionary]}
 	var decision := DECISION_SCRIPT.new()
@@ -278,15 +280,59 @@ func _formation_core_at_base(world_state: WorldState, organization: Variant) -> 
 			if not reserved: return item
 	return null
 
-
-func _select_participant(world_state: WorldState, organization: Variant, manager_runtime_id: int) -> int:
+func _select_participant(world_state: WorldState, organization: Variant, manager_runtime_id: int, preferred_location_runtime_id: int = 0) -> int:
 	var ids: Array[int] = organization.member_character_runtime_ids.duplicate()
 	ids.sort()
+	var candidates: Array[Dictionary] = []
 	for character_id: int in ids:
 		var character: Variant = world_state.characters.get_character(character_id)
-		if character != null and character.life_state == &"alive" and character.runtime_id != manager_runtime_id and character.decision_state.foreground_job_runtime_id <= 0 and _reservation_key_is_available(organization, "character_slot:%d" % character.runtime_id):
-			return character.runtime_id
-	return 0
+		if character == null or character.life_state != &"alive" or character.runtime_id == manager_runtime_id:
+			continue
+		if character.decision_state.foreground_job_runtime_id > 0 or not _reservation_key_is_available(organization, "character_slot:%d" % character.runtime_id):
+			continue
+		var distance := _shortest_route_distance(world_state, character.location_runtime_id, preferred_location_runtime_id)
+		candidates.append({"character_runtime_id": character.runtime_id, "distance": distance if distance >= 0 else 2147483647})
+	if candidates.is_empty():
+		return 0
+	candidates.sort_custom(func(left: Dictionary, right: Dictionary) -> bool:
+		var left_distance := int(left["distance"])
+		var right_distance := int(right["distance"])
+		if left_distance != right_distance:
+			return left_distance < right_distance
+		return int(left["character_runtime_id"]) < int(right["character_runtime_id"])
+	)
+	return int(candidates[0]["character_runtime_id"])
+
+
+func _shortest_route_distance(world_state: WorldState, from_location_runtime_id: int, destination_location_runtime_id: int) -> int:
+	if destination_location_runtime_id <= 0 or from_location_runtime_id == destination_location_runtime_id:
+		return 0
+	if from_location_runtime_id <= 0:
+		return -1
+	var pending: Array[Dictionary] = [{"location_runtime_id": from_location_runtime_id, "distance": 0}]
+	var best_distance: Dictionary = {from_location_runtime_id: 0}
+	while not pending.is_empty():
+		pending.sort_custom(func(left: Dictionary, right: Dictionary) -> bool: return int(left["distance"]) < int(right["distance"]))
+		var current: Dictionary = pending.pop_front()
+		var current_location_id := int(current["location_runtime_id"])
+		var current_distance := int(current["distance"])
+		if current_location_id == destination_location_runtime_id:
+			return current_distance
+		var location: Variant = world_state.map_state.get_location(current_location_id)
+		if location == null:
+			continue
+		var route_ids: Array[int] = location.route_runtime_ids.duplicate()
+		route_ids.sort()
+		for route_runtime_id: int in route_ids:
+			var route: Variant = world_state.map_state.get_route(route_runtime_id)
+			if route == null:
+				continue
+			var neighbor_id: int = route.to_location_runtime_id if route.from_location_runtime_id == current_location_id else route.from_location_runtime_id
+			var next_distance := current_distance + int(route.distance)
+			if not best_distance.has(neighbor_id) or next_distance < int(best_distance[neighbor_id]):
+				best_distance[neighbor_id] = next_distance
+				pending.append({"location_runtime_id": neighbor_id, "distance": next_distance})
+	return -1
 
 
 func _reservation_key_is_available(organization: Variant, reservation_key: String) -> bool:

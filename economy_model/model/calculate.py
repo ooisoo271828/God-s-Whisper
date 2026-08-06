@@ -11,8 +11,11 @@
 输出：output/*.csv + output/data.js（供网页呈现）
 """
 import csv
+import json
 import os
 from pathlib import Path
+
+from cultivation_supply import build as build_cultivation_supply
 
 BASE = Path(__file__).resolve().parent.parent  # economy_model/
 CONFIG = BASE / "config"
@@ -63,6 +66,9 @@ def main():
     nodes = load_csv("resource_nodes.csv")
     production = load_csv("territory_production.csv")
     cons = load_consumption()
+    cultivation_supply = build_cultivation_supply(BASE, OUTPUT)
+    cultivation_book_by_stage = {r["stage_id"]: r for r in cultivation_supply["books"]}
+    growth_book_stage_by_rank = {0: "to_qi", 1: "to_foundation", 2: "to_zifu"}
 
     # ---- 第一步：人口画像（按大境界分层）----
     share = realm_share_by_rank()
@@ -158,6 +164,7 @@ def main():
         # 反推修炼速度（修为/年）
         speed_per_year = expected_progress / cultivate_years
         speed_per_90d = speed_per_year / (365.0 / 90.0)
+        book_gate = cultivation_book_by_stage[growth_book_stage_by_rank[rank]]
         growth_rows.append({
             "rank": rank,
             "realm": r["display_name"],
@@ -167,6 +174,9 @@ def main():
             "expected_progress": round(expected_progress, 0),
             "speed_per_year": round(speed_per_year, 0),
             "speed_per_90d": round(speed_per_90d, 0),
+            "book_mastery_years": book_gate["expected_mastery_years"],
+            "book_gate_headroom_years": book_gate["headroom_years"],
+            "book_gate_status": "PASS" if book_gate["expected_mastery_years"] <= years else "FAIL",
         })
 
     # ---- 第三步半2：人口循环核算（补员 vs 死亡稳态）----
@@ -304,14 +314,13 @@ def main():
 
     # 野外资源点（修正3）：考虑采集率（空转/未采光）
     # 世界同时存在的资源点数：40 人世界 8x8=64 格地图，约 21 个节点（密度合理：平均3格一个）
-    node_counts = {"A": 3, "B": 6, "C": 12}  # 待校准（随地图/人口调整）
     # 每个节点每季度能被采集的次数（采光前），采集率 = 实际被采比例
     yearly_rice_supply_nodes = 0
     yearly_qi_supply_nodes = 0
     node_details = []
     for nd in nodes:
         tier = nd["node_tier"]
-        count = node_counts.get(tier, 1)
+        count = int(nd["node_count"])
         gather_rate = float(nd["gather_rate_assumed"])  # A90% B70% C60%
         capacity = int(nd["gather_capacity"])
         respawn_weeks = float(nd["respawn_weeks"])
@@ -552,7 +561,7 @@ def main():
         w.writerows(realm_rows)
 
     with open(OUTPUT / "growth_table.csv", "w", encoding="utf-8", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=["rank", "realm", "years", "break_years", "cultivate_years", "expected_progress", "speed_per_year", "speed_per_90d"])
+        w = csv.DictWriter(f, fieldnames=["rank", "realm", "years", "break_years", "cultivate_years", "expected_progress", "speed_per_year", "speed_per_90d", "book_mastery_years", "book_gate_headroom_years", "book_gate_status"])
         w.writeheader()
         w.writerows(growth_rows)
 
@@ -596,14 +605,24 @@ def main():
     js += "  ],\n"
     js += "  growth: [\n"
     for row in growth_rows:
-        js += "    {rank:%r, realm:%r, years:%r, break_years:%r, cultivate_years:%r, expected_progress:%r, speed_per_year:%r, speed_per_90d:%r},\n" % (
-            row["rank"], row["realm"], row["years"], row["break_years"], row["cultivate_years"], row["expected_progress"], row["speed_per_year"], row["speed_per_90d"])
+        js += "    {rank:%r, realm:%r, years:%r, break_years:%r, cultivate_years:%r, expected_progress:%r, speed_per_year:%r, speed_per_90d:%r, book_mastery_years:%r, book_gate_headroom_years:%r, book_gate_status:%r},\n" % (
+            row["rank"], row["realm"], row["years"], row["break_years"], row["cultivate_years"], row["expected_progress"], row["speed_per_year"], row["speed_per_90d"], row["book_mastery_years"], row["book_gate_headroom_years"], row["book_gate_status"])
     js += "  ],\n"
     js += "  knowledge: [\n"
     for row in knowledge_rows:
         js += "    {tier_from:%r, tier_to:%r, research_count:%r, tier_days:%r, cumulative_days:%r, per_research_gain:%r},\n" % (
             row["tier_from"], row["tier_to"], row["research_count"], row["tier_days"], row["cumulative_days"], row["per_research_gain"])
     js += "  ],\n"
+    js += "  cultivation_materials: " + json.dumps(cultivation_supply["materials"], ensure_ascii=False) + ",\n"
+    js += "  cultivation_books: " + json.dumps(cultivation_supply["books"], ensure_ascii=False) + ",\n"
+    js += "  cultivation_source_fit: " + json.dumps(cultivation_supply["source_fit"], ensure_ascii=False) + ",\n"
+    js += "  cultivation_path_lock_fit: " + json.dumps(cultivation_supply["path_lock_fit"], ensure_ascii=False) + ",\n"
+    js += "  cultivation_supply_checks: " + json.dumps(cultivation_supply["checks"], ensure_ascii=False) + ",\n"
+    js += "  cultivation_opportunities: " + json.dumps({
+        "resource_point": cultivation_supply["resource_opportunities"],
+        "challenge_point": cultivation_supply["challenge_opportunities"],
+    }, ensure_ascii=False) + ",\n"
+    js += "  cultivation_world_distribution: " + json.dumps(cultivation_supply["world_distribution"], ensure_ascii=False) + ",\n"
     js += "};\n"
     with open(OUTPUT / "data.js", "w", encoding="utf-8") as f:
         f.write(js)
@@ -618,7 +637,7 @@ def main():
         print(f"  {r['realm']} x{r['population']} 小节点{r['substage_requirements']} 大境{r['realm_break_progress']:.0f} 失败率{r['fail_rate']:.0f}% 攒满{r['years_to_full']}年")
     print("成长时间线（120年锚点 = 胎息+练气+筑基）:")
     for g in growth_rows:
-        print(f"  {g['realm']} {g['years']}年 (突破{g['break_years']}年+修炼{g['cultivate_years']}年) 期望修为{g['expected_progress']:.0f} → 速度{g['speed_per_year']:.0f}/年 ({g['speed_per_90d']:.0f}/90天)")
+        print(f"  {g['realm']} {g['years']}年 (突破{g['break_years']}年+修炼{g['cultivate_years']}年) 期望修为{g['expected_progress']:.0f} → 速度{g['speed_per_year']:.0f}/年 ({g['speed_per_90d']:.0f}/90天)，功法掌握约{g['book_mastery_years']:.2f}年，余量{g['book_gate_headroom_years']:.2f}年")
     print("资源点明细:")
     for nd in node_details:
         print(f"  {nd['tier']}级 x{nd['node_count']} 采集率{nd['gather_rate']:.0%} 年产出稻{nd['yearly_rice']:.0f}/炁{nd['yearly_qi']:.0f}")
@@ -648,6 +667,16 @@ def main():
     print("阶层分布:")
     print(f"  丰富{rich_count} / 够用{enough_count} / 不够用{scarce_count} (靶子: {cons['target_distribution_rich']:.0f}%/{cons['target_distribution_enough']:.0f}%/{cons['target_distribution_scarce']:.0f}%)")
     print(f"  人均修炼消耗{avg_rice_cost:.0f}/年 · 资源点人均份额{node_share_per_person:.0f}/年")
+    print("修炼突破物品与功法书持续投放:")
+    for row in cultivation_supply["materials"]:
+        print(f"  {row['display_name']} {row['material_class']}: 需求{row['yearly_demand']:.4f}/年 -> 供给{row['target_yearly_supply']:.4f}/年 ({row['coverage_ratio']:.2f}x)")
+    for row in cultivation_supply["books"]:
+        access = "基础修习书（不属于突破阶段池）" if row["expected_access_years"] == "" else f"凑齐4本约{row['expected_access_years']:.2f}年"
+        print(f"  {row['display_name']}: {row['book_type_count']}种, 新增{row['annual_new_books']:.4f}本/年, {access}")
+    print(f"  最高独立投放概率: {cultivation_supply['max_drop_probability']:.2%}")
+    print(f"  自动验算: {'PASS' if cultivation_supply['all_pass'] else 'FAIL'} ({sum(1 for r in cultivation_supply['checks'] if r['status'] == 'PASS')}/{len(cultivation_supply['checks'])})")
+    if not cultivation_supply["all_pass"]:
+        raise RuntimeError("修炼突破物品与功法书投放模型验算失败；详见 cultivation_supply_checks.csv")
     print(f"  组织弟子工资{salary_per_org_member:.0f}/年 + 任务{task_per_org_member:.0f}/年")
     print(f"输出: {OUTPUT}")
 

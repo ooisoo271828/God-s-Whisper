@@ -1,0 +1,39 @@
+check_id,status,actual,expected,detail
+minor_total,PASS,12,12,正式小阶段材料总数
+minor_distribution,PASS,6/4/2,6/4/2,升练气/筑基/紫府材料种数
+major_total,PASS,32,32,正式大境界材料总库
+recipe_entries,PASS,42,42,正式大境界配方项
+book_total,PASS,124,124,批次2新增实体书种数
+book_distribution,PASS,40/40/28/16,40/40/28/16,胎息/练气/筑基/紫府书种数
+stage_pools,PASS,12 pools/120 entries,12 pools/120 entries,每池10本
+stage_pool_shape,PASS,10/10/10/10/10/10/10/10/10/10/10/10,12 pools x 10,每个阶段池必须恰好10项
+current_stage_pool_semantics,PASS,PASS,target realm rank = book realm rank + 1,阶段池只使用当前境界功法
+breakthrough_book_closure,PASS,84 total/40/28/16,84 total/40/28/16,突破阶段池去重书籍闭合
+book_library_closure,PASS,12/12/16,12/12/16,未进入后续过渡池的正式书仍纳入持续投放
+challenge_distribution,PASS,3/6/12,3/6/12,A/B/C挑战点数量
+challenge_world_density,PASS,21 points/3.05 cells,21 points/<=4 cells,8×8世界挑战点空间密度
+path_pool_structure,PASS,12 pools,每池6本道途+4本共享,道途阶段池结构
+path_lock_rate,PASS,0/12,0/12,结构性卡点率（预计掌握时间超出阶段预算）
+coverage_to_qi_minor,PASS,1.5,1.5,升练气 minor供给缓冲
+share_to_qi_minor,PASS,1.0,1.0,两条稳定来源占比
+coverage_to_qi_major,PASS,1.25,1.25,升练气 major供给缓冲
+share_to_qi_major,PASS,1.0,1.0,两条稳定来源占比
+coverage_to_foundation_minor,PASS,1.5,1.5,升筑基 minor供给缓冲
+share_to_foundation_minor,PASS,1.0,1.0,两条稳定来源占比
+coverage_to_foundation_major,PASS,1.25,1.25,升筑基 major供给缓冲
+share_to_foundation_major,PASS,1.0,1.0,两条稳定来源占比
+coverage_to_zifu_minor,PASS,1.5,1.5,升紫府 minor供给缓冲
+share_to_zifu_minor,PASS,1.0,1.0,两条稳定来源占比
+coverage_to_zifu_major,PASS,1.25,1.25,升紫府 major供给缓冲
+share_to_zifu_major,PASS,1.0,1.0,两条稳定来源占比
+share_to_qi_book,PASS,1.0,1.0,功法书两条稳定来源占比
+book_access_to_qi,PASS,7.47,<= 20.0,阶段池凑齐并掌握4本预计时间
+share_terminal_qi_books_book,PASS,1.0,1.0,功法书两条稳定来源占比
+share_to_foundation_book,PASS,1.0,1.0,功法书两条稳定来源占比
+book_access_to_foundation,PASS,9.31,<= 40.0,阶段池凑齐并掌握4本预计时间
+share_terminal_foundation_books_book,PASS,1.0,1.0,功法书两条稳定来源占比
+share_to_zifu_book,PASS,1.0,1.0,功法书两条稳定来源占比
+book_access_to_zifu,PASS,16.21,<= 60.0,阶段池凑齐并掌握4本预计时间
+share_terminal_zifu_books_book,PASS,1.0,1.0,功法书两条稳定来源占比
+growth_book_gate,PASS,to_qi:7.47/20.0/to_foundation:9.31/40.0/to_zifu:16.21/60.0,各阶段预计掌握时间 <= 20/40/60年,120年成长锚点的功法门槛余量
+max_drop_probability,PASS,0.098765,<= 0.35,所有类别使用独立投放判定
