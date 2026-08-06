@@ -182,6 +182,139 @@ static func path_days(route: Array[Vector2i], days_per_sub: float = DAYS_PER_SUB
 	return total
 
 
+# ----------------------------------------------------------------------------
+# 6B.3 路径缓存（纯派生数据，不进存档、不进状态哈希）
+# 仅缓存"无阻挡"的默认地形路径；带 is_blocked 的调用一律绕过缓存。
+# 有界：超过 CACHE_CAPACITY 时按插入顺序淘汰最早的一半，避免 1600×1600 无界膨胀。
+# 确定性保证：缓存命中返回的是 find_path 的等值副本，调用方拿到的永远是独立数组。
+# ----------------------------------------------------------------------------
+const PATH_CACHE_CAPACITY: int = 4096
+
+static var _path_cache: Dictionary = {}
+static var _path_cache_order: Array[String] = []
+static var _path_cache_hits: int = 0
+static var _path_cache_misses: int = 0
+
+
+static func _path_cache_key(start: Vector2i, goal: Vector2i) -> String:
+	return "%d,%d|%d,%d" % [start.x, start.y, goal.x, goal.y]
+
+
+## 带缓存的路径查询。语义与 find_path 完全一致，只是复用已算结果。
+static func find_path_cached(start: Vector2i, goal: Vector2i, is_blocked: Callable = Callable()) -> Array[Vector2i]:
+	if is_blocked.is_valid():
+		# 阻挡集合是外部可变输入，缓存会失真：直接透传。
+		return find_path(start, goal, is_blocked)
+	var key: String = _path_cache_key(start, goal)
+	if _path_cache.has(key):
+		_path_cache_hits += 1
+		return _copy_path(_path_cache[key])
+	_path_cache_misses += 1
+	var path: Array[Vector2i] = find_path(start, goal)
+	_path_cache[key] = _copy_path(path)
+	_path_cache_order.append(key)
+	if _path_cache_order.size() > PATH_CACHE_CAPACITY:
+		_evict_path_cache_half()
+	return path
+
+
+static func _copy_path(src: Array[Vector2i]) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for p: Vector2i in src:
+		out.append(p)
+	return out
+
+
+static func _evict_path_cache_half() -> void:
+	var drop: int = _path_cache_order.size() / 2
+	for i in range(drop):
+		_path_cache.erase(_path_cache_order[i])
+	_path_cache_order = _path_cache_order.slice(drop)
+
+
+## 地图/阻挡/存档读入等任何可能改变可通行性的时机必须调用。
+static func clear_path_cache() -> void:
+	_path_cache.clear()
+	_path_cache_order.clear()
+	_path_cache_hits = 0
+	_path_cache_misses = 0
+
+
+## 观测用（健康度量 6B.8 采集），不参与任何权威判定。
+static func path_cache_stats() -> Dictionary:
+	return {
+		"size": _path_cache.size(),
+		"capacity": PATH_CACHE_CAPACITY,
+		"hits": _path_cache_hits,
+		"misses": _path_cache_misses,
+	}
+
+
+# ----------------------------------------------------------------------------
+# 6B.3 有界候选查询：禁止"全图 1600 亚格线性扫描"式的候选枚举。
+# ----------------------------------------------------------------------------
+## 以 center 为心、radius 为半径的亚格包围盒（已按 40×40 边界夹紧）。
+static func bounded_subgrid_range(cx: int, cy: int, radius: int) -> Rect2i:
+	var r: int = maxi(radius, 0)
+	var x0: int = maxi(cx - r, 0)
+	var y0: int = maxi(cy - r, 0)
+	var x1: int = mini(cx + r, SUBGRID_GRID - 1)
+	var y1: int = mini(cy + r, SUBGRID_GRID - 1)
+	if x1 < x0 or y1 < y0:
+		return Rect2i(0, 0, 0, 0)
+	return Rect2i(x0, y0, x1 - x0 + 1, y1 - y0 + 1)
+
+
+## 半径内所有合法亚格，行序（y 升序、同 y 内 x 升序）确定枚举。
+## metric="manhattan"（默认，与 can_interact/can_perceive 同度量）或 "chebyshev"（整块包围盒）。
+static func subgrids_within_radius(cx: int, cy: int, radius: int, metric: String = "manhattan") -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var box: Rect2i = bounded_subgrid_range(cx, cy, radius)
+	if box.size.x <= 0 or box.size.y <= 0:
+		return out
+	for y in range(box.position.y, box.position.y + box.size.y):
+		for x in range(box.position.x, box.position.x + box.size.x):
+			if metric == "manhattan" and manhattan_subgrid(cx, cy, x, y) > radius:
+				continue
+			out.append(Vector2i(x, y))
+	return out
+
+
+## 半径内覆盖到的宏格集合（领土/经济聚合查询用），按 (my, mx) 行序去重。
+static func macros_within_subgrid_radius(cx: int, cy: int, radius: int) -> Array[Vector2i]:
+	var box: Rect2i = bounded_subgrid_range(cx, cy, radius)
+	var out: Array[Vector2i] = []
+	if box.size.x <= 0 or box.size.y <= 0:
+		return out
+	var m0: Vector2i = subgrid_to_macro(box.position.x, box.position.y)
+	var m1: Vector2i = subgrid_to_macro(box.position.x + box.size.x - 1, box.position.y + box.size.y - 1)
+	for my in range(m0.y, m1.y + 1):
+		for mx in range(m0.x, m1.x + 1):
+			out.append(Vector2i(mx, my))
+	return out
+
+
+# ----------------------------------------------------------------------------
+# 6B.4 移动工作量换算（唯一权威）
+# 所有移动 Job（计划驱动 / 组织任务驱动）都必须经此换算，禁止各自用 route.distance。
+# 口径：亚格路径耗时（6 日/亚格基准，对角 √2）× 1440 分钟/日。
+# ----------------------------------------------------------------------------
+const MINUTES_PER_STANDARD_DAY: int = 1440
+
+
+## 起止亚格 -> 移动 Job 工作量（分钟）。
+## 有路径：逐段 √2 累加；无路径（理论上仅越界/全阻挡）：退化为曼哈顿直线估算，
+## 保证永不返回 0，避免出现零工作量 Job 造成的调度死循环。
+static func travel_workload_minutes(start: Vector2i, goal: Vector2i, days_per_sub: float = DAYS_PER_SUBGRID_BASE) -> int:
+	var path: Array[Vector2i] = find_path_cached(start, goal)
+	var days: float = 0.0
+	if path.is_empty():
+		days = float(manhattan_subgrid(start.x, start.y, goal.x, goal.y)) * days_per_sub
+	else:
+		days = path_days(path, days_per_sub)
+	return maxi(1, ceili(days * float(MINUTES_PER_STANDARD_DAY)))
+
+
 ## 沿已规划路径，按已行进天数返回当前所在亚格（用于移动途中的权威位置表达）。
 ## traveled_days <= 0 返回起点；超过路径总长返回终点。无路径返回 (-1,-1)。
 static func path_position_at_days(path: Array[Vector2i], traveled_days: float, days_per_sub: float = DAYS_PER_SUBGRID_BASE) -> Vector2i:

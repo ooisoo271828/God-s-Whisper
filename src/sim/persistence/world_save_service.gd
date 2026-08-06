@@ -4,6 +4,7 @@ extends RefCounted
 const FORMAT_ID: String = "gods-whisper-world-save"
 const SAVE_SCHEMA_VERSION: int = 5
 
+const SPATIAL_GRID_SCRIPT := preload("res://src/sim/state/map/spatial_grid_service.gd")
 const CELL_SCRIPT := preload("res://src/sim/state/map/map_cell_state.gd")
 const LOCATION_SCRIPT := preload("res://src/sim/state/map/location_state.gd")
 const ROUTE_SCRIPT := preload("res://src/sim/state/map/route_state.gd")
@@ -173,6 +174,9 @@ func _restore_map(world: WorldState, data: Dictionary, errors: Array[String]) ->
 		var route := ROUTE_SCRIPT.new()
 		_assign(route, raw)
 		if not world.map_state.add_route(route): errors.append("读档重建路线失败：%s。" % raw.get("runtime_id", 0))
+	# 6B.3：派生索引与路径缓存不入档，读档后统一重建/清空，杜绝跨档串味。
+	world.map_state.rebuild_spatial_index()
+	SPATIAL_GRID_SCRIPT.clear_path_cache()
 
 
 func _restore_characters(world: WorldState, values: Array, errors: Array[String]) -> void:

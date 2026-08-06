@@ -1211,6 +1211,13 @@ func _format_event(event: DomainEvent) -> String:
 				event.structured_payload.get("month_index", 0),
 				JSON.stringify(event.structured_payload.get("counts", {})),
 			]
+		&"character_movement_repair_failed":
+			return "[事件#%d] 月份#%d人物移动中断（目标地点#%d 不可达）：%s。" % [
+				event.event_id,
+				event.structured_payload.get("month_index", 0),
+				event.structured_payload.get("target_location_runtime_id", 0),
+				event.result_code,
+			]
 		&"wilderness_challenge_resolved":
 			return "[事件#%d] 人物完成野外挑战%s：%s。" % [
 				event.event_id,

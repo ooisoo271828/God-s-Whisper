@@ -45,8 +45,8 @@ func run() -> Array[String]:
 		failures.append("默认M1场景应通过专用校验并进入配置目录。")
 	else:
 		_expect_equal(failures, scenario.get("cells", []).size(), 64, "默认M1场景应有64格。")
-		_expect_equal(failures, scenario.get("locations", []).size(), 76, "默认M1场景应有76个地点。")
-		_expect_equal(failures, scenario.get("routes", []).size(), 124, "默认M1场景应有124条路线。")
+		_expect_equal(failures, scenario.get("locations", []).size(), 115, "默认M1场景应有115个地点。")
+		_expect_equal(failures, scenario.get("routes", []).size(), 163, "默认M1场景应有163条路线。")
 		_expect_equal(failures, scenario.get("organizations", []).size(), 4, "默认M1场景应有4个宗门。")
 		_expect_equal(failures, scenario.get("characters", []).size(), 40, "默认M1场景应有40个人物。")
 		_expect_equal(failures, scenario.get("initial_items", []).size(), 5, "M4.4默认场景应有一本功法书和四枚宗门阵基。")

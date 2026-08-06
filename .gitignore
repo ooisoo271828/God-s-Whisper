@@ -2,7 +2,7 @@
 .agents/
 .codex/
 .reasonix/
-reasonix.toml
+.workbuddy/
 .idea/
 .vscode/
 

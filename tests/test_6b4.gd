@@ -2,6 +2,7 @@ extends SceneTree
 
 const TEST_SUITES: Array[Script] = [
 	preload("res://tests/unit/test_spatial_movement.gd"),
+	preload("res://tests/unit/test_spatial_movement_repair.gd"),
 ]
 
 func _init() -> void:

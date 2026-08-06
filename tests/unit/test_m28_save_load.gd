@@ -37,7 +37,7 @@ func _test_mid_month_file_roundtrip(failures: Array[String]) -> void:
 		_expect_equal(failures, restored.calculate_state_hash(), expected_hash, "月中读档必须恢复完全相同的权威哈希。")
 		_expect_equal(failures, restored.get_flow_control_state(), expected_flow, "月中读档必须恢复同一月份、阶段和流程状态。")
 		_expect_equal(failures, restored.get_character_summaries().size(), 40, "读档后人物集合索引应完整重建。")
-		_expect_equal(failures, restored.get_map_overview().location_count, 76, "读档后地图地点索引应完整重建。")
+		_expect_equal(failures, restored.get_map_overview().location_count, 115, "读档后地图地点索引应完整重建。")
 		var organizations: Array[RefCounted] = restored.get_organization_summaries()
 		_expect_equal(failures, organizations.size(), 4, "读档后宗门集合索引应完整重建。")
 		var organization_detail: RefCounted = restored.get_organization_detail(organizations[0].runtime_id)

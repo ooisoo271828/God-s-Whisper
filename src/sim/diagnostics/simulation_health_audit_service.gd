@@ -1,12 +1,33 @@
 class_name SimulationHealthAuditService
 extends RefCounted
 
+const SGS := preload("res://src/sim/state/map/spatial_grid_service.gd")
+
 const MINUTES_PER_STANDARD_MONTH: int = 30 * 1440
 const LONG_RUNNING_JOB_WARNING_MONTHS: int = 12
 const LONG_RUNNING_JOB_FAILURE_MONTHS: int = 24
 const DOMINANT_ACTION_WARNING_RATIO: float = 0.70
 const FEED_GENERAL_WARNING_RATIO: float = 0.70
 const FEED_REPETITION_WARNING_RATIO: float = 0.60
+
+# 6B.8 空间健康度量：行为时间三大支柱（1:1:1 设计思想），移动为子过程单列。
+const PILLAR_CULTIVATION_JOB_TYPES: Array[StringName] = [
+	&"cultivate", &"recover", &"substage_breakthrough", &"realm_breakthrough",
+]
+const PILLAR_ACQUISITION_JOB_TYPES: Array[StringName] = [
+	&"gather_resource", &"wilderness_challenge", &"study_technique", &"write_technique",
+	&"organization_task_pickup", &"organization_task_deliver", &"routine",
+]
+const PILLAR_SOCIAL_JOB_TYPES: Array[StringName] = [
+	&"socialize", &"information", &"organization_management",
+]
+const MOVEMENT_TIME_WARNING_RATIO: float = 0.35
+const MOVEMENT_TIME_FAILURE_RATIO: float = 0.70
+const IN_TRANSIT_WARNING_RATIO: float = 0.50
+const PILLAR_BALANCE_WARNING_RATIO: float = 0.60
+const LOCATION_UTILIZATION_WARNING_RATIO: float = 0.20
+const PATH_CACHE_HIT_WARNING_RATIO: float = 0.30
+const PATH_CACHE_QUERY_SAMPLE_FLOOR: int = 500
 
 
 func build_report(session: RefCounted, months: int = 24) -> Dictionary:
@@ -37,6 +58,7 @@ func build_report(session: RefCounted, months: int = 24) -> Dictionary:
 	_audit_organizations(session, overview.absolute_sim_tick, report)
 	_audit_m4_metrics(session, report)
 	_audit_m5_metrics(session, report)
+	_audit_spatial_metrics(session, report)
 	_finalize_status(report)
 	return report
 
@@ -75,7 +97,37 @@ func format_markdown(report: Dictionary) -> String:
 			int(metrics.get("total_rumors_heard_by_characters", 0)), int(metrics.get("total_knowledge_entries", 0)),
 			int(metrics.get("active_combat_count", 0)),
 		],
+		"- 行为时间：修炼 %.1f%% / 资源功法装备 %.1f%% / 社交换信息 %.1f%%（移动另占总时长 %.1f%%）" % [
+			100.0 * float(metrics.get("pillar_ratio_cultivation", 0.0)),
+			100.0 * float(metrics.get("pillar_ratio_acquisition", 0.0)),
+			100.0 * float(metrics.get("pillar_ratio_social", 0.0)),
+			100.0 * float(metrics.get("movement_time_ratio", 0.0)),
+		],
+		"- 行为次数：修炼 %d(%.1f%%) / 资源功法装备 %d(%.1f%%) / 社交换信息 %d(%.1f%%)" % [
+			int(metrics.get("behavior_count_cultivation", 0)), 100.0 * float(metrics.get("pillar_count_ratio_cultivation", 0.0)),
+			int(metrics.get("behavior_count_acquisition", 0)), 100.0 * float(metrics.get("pillar_count_ratio_acquisition", 0.0)),
+			int(metrics.get("behavior_count_social", 0)), 100.0 * float(metrics.get("pillar_count_ratio_social", 0.0)),
+		],
+		"- 空间：移动 Job %d（失败 %d）；在途 %d 人（%.1f%%）；地点利用 %d/%d；占用亚格 %d；热点地点 %d 聚 %d 人" % [
+			int(metrics.get("move_job_count", 0)), int(metrics.get("move_job_failed_count", 0)),
+			int(metrics.get("in_transit_character_count", 0)), 100.0 * float(metrics.get("in_transit_ratio", 0.0)),
+			int(metrics.get("occupied_location_count", 0)), int(metrics.get("location_count", 0)),
+			int(metrics.get("occupied_subgrid_count", 0)),
+			int(metrics.get("hotspot_location_runtime_id", 0)), int(metrics.get("hotspot_character_count", 0)),
+		],
+		"- 路径缓存：查询 %d 次，命中率 %.1f%%，驻留 %d 条；Job 记录累计 %d 条" % [
+			int(metrics.get("path_query_count", 0)), 100.0 * float(metrics.get("path_cache_hit_ratio", 0.0)),
+			int(metrics.get("path_cache_size", 0)), int(metrics.get("spatial_job_record_count", 0)),
+		],
 	]
+	var move_failure_reasons: Dictionary = metrics.get("move_failure_reasons", {})
+	if not move_failure_reasons.is_empty():
+		var reason_keys: Array = move_failure_reasons.keys()
+		reason_keys.sort()
+		var reason_parts: Array[String] = []
+		for raw_reason: Variant in reason_keys:
+			reason_parts.append("%s×%d" % [String(raw_reason), int(move_failure_reasons[raw_reason])])
+		lines.append("- 移动失败原因分布：%s" % "；".join(reason_parts))
 	_append_markdown_findings(lines, "失败", report.get("failures", []))
 	_append_markdown_findings(lines, "警告", report.get("warnings", []))
 	return "\n".join(lines) + "\n"
@@ -309,6 +361,149 @@ func _audit_m5_metrics(session: RefCounted, report: Dictionary) -> void:
 	if world != null and world.combat_service != null:
 		combat_count = world.combat_service.get_active_combat_count()
 	metrics["active_combat_count"] = combat_count
+
+
+## 6B.8 空间健康度量：移动时间预算、在途比例、失败原因分布、路径缓存、地点利用率与热点。
+## 只读：不得触碰随机流、不得写入权威状态、不得调用会改写路径缓存的查询。
+func _audit_spatial_metrics(session: RefCounted, report: Dictionary) -> void:
+	var metrics: Dictionary = report["metrics"]
+	var world: Variant = _access_world(session)
+	if world == null:
+		return
+	var cultivation_minutes: int = 0
+	var acquisition_minutes: int = 0
+	var social_minutes: int = 0
+	var other_minutes: int = 0
+	var movement_minutes: int = 0
+	var cultivation_count: int = 0
+	var acquisition_count: int = 0
+	var social_count: int = 0
+	var other_count: int = 0
+	var move_job_total: int = 0
+	var move_job_failed: int = 0
+	var alive_count: int = 0
+	var in_transit_count: int = 0
+	var job_record_total: int = 0
+	var move_failure_reasons: Dictionary = {}
+	var occupancy: Dictionary = {}
+	var occupied_subgrids: Dictionary = {}
+	for character_runtime_id: int in world.characters.get_runtime_ids():
+		var character: Variant = world.characters.get_character(character_runtime_id)
+		if character == null or character.life_state != &"alive":
+			continue
+		alive_count += 1
+		var location_key: String = str(character.location_runtime_id)
+		occupancy[location_key] = int(occupancy.get(location_key, 0)) + 1
+		occupied_subgrids[SGS.subgrid_key(character.subgrid_x, character.subgrid_y)] = true
+		if character.decision_state == null:
+			continue
+		var foreground_job_runtime_id: int = character.decision_state.foreground_job_runtime_id
+		for raw_job: Variant in character.decision_state.jobs:
+			var job_type: StringName = raw_job.job_type
+			var status: StringName = raw_job.status
+			var spent: int = maxi(0, mini(int(raw_job.progress), int(raw_job.workload)))
+			job_record_total += 1
+			if job_type == &"move":
+				movement_minutes += spent
+				move_job_total += 1
+				if status == &"failed":
+					move_job_failed += 1
+					var reason: String = String(raw_job.result_code)
+					if reason.is_empty():
+						reason = "unspecified"
+					move_failure_reasons[reason] = int(move_failure_reasons.get(reason, 0)) + 1
+				if status == &"running" and int(raw_job.runtime_id) == foreground_job_runtime_id:
+					in_transit_count += 1
+			elif PILLAR_CULTIVATION_JOB_TYPES.has(job_type):
+				cultivation_minutes += spent
+				cultivation_count += 1
+			elif PILLAR_ACQUISITION_JOB_TYPES.has(job_type):
+				acquisition_minutes += spent
+				acquisition_count += 1
+			elif PILLAR_SOCIAL_JOB_TYPES.has(job_type):
+				social_minutes += spent
+				social_count += 1
+			else:
+				other_minutes += spent
+				other_count += 1
+	var pillar_total: int = cultivation_minutes + acquisition_minutes + social_minutes + other_minutes
+	var grand_total: int = pillar_total + movement_minutes
+	metrics["spatial_alive_character_count"] = alive_count
+	metrics["spatial_job_record_count"] = job_record_total
+	metrics["behavior_minutes_cultivation"] = cultivation_minutes
+	metrics["behavior_minutes_acquisition"] = acquisition_minutes
+	metrics["behavior_minutes_social"] = social_minutes
+	metrics["behavior_minutes_other"] = other_minutes
+	metrics["behavior_minutes_movement"] = movement_minutes
+	metrics["behavior_minutes_total"] = grand_total
+	var movement_ratio: float = 0.0 if grand_total <= 0 else float(movement_minutes) / float(grand_total)
+	metrics["movement_time_ratio"] = movement_ratio
+	metrics["pillar_ratio_cultivation"] = 0.0 if pillar_total <= 0 else float(cultivation_minutes) / float(pillar_total)
+	metrics["pillar_ratio_acquisition"] = 0.0 if pillar_total <= 0 else float(acquisition_minutes) / float(pillar_total)
+	metrics["pillar_ratio_social"] = 0.0 if pillar_total <= 0 else float(social_minutes) / float(pillar_total)
+	# 次数口径：与分钟口径并列，用于区分"修炼单次太长"与"根本不发生该类行为"。
+	var pillar_count_total: int = cultivation_count + acquisition_count + social_count + other_count
+	metrics["behavior_count_cultivation"] = cultivation_count
+	metrics["behavior_count_acquisition"] = acquisition_count
+	metrics["behavior_count_social"] = social_count
+	metrics["behavior_count_other"] = other_count
+	metrics["pillar_count_ratio_cultivation"] = 0.0 if pillar_count_total <= 0 else float(cultivation_count) / float(pillar_count_total)
+	metrics["pillar_count_ratio_acquisition"] = 0.0 if pillar_count_total <= 0 else float(acquisition_count) / float(pillar_count_total)
+	metrics["pillar_count_ratio_social"] = 0.0 if pillar_count_total <= 0 else float(social_count) / float(pillar_count_total)
+	var in_transit_ratio: float = 0.0 if alive_count <= 0 else float(in_transit_count) / float(alive_count)
+	metrics["in_transit_character_count"] = in_transit_count
+	metrics["in_transit_ratio"] = in_transit_ratio
+	metrics["move_job_count"] = move_job_total
+	metrics["move_job_failed_count"] = move_job_failed
+	metrics["move_failure_reasons"] = move_failure_reasons
+	var location_total: int = world.map_state.get_location_count()
+	var occupied_locations: int = occupancy.size()
+	var hotspot: Dictionary = _dominant_count(occupancy)
+	metrics["location_count"] = location_total
+	metrics["occupied_location_count"] = occupied_locations
+	metrics["location_utilization_ratio"] = 0.0 if location_total <= 0 else float(occupied_locations) / float(location_total)
+	metrics["occupied_subgrid_count"] = occupied_subgrids.size()
+	metrics["hotspot_location_runtime_id"] = String(hotspot["key"]).to_int()
+	metrics["hotspot_character_count"] = int(hotspot["count"])
+	var cache: Dictionary = SGS.path_cache_stats()
+	var hits: int = int(cache.get("hits", 0))
+	var misses: int = int(cache.get("misses", 0))
+	var queries: int = hits + misses
+	metrics["path_cache_size"] = int(cache.get("size", 0))
+	metrics["path_query_count"] = queries
+	metrics["path_cache_hits"] = hits
+	metrics["path_cache_misses"] = misses
+	metrics["path_cache_hit_ratio"] = 0.0 if queries <= 0 else float(hits) / float(queries)
+	_evaluate_spatial_findings(report, metrics)
+
+
+func _evaluate_spatial_findings(report: Dictionary, metrics: Dictionary) -> void:
+	var warnings: Array[String] = report["warnings"]
+	var failures: Array[String] = report["failures"]
+	var movement_ratio: float = float(metrics.get("movement_time_ratio", 0.0))
+	if movement_ratio > MOVEMENT_TIME_FAILURE_RATIO:
+		failures.append("移动占用了 %.1f%% 的行为时间，世界已被赶路淹没。" % [100.0 * movement_ratio])
+	elif movement_ratio > MOVEMENT_TIME_WARNING_RATIO:
+		warnings.append("移动时间占比 %.1f%%，高于 %.0f%% 的预算警戒线。" % [100.0 * movement_ratio, 100.0 * MOVEMENT_TIME_WARNING_RATIO])
+	var in_transit_ratio: float = float(metrics.get("in_transit_ratio", 0.0))
+	if in_transit_ratio > IN_TRANSIT_WARNING_RATIO:
+		warnings.append("同一时刻 %.1f%% 的人物处于在途状态。" % [100.0 * in_transit_ratio])
+	var pillars: Array = [
+		["修炼升阶", float(metrics.get("pillar_ratio_cultivation", 0.0))],
+		["资源功法装备", float(metrics.get("pillar_ratio_acquisition", 0.0))],
+		["社交换信息", float(metrics.get("pillar_ratio_social", 0.0))],
+	]
+	for entry: Array in pillars:
+		if float(entry[1]) > PILLAR_BALANCE_WARNING_RATIO:
+			warnings.append("行为时间三大块偏离 1:1:1 设计思想：%s 占 %.1f%%。" % [String(entry[0]), 100.0 * float(entry[1])])
+	var location_total: int = int(metrics.get("location_count", 0))
+	var utilization: float = float(metrics.get("location_utilization_ratio", 0.0))
+	if location_total > 0 and utilization < LOCATION_UTILIZATION_WARNING_RATIO:
+		warnings.append("仅 %.1f%% 的地点有人驻留，地图利用率偏低。" % [100.0 * utilization])
+	var queries: int = int(metrics.get("path_query_count", 0))
+	var hit_ratio: float = float(metrics.get("path_cache_hit_ratio", 0.0))
+	if queries >= PATH_CACHE_QUERY_SAMPLE_FLOOR and hit_ratio < PATH_CACHE_HIT_WARNING_RATIO:
+		warnings.append("路径缓存命中率 %.1f%%（查询 %d 次），低于 %.0f%% 预算。" % [100.0 * hit_ratio, queries, 100.0 * PATH_CACHE_HIT_WARNING_RATIO])
 
 
 func _access_world(session: RefCounted) -> Variant:

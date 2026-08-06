@@ -1131,7 +1131,8 @@
       "is_primary": false,
       "content_tags": [
         "future_resource",
-        "future_challenge"
+        "future_challenge",
+        "resource_tier_a"
       ]
     },
     {
@@ -1141,7 +1142,8 @@
       "display_name": "焚风台",
       "is_primary": false,
       "content_tags": [
-        "future_challenge"
+        "future_challenge",
+        "challenge_tier_a"
       ]
     },
     {
@@ -1151,8 +1153,516 @@
       "display_name": "寒渊潭",
       "is_primary": false,
       "content_tags": [
-        "future_hanyuan_path"
+        "future_hanyuan_path",
+        "resource_tier_a"
       ]
+    },
+    {
+      "location_id": "location_challenge_a_x0_y7",
+      "cell_id": "cell_x0_y7",
+      "location_type": "challenge_site",
+      "display_name": "断岗凶穴",
+      "is_primary": false,
+      "content_tags": [
+        "challenge_tier_a",
+        "wilderness_content"
+      ],
+      "subgrid_x": 4,
+      "subgrid_y": 39
+    },
+    {
+      "location_id": "location_challenge_a_x6_y7",
+      "cell_id": "cell_x6_y7",
+      "location_type": "challenge_site",
+      "display_name": "寒溪凶穴",
+      "is_primary": false,
+      "content_tags": [
+        "challenge_tier_a",
+        "wilderness_content"
+      ],
+      "subgrid_x": 34,
+      "subgrid_y": 39
+    },
+    {
+      "location_id": "location_challenge_b_x0_y0",
+      "cell_id": "cell_x0_y0",
+      "location_type": "challenge_site",
+      "display_name": "青崖险径",
+      "is_primary": false,
+      "content_tags": [
+        "challenge_tier_b",
+        "wilderness_content"
+      ],
+      "subgrid_x": 4,
+      "subgrid_y": 4
+    },
+    {
+      "location_id": "location_challenge_b_x0_y3",
+      "cell_id": "cell_x0_y3",
+      "location_type": "challenge_site",
+      "display_name": "雾泽险径",
+      "is_primary": false,
+      "content_tags": [
+        "challenge_tier_b",
+        "wilderness_content"
+      ],
+      "subgrid_x": 4,
+      "subgrid_y": 19
+    },
+    {
+      "location_id": "location_challenge_b_x3_y3",
+      "cell_id": "cell_x3_y3",
+      "location_type": "challenge_site",
+      "display_name": "流沙险径",
+      "is_primary": false,
+      "content_tags": [
+        "challenge_tier_b",
+        "wilderness_content"
+      ],
+      "subgrid_x": 19,
+      "subgrid_y": 19
+    },
+    {
+      "location_id": "location_challenge_b_x3_y6",
+      "cell_id": "cell_x3_y6",
+      "location_type": "challenge_site",
+      "display_name": "赤壁险径",
+      "is_primary": false,
+      "content_tags": [
+        "challenge_tier_b",
+        "wilderness_content"
+      ],
+      "subgrid_x": 19,
+      "subgrid_y": 34
+    },
+    {
+      "location_id": "location_challenge_b_x4_y0",
+      "cell_id": "cell_x4_y0",
+      "location_type": "challenge_site",
+      "display_name": "古松险径",
+      "is_primary": false,
+      "content_tags": [
+        "challenge_tier_b",
+        "wilderness_content"
+      ],
+      "subgrid_x": 24,
+      "subgrid_y": 4
+    },
+    {
+      "location_id": "location_challenge_b_x5_y4",
+      "cell_id": "cell_x5_y4",
+      "location_type": "challenge_site",
+      "display_name": "碧潭险径",
+      "is_primary": false,
+      "content_tags": [
+        "challenge_tier_b",
+        "wilderness_content"
+      ],
+      "subgrid_x": 29,
+      "subgrid_y": 24
+    },
+    {
+      "location_id": "location_challenge_c_x1_y0",
+      "cell_id": "cell_x1_y0",
+      "location_type": "challenge_site",
+      "display_name": "流沙试炼地",
+      "is_primary": false,
+      "content_tags": [
+        "challenge_tier_c",
+        "wilderness_content"
+      ],
+      "subgrid_x": 9,
+      "subgrid_y": 4
+    },
+    {
+      "location_id": "location_challenge_c_x1_y2",
+      "cell_id": "cell_x1_y2",
+      "location_type": "challenge_site",
+      "display_name": "黑石试炼地",
+      "is_primary": false,
+      "content_tags": [
+        "challenge_tier_c",
+        "wilderness_content"
+      ],
+      "subgrid_x": 9,
+      "subgrid_y": 14
+    },
+    {
+      "location_id": "location_challenge_c_x1_y4",
+      "cell_id": "cell_x1_y4",
+      "location_type": "challenge_site",
+      "display_name": "断岗试炼地",
+      "is_primary": false,
+      "content_tags": [
+        "challenge_tier_c",
+        "wilderness_content"
+      ],
+      "subgrid_x": 9,
+      "subgrid_y": 24
+    },
+    {
+      "location_id": "location_challenge_c_x2_y5",
+      "cell_id": "cell_x2_y5",
+      "location_type": "challenge_site",
+      "display_name": "龙脊试炼地",
+      "is_primary": false,
+      "content_tags": [
+        "challenge_tier_c",
+        "wilderness_content"
+      ],
+      "subgrid_x": 14,
+      "subgrid_y": 29
+    },
+    {
+      "location_id": "location_challenge_c_x2_y7",
+      "cell_id": "cell_x2_y7",
+      "location_type": "challenge_site",
+      "display_name": "荒丘试炼地",
+      "is_primary": false,
+      "content_tags": [
+        "challenge_tier_c",
+        "wilderness_content"
+      ],
+      "subgrid_x": 14,
+      "subgrid_y": 39
+    },
+    {
+      "location_id": "location_challenge_c_x4_y5",
+      "cell_id": "cell_x4_y5",
+      "location_type": "challenge_site",
+      "display_name": "星陨试炼地",
+      "is_primary": false,
+      "content_tags": [
+        "challenge_tier_c",
+        "wilderness_content"
+      ],
+      "subgrid_x": 24,
+      "subgrid_y": 29
+    },
+    {
+      "location_id": "location_challenge_c_x4_y7",
+      "cell_id": "cell_x4_y7",
+      "location_type": "challenge_site",
+      "display_name": "雾泽试炼地",
+      "is_primary": false,
+      "content_tags": [
+        "challenge_tier_c",
+        "wilderness_content"
+      ],
+      "subgrid_x": 24,
+      "subgrid_y": 39
+    },
+    {
+      "location_id": "location_challenge_c_x5_y2",
+      "cell_id": "cell_x5_y2",
+      "location_type": "challenge_site",
+      "display_name": "古松试炼地",
+      "is_primary": false,
+      "content_tags": [
+        "challenge_tier_c",
+        "wilderness_content"
+      ],
+      "subgrid_x": 29,
+      "subgrid_y": 14
+    },
+    {
+      "location_id": "location_challenge_c_x5_y6",
+      "cell_id": "cell_x5_y6",
+      "location_type": "challenge_site",
+      "display_name": "赤壁试炼地",
+      "is_primary": false,
+      "content_tags": [
+        "challenge_tier_c",
+        "wilderness_content"
+      ],
+      "subgrid_x": 29,
+      "subgrid_y": 34
+    },
+    {
+      "location_id": "location_challenge_c_x6_y0",
+      "cell_id": "cell_x6_y0",
+      "location_type": "challenge_site",
+      "display_name": "云梯试炼地",
+      "is_primary": false,
+      "content_tags": [
+        "challenge_tier_c",
+        "wilderness_content"
+      ],
+      "subgrid_x": 34,
+      "subgrid_y": 4
+    },
+    {
+      "location_id": "location_challenge_c_x7_y3",
+      "cell_id": "cell_x7_y3",
+      "location_type": "challenge_site",
+      "display_name": "碧潭试炼地",
+      "is_primary": false,
+      "content_tags": [
+        "challenge_tier_c",
+        "wilderness_content"
+      ],
+      "subgrid_x": 39,
+      "subgrid_y": 19
+    },
+    {
+      "location_id": "location_challenge_c_x7_y5",
+      "cell_id": "cell_x7_y5",
+      "location_type": "challenge_site",
+      "display_name": "白泉试炼地",
+      "is_primary": false,
+      "content_tags": [
+        "challenge_tier_c",
+        "wilderness_content"
+      ],
+      "subgrid_x": 39,
+      "subgrid_y": 29
+    },
+    {
+      "location_id": "location_resource_a_x5_y2",
+      "cell_id": "cell_x5_y2",
+      "location_type": "resource_site",
+      "display_name": "古松灵髓脉",
+      "is_primary": false,
+      "content_tags": [
+        "resource_tier_a",
+        "wilderness_content"
+      ],
+      "subgrid_x": 27,
+      "subgrid_y": 12
+    },
+    {
+      "location_id": "location_resource_b_x0_y0",
+      "cell_id": "cell_x0_y0",
+      "location_type": "resource_site",
+      "display_name": "青崖灵材场",
+      "is_primary": false,
+      "content_tags": [
+        "resource_tier_b",
+        "wilderness_content"
+      ],
+      "subgrid_x": 2,
+      "subgrid_y": 2
+    },
+    {
+      "location_id": "location_resource_b_x3_y0",
+      "cell_id": "cell_x3_y0",
+      "location_type": "resource_site",
+      "display_name": "寒溪灵材场",
+      "is_primary": false,
+      "content_tags": [
+        "resource_tier_b",
+        "wilderness_content"
+      ],
+      "subgrid_x": 17,
+      "subgrid_y": 2
+    },
+    {
+      "location_id": "location_resource_b_x3_y4",
+      "cell_id": "cell_x3_y4",
+      "location_type": "resource_site",
+      "display_name": "荒丘灵材场",
+      "is_primary": false,
+      "content_tags": [
+        "resource_tier_b",
+        "wilderness_content"
+      ],
+      "subgrid_x": 17,
+      "subgrid_y": 22
+    },
+    {
+      "location_id": "location_resource_b_x5_y6",
+      "cell_id": "cell_x5_y6",
+      "location_type": "resource_site",
+      "display_name": "白泉灵材场",
+      "is_primary": false,
+      "content_tags": [
+        "resource_tier_b",
+        "wilderness_content"
+      ],
+      "subgrid_x": 27,
+      "subgrid_y": 32
+    },
+    {
+      "location_id": "location_resource_b_x7_y0",
+      "cell_id": "cell_x7_y0",
+      "location_type": "resource_site",
+      "display_name": "黑石灵材场",
+      "is_primary": false,
+      "content_tags": [
+        "resource_tier_b",
+        "wilderness_content"
+      ],
+      "subgrid_x": 37,
+      "subgrid_y": 2
+    },
+    {
+      "location_id": "location_resource_b_x7_y7",
+      "cell_id": "cell_x7_y7",
+      "location_type": "resource_site",
+      "display_name": "流沙灵材场",
+      "is_primary": false,
+      "content_tags": [
+        "resource_tier_b",
+        "wilderness_content"
+      ],
+      "subgrid_x": 37,
+      "subgrid_y": 37
+    },
+    {
+      "location_id": "location_resource_c_x0_y4",
+      "cell_id": "cell_x0_y4",
+      "location_type": "resource_site",
+      "display_name": "苍林采灵点",
+      "is_primary": false,
+      "content_tags": [
+        "resource_tier_c",
+        "wilderness_content"
+      ],
+      "subgrid_x": 2,
+      "subgrid_y": 22
+    },
+    {
+      "location_id": "location_resource_c_x0_y6",
+      "cell_id": "cell_x0_y6",
+      "location_type": "resource_site",
+      "display_name": "星陨采灵点",
+      "is_primary": false,
+      "content_tags": [
+        "resource_tier_c",
+        "wilderness_content"
+      ],
+      "subgrid_x": 2,
+      "subgrid_y": 32
+    },
+    {
+      "location_id": "location_resource_c_x1_y3",
+      "cell_id": "cell_x1_y3",
+      "location_type": "resource_site",
+      "display_name": "青崖采灵点",
+      "is_primary": false,
+      "content_tags": [
+        "resource_tier_c",
+        "wilderness_content"
+      ],
+      "subgrid_x": 7,
+      "subgrid_y": 17
+    },
+    {
+      "location_id": "location_resource_c_x2_y5",
+      "cell_id": "cell_x2_y5",
+      "location_type": "resource_site",
+      "display_name": "黑石采灵点",
+      "is_primary": false,
+      "content_tags": [
+        "resource_tier_c",
+        "wilderness_content"
+      ],
+      "subgrid_x": 12,
+      "subgrid_y": 27
+    },
+    {
+      "location_id": "location_resource_c_x3_y2",
+      "cell_id": "cell_x3_y2",
+      "location_type": "resource_site",
+      "display_name": "龙脊采灵点",
+      "is_primary": false,
+      "content_tags": [
+        "resource_tier_c",
+        "wilderness_content"
+      ],
+      "subgrid_x": 17,
+      "subgrid_y": 12
+    },
+    {
+      "location_id": "location_resource_c_x4_y1",
+      "cell_id": "cell_x4_y1",
+      "location_type": "resource_site",
+      "display_name": "荒丘采灵点",
+      "is_primary": false,
+      "content_tags": [
+        "resource_tier_c",
+        "wilderness_content"
+      ],
+      "subgrid_x": 22,
+      "subgrid_y": 7
+    },
+    {
+      "location_id": "location_resource_c_x4_y3",
+      "cell_id": "cell_x4_y3",
+      "location_type": "resource_site",
+      "display_name": "寒溪采灵点",
+      "is_primary": false,
+      "content_tags": [
+        "resource_tier_c",
+        "wilderness_content"
+      ],
+      "subgrid_x": 22,
+      "subgrid_y": 17
+    },
+    {
+      "location_id": "location_resource_c_x5_y0",
+      "cell_id": "cell_x5_y0",
+      "location_type": "resource_site",
+      "display_name": "赤壁采灵点",
+      "is_primary": false,
+      "content_tags": [
+        "resource_tier_c",
+        "wilderness_content"
+      ],
+      "subgrid_x": 27,
+      "subgrid_y": 2
+    },
+    {
+      "location_id": "location_resource_c_x5_y4",
+      "cell_id": "cell_x5_y4",
+      "location_type": "resource_site",
+      "display_name": "雾泽采灵点",
+      "is_primary": false,
+      "content_tags": [
+        "resource_tier_c",
+        "wilderness_content"
+      ],
+      "subgrid_x": 27,
+      "subgrid_y": 22
+    },
+    {
+      "location_id": "location_resource_c_x6_y1",
+      "cell_id": "cell_x6_y1",
+      "location_type": "resource_site",
+      "display_name": "云梯采灵点",
+      "is_primary": false,
+      "content_tags": [
+        "resource_tier_c",
+        "wilderness_content"
+      ],
+      "subgrid_x": 32,
+      "subgrid_y": 7
+    },
+    {
+      "location_id": "location_resource_c_x7_y3",
+      "cell_id": "cell_x7_y3",
+      "location_type": "resource_site",
+      "display_name": "碧潭采灵点",
+      "is_primary": false,
+      "content_tags": [
+        "resource_tier_c",
+        "wilderness_content"
+      ],
+      "subgrid_x": 37,
+      "subgrid_y": 17
+    },
+    {
+      "location_id": "location_resource_c_x7_y5",
+      "cell_id": "cell_x7_y5",
+      "location_type": "resource_site",
+      "display_name": "白泉采灵点",
+      "is_primary": false,
+      "content_tags": [
+        "resource_tier_c",
+        "wilderness_content"
+      ],
+      "subgrid_x": 37,
+      "subgrid_y": 27
     }
   ],
   "routes": [
@@ -2021,6 +2531,279 @@
       "route_id": "route_location_hanyuan_pool_to_anchor",
       "from_location_id": "location_cell_x2_y7_anchor",
       "to_location_id": "location_hanyuan_pool",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_challenge_a_x0_y7_to_anchor",
+      "from_location_id": "location_cell_x0_y7_anchor",
+      "to_location_id": "location_challenge_a_x0_y7",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_challenge_a_x6_y7_to_anchor",
+      "from_location_id": "location_cell_x6_y7_anchor",
+      "to_location_id": "location_challenge_a_x6_y7",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_challenge_b_x0_y0_to_anchor",
+      "from_location_id": "location_cell_x0_y0_anchor",
+      "to_location_id": "location_challenge_b_x0_y0",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_challenge_b_x0_y3_to_anchor",
+      "from_location_id": "location_cell_x0_y3_anchor",
+      "to_location_id": "location_challenge_b_x0_y3",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_challenge_b_x3_y3_to_anchor",
+      "from_location_id": "location_cell_x3_y3_anchor",
+      "to_location_id": "location_challenge_b_x3_y3",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_challenge_b_x3_y6_to_anchor",
+      "from_location_id": "location_cell_x3_y6_anchor",
+      "to_location_id": "location_challenge_b_x3_y6",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_challenge_b_x4_y0_to_anchor",
+      "from_location_id": "location_cell_x4_y0_anchor",
+      "to_location_id": "location_challenge_b_x4_y0",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_challenge_b_x5_y4_to_anchor",
+      "from_location_id": "location_cell_x5_y4_anchor",
+      "to_location_id": "location_challenge_b_x5_y4",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_challenge_c_x1_y0_to_anchor",
+      "from_location_id": "location_cell_x1_y0_anchor",
+      "to_location_id": "location_challenge_c_x1_y0",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_challenge_c_x1_y2_to_anchor",
+      "from_location_id": "location_cell_x1_y2_anchor",
+      "to_location_id": "location_challenge_c_x1_y2",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_challenge_c_x1_y4_to_anchor",
+      "from_location_id": "location_cell_x1_y4_anchor",
+      "to_location_id": "location_challenge_c_x1_y4",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_challenge_c_x2_y5_to_anchor",
+      "from_location_id": "location_cell_x2_y5_anchor",
+      "to_location_id": "location_challenge_c_x2_y5",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_challenge_c_x2_y7_to_anchor",
+      "from_location_id": "location_cell_x2_y7_anchor",
+      "to_location_id": "location_challenge_c_x2_y7",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_challenge_c_x4_y5_to_anchor",
+      "from_location_id": "location_cell_x4_y5_anchor",
+      "to_location_id": "location_challenge_c_x4_y5",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_challenge_c_x4_y7_to_anchor",
+      "from_location_id": "location_cell_x4_y7_anchor",
+      "to_location_id": "location_challenge_c_x4_y7",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_challenge_c_x5_y2_to_anchor",
+      "from_location_id": "location_cell_x5_y2_anchor",
+      "to_location_id": "location_challenge_c_x5_y2",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_challenge_c_x5_y6_to_anchor",
+      "from_location_id": "location_cell_x5_y6_anchor",
+      "to_location_id": "location_challenge_c_x5_y6",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_challenge_c_x6_y0_to_anchor",
+      "from_location_id": "location_cell_x6_y0_anchor",
+      "to_location_id": "location_challenge_c_x6_y0",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_challenge_c_x7_y3_to_anchor",
+      "from_location_id": "location_cell_x7_y3_anchor",
+      "to_location_id": "location_challenge_c_x7_y3",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_challenge_c_x7_y5_to_anchor",
+      "from_location_id": "location_cell_x7_y5_anchor",
+      "to_location_id": "location_challenge_c_x7_y5",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_resource_a_x5_y2_to_anchor",
+      "from_location_id": "location_cell_x5_y2_anchor",
+      "to_location_id": "location_resource_a_x5_y2",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_resource_b_x0_y0_to_anchor",
+      "from_location_id": "location_cell_x0_y0_anchor",
+      "to_location_id": "location_resource_b_x0_y0",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_resource_b_x3_y0_to_anchor",
+      "from_location_id": "location_cell_x3_y0_anchor",
+      "to_location_id": "location_resource_b_x3_y0",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_resource_b_x3_y4_to_anchor",
+      "from_location_id": "location_cell_x3_y4_anchor",
+      "to_location_id": "location_resource_b_x3_y4",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_resource_b_x5_y6_to_anchor",
+      "from_location_id": "location_cell_x5_y6_anchor",
+      "to_location_id": "location_resource_b_x5_y6",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_resource_b_x7_y0_to_anchor",
+      "from_location_id": "location_cell_x7_y0_anchor",
+      "to_location_id": "location_resource_b_x7_y0",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_resource_b_x7_y7_to_anchor",
+      "from_location_id": "location_cell_x7_y7_anchor",
+      "to_location_id": "location_resource_b_x7_y7",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_resource_c_x0_y4_to_anchor",
+      "from_location_id": "location_cell_x0_y4_anchor",
+      "to_location_id": "location_resource_c_x0_y4",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_resource_c_x0_y6_to_anchor",
+      "from_location_id": "location_cell_x0_y6_anchor",
+      "to_location_id": "location_resource_c_x0_y6",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_resource_c_x1_y3_to_anchor",
+      "from_location_id": "location_cell_x1_y3_anchor",
+      "to_location_id": "location_resource_c_x1_y3",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_resource_c_x2_y5_to_anchor",
+      "from_location_id": "location_cell_x2_y5_anchor",
+      "to_location_id": "location_resource_c_x2_y5",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_resource_c_x3_y2_to_anchor",
+      "from_location_id": "location_cell_x3_y2_anchor",
+      "to_location_id": "location_resource_c_x3_y2",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_resource_c_x4_y1_to_anchor",
+      "from_location_id": "location_cell_x4_y1_anchor",
+      "to_location_id": "location_resource_c_x4_y1",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_resource_c_x4_y3_to_anchor",
+      "from_location_id": "location_cell_x4_y3_anchor",
+      "to_location_id": "location_resource_c_x4_y3",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_resource_c_x5_y0_to_anchor",
+      "from_location_id": "location_cell_x5_y0_anchor",
+      "to_location_id": "location_resource_c_x5_y0",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_resource_c_x5_y4_to_anchor",
+      "from_location_id": "location_cell_x5_y4_anchor",
+      "to_location_id": "location_resource_c_x5_y4",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_resource_c_x6_y1_to_anchor",
+      "from_location_id": "location_cell_x6_y1_anchor",
+      "to_location_id": "location_resource_c_x6_y1",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_resource_c_x7_y3_to_anchor",
+      "from_location_id": "location_cell_x7_y3_anchor",
+      "to_location_id": "location_resource_c_x7_y3",
+      "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_resource_c_x7_y5_to_anchor",
+      "from_location_id": "location_cell_x7_y5_anchor",
+      "to_location_id": "location_resource_c_x7_y5",
       "distance_units": 100,
       "bidirectional": true
     }

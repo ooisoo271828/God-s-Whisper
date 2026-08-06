@@ -76,6 +76,33 @@ func run() -> Array[String]:
 	_check(failures, mover.location_runtime_id == arrived_rid, "到达后人物应位于目标地点。")
 	_check(failures, Vector2i(mover.subgrid_x, mover.subgrid_y) == Vector2i(target_loc.subgrid_x, target_loc.subgrid_y),
 		"到达后亚格坐标应等于目标地点亚格。")
+
+	# 4) 聚合不变量：全世界所有在跑的移动 Job（含组织任务驱动）都必须走亚格口径。
+	#    这条覆盖 org-task 移动迁移，无需为其单独构造脆弱场景。
+	var checked := 0
+	var bad_goal: Array[String] = []
+	var bad_workload: Array[String] = []
+	for cid: int in world.characters.get_runtime_ids():
+		var c: Variant = world.characters.get_character(cid)
+		if c.life_state != &"alive":
+			continue
+		for job: Variant in c.decision_state.jobs:
+			if job.job_type != &"move" or job.target_location_runtime_id <= 0:
+				continue
+			var tloc: Variant = world.map_state.get_location(job.target_location_runtime_id)
+			if tloc == null:
+				continue
+			checked += 1
+			if Vector2i(job.travel_goal_x, job.travel_goal_y) != Vector2i(tloc.subgrid_x, tloc.subgrid_y):
+				bad_goal.append("job#%d" % job.runtime_id)
+			var expect := SGS.travel_workload_minutes(
+				Vector2i(job.travel_start_x, job.travel_start_y), Vector2i(job.travel_goal_x, job.travel_goal_y)
+			)
+			if job.workload != expect:
+				bad_workload.append("job#%d(%d≠%d)" % [job.runtime_id, job.workload, expect])
+	_check(failures, checked > 0, "应至少存在一个移动 Job 供聚合校验。")
+	_check(failures, bad_goal.is_empty(), "移动 Job 目标亚格须等于目标地点权威亚格：%s" % ", ".join(bad_goal))
+	_check(failures, bad_workload.is_empty(), "移动 Job 工作量须由亚格路径换算：%s" % ", ".join(bad_workload))
 	return failures
 
 

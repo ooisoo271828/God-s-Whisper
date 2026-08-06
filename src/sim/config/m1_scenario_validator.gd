@@ -58,8 +58,8 @@ static func validate(document: Variant, catalog: ConfigCatalog) -> Array[String]
 		errors.append("M1默认场景地图必须严格为8×8。")
 
 	var cells := _require_array(root, "cells", 64, errors)
-	var locations := _require_array(root, "locations", 76, errors)
-	var routes := _require_array(root, "routes", 124, errors)
+	var locations := _require_array(root, "locations", 115, errors)
+	var routes := _require_array(root, "routes", 163, errors)
 	var organizations := _require_array(root, "organizations", 4, errors)
 	var characters := _require_array(root, "characters", 40, errors)
 	var initial_items := _require_array(root, "initial_items", 5, errors)

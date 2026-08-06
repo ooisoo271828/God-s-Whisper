@@ -11,6 +11,11 @@ var _location_runtime_id_by_definition_id: Dictionary = {}
 var _routes_by_runtime_id: Dictionary = {}
 var _route_runtime_id_by_definition_id: Dictionary = {}
 var _route_runtime_id_by_endpoint: Dictionary = {}
+## 6B.3 有界候选查询索引：亚格键 -> Array[int]（地点 runtime_id，升序）。
+## 纯派生索引，不进 to_canonical_dict、不进存档；由 add_location 维护，读档后重建。
+var _location_runtime_ids_by_subgrid: Dictionary = {}
+
+const SGS := preload("res://src/sim/state/map/spatial_grid_service.gd")
 
 
 func add_cell(cell: Variant) -> bool:
@@ -38,7 +43,28 @@ func add_location(location: Variant) -> bool:
 	_location_runtime_id_by_definition_id[location.definition_id] = location.runtime_id
 	var cell: Variant = _cells_by_runtime_id[location.cell_runtime_id]
 	cell.location_runtime_ids.append(location.runtime_id)
+	_index_location_subgrid(location)
 	return true
+
+
+func _index_location_subgrid(location: Variant) -> void:
+	var key: String = SGS.subgrid_key(int(location.subgrid_x), int(location.subgrid_y))
+	var bucket: Array = _location_runtime_ids_by_subgrid.get(key, [])
+	if not bucket.has(location.runtime_id):
+		bucket.append(location.runtime_id)
+		bucket.sort()
+	_location_runtime_ids_by_subgrid[key] = bucket
+
+
+## 读档/批量改坐标后重建派生索引（幂等）。
+func rebuild_spatial_index() -> void:
+	_location_runtime_ids_by_subgrid.clear()
+	var ids: Array[int] = []
+	for raw_id: Variant in _locations_by_runtime_id.keys():
+		ids.append(int(raw_id))
+	ids.sort()
+	for runtime_id: int in ids:
+		_index_location_subgrid(_locations_by_runtime_id[runtime_id])
 
 
 func add_route(route: Variant) -> bool:
@@ -109,6 +135,60 @@ func has_cell(runtime_id: int) -> bool:
 
 func has_location(runtime_id: int) -> bool:
 	return _locations_by_runtime_id.has(runtime_id)
+
+
+# ----------------------------------------------------------------------------
+# 6B.3 有界候选查询：以亚格半径圈定候选，而不是遍历全部地点。
+# 全部返回值按 runtime_id 升序，保证决策枚举顺序确定。
+# ----------------------------------------------------------------------------
+## 指定亚格上的地点（同一亚格可并存多个地点）。
+func get_location_ids_at_subgrid(ax: int, ay: int) -> Array[int]:
+	var out: Array[int] = []
+	for raw_id: Variant in _location_runtime_ids_by_subgrid.get(SGS.subgrid_key(ax, ay), []):
+		out.append(int(raw_id))
+	return out
+
+
+## 半径内的候选地点 runtime_id（默认曼哈顿度量，与 can_interact/can_perceive 同口径）。
+## location_types 为空表示不过滤；非空时只保留匹配类型。
+func find_location_ids_within_radius(cx: int, cy: int, radius: int, location_types: Array[StringName] = [], metric: String = "manhattan") -> Array[int]:
+	var out: Array[int] = []
+	for coord: Vector2i in SGS.subgrids_within_radius(cx, cy, radius, metric):
+		for runtime_id: int in get_location_ids_at_subgrid(coord.x, coord.y):
+			if not location_types.is_empty():
+				var location: Variant = _locations_by_runtime_id.get(runtime_id)
+				if location == null or not location_types.has(location.location_type):
+					continue
+			out.append(runtime_id)
+	out.sort()
+	return out
+
+
+## 逐步放大半径直到凑够 limit 个候选或触顶，按"亚格距离当量升序、并列按 runtime_id 升序"排序。
+## 用于"就近找一个资源点/挑战点"，避免一上来就全图扫描；触顶仍不足则返回已找到的部分。
+func find_nearest_location_ids(cx: int, cy: int, limit: int, location_types: Array[StringName] = [], max_radius: int = SGS.SUBGRID_GRID) -> Array[int]:
+	var out: Array[int] = []
+	if limit <= 0:
+		return out
+	var radius: int = 2
+	var found: Array[int] = []
+	while true:
+		found = find_location_ids_within_radius(cx, cy, radius, location_types)
+		if found.size() >= limit or radius >= max_radius:
+			break
+		radius = mini(radius * 2, max_radius)
+	var ranked: Array = []
+	for runtime_id: int in found:
+		var location: Variant = _locations_by_runtime_id[runtime_id]
+		ranked.append([SGS.path_distance_subgrid(cx, cy, int(location.subgrid_x), int(location.subgrid_y)), runtime_id])
+	ranked.sort_custom(func(a: Array, b: Array) -> bool:
+		if a[0] != b[0]:
+			return a[0] < b[0]
+		return a[1] < b[1]
+	)
+	for i in range(mini(limit, ranked.size())):
+		out.append(int(ranked[i][1]))
+	return out
 
 
 func move_character_between_locations(character_runtime_id: int, from_location_runtime_id: int, to_location_runtime_id: int) -> bool:

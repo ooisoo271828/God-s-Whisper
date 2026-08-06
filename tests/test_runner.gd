@@ -42,6 +42,15 @@ const TEST_SUITES: Array[Script] = [
 	preload("res://tests/unit/test_m54_57_integration.gd"),
 	preload("res://tests/unit/test_observation_information_windows.gd"),
 	preload("res://tests/unit/test_m1_workbench_scene.gd"),
+	# 批次 6：40×40 亚格空间重构。
+	preload("res://tests/unit/test_spatial_grid_service.gd"),
+	preload("res://tests/unit/test_spatial_cache_and_query.gd"),
+	preload("res://tests/unit/test_spatial_placement.gd"),
+	preload("res://tests/unit/test_spatial_movement.gd"),
+	preload("res://tests/unit/test_spatial_movement_repair.gd"),
+	preload("res://tests/unit/test_spatial_behavior_legality.gd"),
+	preload("res://tests/unit/test_spatial_save.gd"),
+	preload("res://tests/unit/test_spatial_health_metrics.gd"),
 	preload("res://tests/unit/test_m1_long_regression.gd"),
 ]
 

@@ -86,19 +86,27 @@ func execute(world_state: WorldState) -> Array[String]:
 		var changed := false
 		var job: Variant = _foreground_job(decision)
 		if job != null and job.status == &"running":
-			if _advance_running_job(world_state, character, job):
-				counts["progressed"] += 1
-				changed = true
-			if job.progress >= job.workload:
-				if _complete_job(world_state, character, job):
-					counts["completed"] += 1
-				else:
+			# 6B.4：移动 Job 推进前先做局部修补（目标消失/目标漂移/路径失效）。
+			var movable := true
+			if job.job_type == &"move":
+				movable = _repair_move_job(world_state, character, job)
+				if not movable:
 					counts["failed"] += 1
-				changed = true
-			elif not _is_job_for_current_plan(decision, job) and job.interrupt_policy == &"immediate":
-				_interrupt_job(decision, job, &"higher_priority_plan_replaced_step")
-				counts["interrupted"] += 1
-				changed = true
+					changed = true
+			if movable:
+				if _advance_running_job(world_state, character, job):
+					counts["progressed"] += 1
+					changed = true
+				if job.progress >= job.workload:
+					if _complete_job(world_state, character, job):
+						counts["completed"] += 1
+					else:
+						counts["failed"] += 1
+					changed = true
+				elif not _is_job_for_current_plan(decision, job) and job.interrupt_policy == &"immediate":
+					_interrupt_job(decision, job, &"higher_priority_plan_replaced_step")
+					counts["interrupted"] += 1
+					changed = true
 		if decision.foreground_job_runtime_id <= 0 and not _has_active_organization_task_commitment(decision):
 			var create_result: Dictionary = _create_job_for_current_step(world_state, character)
 			errors.append_array(create_result.get("errors", []))
@@ -197,15 +205,100 @@ func _advance_running_job(world_state: WorldState, character: Variant, job: Vari
 	if job.job_type == &"cultivate":
 		character.cultivation_state.total_training_sim_ticks += applied_work
 		character.cultivation_state.state_version += 1
-	elif job.job_type == &"move" and job.travel_goal_x != job.travel_start_x or job.travel_goal_y != job.travel_start_y:
+	elif job.job_type == &"move" and (job.travel_goal_x != job.travel_start_x or job.travel_goal_y != job.travel_start_y):
 		# 6B.4：逐段移动——按进度沿路径推进亚格坐标（权威在途位置）。
-		var path := SGS.find_path(Vector2i(job.travel_start_x, job.travel_start_y), Vector2i(job.travel_goal_x, job.travel_goal_y))
+		# 注意括号：and 优先级高于 or，缺括号会让非移动 Job 也误入本分支。
+		var path := SGS.find_path_cached(Vector2i(job.travel_start_x, job.travel_start_y), Vector2i(job.travel_goal_x, job.travel_goal_y))
 		var traveled_days := float(job.progress) / float(MINUTES_PER_STANDARD_DAY)
 		var pos := SGS.path_position_at_days(path, traveled_days)
 		if pos.x >= 0:
 			character.subgrid_x = pos.x
 			character.subgrid_y = pos.y
 	return applied_work > 0
+
+
+## 6B.4 移动局部修补：在途目标消失 / 目标漂移 / 路径失效时的确定性处置。
+## 返回 true = Job 仍可继续推进；false = 已修补为终止（调用方不得再推进）。
+## 正常情况下（目标健在、坐标一致、路径可达）本函数不产生任何状态变更。
+func _repair_move_job(world_state: WorldState, character: Variant, job: Variant) -> bool:
+	if job.target_location_runtime_id <= 0:
+		return true
+	var target: Variant = world_state.map_state.get_location(job.target_location_runtime_id)
+	# ① 目标地点已消失：无法再抵达，回锚出发地点并判失败，交由下一轮重规划。
+	if target == null:
+		_abort_move_job(world_state, character, job, &"movement_target_location_missing")
+		return false
+	# ② 目标漂移：地点亚格坐标变动。以"当前在途位置"为新起点就地重定目标，
+	#    已走过的路程已体现在人物当前亚格上，故进度从 0 重新起算，不丢不重。
+	if job.travel_goal_x != target.subgrid_x or job.travel_goal_y != target.subgrid_y:
+		job.travel_start_x = character.subgrid_x
+		job.travel_start_y = character.subgrid_y
+		job.travel_goal_x = target.subgrid_x
+		job.travel_goal_y = target.subgrid_y
+		job.workload = SGS.travel_workload_minutes(
+			Vector2i(job.travel_start_x, job.travel_start_y),
+			Vector2i(job.travel_goal_x, job.travel_goal_y)
+		)
+		job.progress = 0
+		job.last_update_sim_tick = world_state.absolute_sim_tick
+		job.expected_completion_sim_tick = world_state.absolute_sim_tick + job.workload
+		job.result_code = &"movement_retargeted_to_moved_location"
+		job.revision += 1
+		return true
+	# ③ 路径失效：先尝试以当前在途位置重规划；仍不可达才判失败。
+	var here := Vector2i(character.subgrid_x, character.subgrid_y)
+	var goal := Vector2i(job.travel_goal_x, job.travel_goal_y)
+	if here == goal:
+		return true
+	if not SGS.find_path_cached(Vector2i(job.travel_start_x, job.travel_start_y), goal).is_empty():
+		return true
+	if SGS.find_path_cached(here, goal).is_empty():
+		_abort_move_job(world_state, character, job, &"movement_path_unreachable")
+		return false
+	job.travel_start_x = here.x
+	job.travel_start_y = here.y
+	job.workload = SGS.travel_workload_minutes(here, goal)
+	job.progress = 0
+	job.last_update_sim_tick = world_state.absolute_sim_tick
+	job.expected_completion_sim_tick = world_state.absolute_sim_tick + job.workload
+	job.result_code = &"movement_repathed_from_current_subgrid"
+	job.revision += 1
+	return true
+
+
+## 移动失败收尾：把人物亚格回锚到其权威所在地点（避免"地点在 A、亚格在半路"的不一致），
+## 并让计划步骤转为 blocked，由下一轮决策重新规划。
+func _abort_move_job(world_state: WorldState, character: Variant, job: Variant, reason_code: StringName) -> void:
+	var here: Variant = world_state.map_state.get_location(character.location_runtime_id)
+	if here != null:
+		character.subgrid_x = here.subgrid_x
+		character.subgrid_y = here.subgrid_y
+	var decision: Variant = character.decision_state
+	job.status = &"failed"
+	job.result_code = reason_code
+	job.interrupt_reason_code = reason_code
+	job.revision += 1
+	decision.foreground_job_runtime_id = 0
+	var step: Variant = _find_step(decision, job.source_plan_step_runtime_id)
+	if step != null:
+		step.status = &"blocked"
+		step.revision += 1
+	for commitment: Variant in decision.commitments:
+		if commitment.status == &"active" and commitment.plan_step_runtime_id == job.source_plan_step_runtime_id:
+			commitment.status = &"released"
+			commitment.revision += 1
+	decision.decision_state_version += 1
+	_event_specs.append({
+		"actor_ids": [character.runtime_id],
+		"event_type": &"character_movement_repair_failed",
+		"payload": {
+			"job_runtime_id": job.runtime_id,
+			"target_location_runtime_id": job.target_location_runtime_id,
+			"month_index": world_state.flow_state.month_index,
+		},
+		"priority": 44,
+		"result_code": reason_code,
+	})
 
 
 func _complete_job(world_state: WorldState, character: Variant, job: Variant) -> bool:
@@ -468,17 +561,14 @@ func _create_job_for_current_step(world_state: WorldState, character: Variant) -
 		_:
 			return {"created": false, "errors": []}
 	# 6B.4：移动 Job 的工作量改用亚格路径耗时（6 日/亚格基准，对角 √2），与"距离=时间"不变量一致。
-	# 旧 route.distance 仅作退化兜底（无可达路径时），正常情况下路径由起止亚格确定性生成。
+	# 换算统一走 SGS.travel_workload_minutes（唯一权威），不再各处复算 route.distance。
 	if job_type == &"move" and target_location_runtime_id > 0:
 		var tloc: Variant = world_state.map_state.get_location(target_location_runtime_id)
 		if tloc != null:
-			var path := SGS.find_path(Vector2i(character.subgrid_x, character.subgrid_y), Vector2i(tloc.subgrid_x, tloc.subgrid_y))
-			var days := 0.0
-			if path.is_empty():
-				days = float(SGS.manhattan_subgrid(character.subgrid_x, character.subgrid_y, tloc.subgrid_x, tloc.subgrid_y)) * SGS.DAYS_PER_SUBGRID_BASE
-			else:
-				days = SGS.path_days(path)
-			workload = maxi(1, ceili(days * MINUTES_PER_STANDARD_DAY))
+			workload = SGS.travel_workload_minutes(
+				Vector2i(character.subgrid_x, character.subgrid_y),
+				Vector2i(tloc.subgrid_x, tloc.subgrid_y)
+			)
 	var job := JOB_STATE_SCRIPT.new()
 	job.runtime_id = world_state.allocate_runtime_id()
 	job.job_type = job_type

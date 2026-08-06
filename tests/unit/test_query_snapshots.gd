@@ -21,8 +21,8 @@ func _test_map_snapshots(failures: Array[String], session: SimulationSession) ->
 	_expect_equal(failures, overview.width, 8, "地图快照宽度应为8。")
 	_expect_equal(failures, overview.height, 8, "地图快照高度应为8。")
 	_expect_equal(failures, overview.cells.size(), 64, "地图快照应包含64格。")
-	_expect_equal(failures, overview.location_count, 76, "地图快照应汇总76个地点。")
-	_expect_equal(failures, overview.route_count, 124, "地图快照应汇总124条路线。")
+	_expect_equal(failures, overview.location_count, 115, "地图快照应汇总115个地点。")
+	_expect_equal(failures, overview.route_count, 163, "地图快照应汇总163条路线。")
 	_expect_equal(failures, overview.character_count, 40, "地图快照应汇总40个人物。")
 	_expect_equal(failures, overview.abundance_counts, {"poor": 32, "normal": 19, "rich": 13}, "地图丰度汇总应匹配场景基线。")
 	for index: int in range(1, overview.cells.size()):

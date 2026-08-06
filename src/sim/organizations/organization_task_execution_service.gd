@@ -4,9 +4,8 @@ extends RefCounted
 const COMMITMENT_SCRIPT := preload("res://src/sim/state/characters/character_organization_task_commitment_state.gd")
 const JOB_SCRIPT := preload("res://src/sim/state/characters/character_job_state.gd")
 const DECISION_SERVICE_SCRIPT := preload("res://src/sim/organizations/organization_decision_service.gd")
+const SGS := preload("res://src/sim/state/map/spatial_grid_service.gd")
 const MINUTES_PER_STANDARD_DAY: int = 1440
-const MOVEMENT_DISTANCE_UNIT: int = 1000
-const MOVEMENT_WORKLOAD_PER_DISTANCE_UNIT: int = 30 * MINUTES_PER_STANDARD_DAY
 
 var _decisions: RefCounted
 var _errors: Array[String] = []
@@ -123,7 +122,6 @@ func _schedule_next_task_job(world_state: WorldState, character: Variant, commit
 			job_type = &"move"
 			target_location_runtime_id = int(movement["target_location_runtime_id"])
 			route_runtime_id = int(movement["route_runtime_id"])
-			workload = maxi(1, ceili(float(movement["distance"]) * MOVEMENT_WORKLOAD_PER_DISTANCE_UNIT / MOVEMENT_DISTANCE_UNIT))
 	if commitment.stage == &"pickup":
 		job_type = &"organization_task_pickup"
 	elif commitment.stage == &"return_to_target":
@@ -136,11 +134,20 @@ func _schedule_next_task_job(world_state: WorldState, character: Variant, commit
 			job_type = &"move"
 			target_location_runtime_id = int(movement["target_location_runtime_id"])
 			route_runtime_id = int(movement["route_runtime_id"])
-			workload = maxi(1, ceili(float(movement["distance"]) * MOVEMENT_WORKLOAD_PER_DISTANCE_UNIT / MOVEMENT_DISTANCE_UNIT))
 	if commitment.stage == &"deliver":
 		job_type = &"organization_task_deliver"
 	if job_type.is_empty():
 		return {"errors": [] as Array[String]}
+	# 6B.4：组织任务的移动同样以亚格为权威——工作量由亚格路径耗时换算（与计划驱动移动同一口径），
+	# 并记录起止亚格供逐段推进与在途位置表达。此处刻意不再使用 route.distance。
+	var travel_start := Vector2i(character.subgrid_x, character.subgrid_y)
+	var travel_goal := travel_start
+	if job_type == &"move" and target_location_runtime_id > 0:
+		var hop_location: Variant = world_state.map_state.get_location(target_location_runtime_id)
+		if hop_location == null:
+			return {"errors": ["任务人物的移动目标地点不存在。"]}
+		travel_goal = Vector2i(hop_location.subgrid_x, hop_location.subgrid_y)
+		workload = SGS.travel_workload_minutes(travel_start, travel_goal)
 	var job := JOB_SCRIPT.new()
 	job.runtime_id = world_state.allocate_runtime_id()
 	job.job_type = job_type
@@ -156,6 +163,10 @@ func _schedule_next_task_job(world_state: WorldState, character: Variant, commit
 	job.origin_location_runtime_id = character.location_runtime_id
 	job.target_location_runtime_id = target_location_runtime_id
 	job.route_runtime_id = route_runtime_id
+	job.travel_start_x = travel_start.x
+	job.travel_start_y = travel_start.y
+	job.travel_goal_x = travel_goal.x
+	job.travel_goal_y = travel_goal.y
 	character.decision_state.jobs.append(job)
 	character.decision_state.foreground_job_runtime_id = job.runtime_id
 	character.decision_state.decision_state_version += 1
