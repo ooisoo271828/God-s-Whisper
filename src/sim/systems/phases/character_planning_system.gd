@@ -352,13 +352,14 @@ func _owns_definition_local(world_state: WorldState, character: Variant, definit
 
 # 从见闻中寻找"已知某人物在某地持有目标物"的线索（仅限异地，同地由即时抢夺处理）
 func _find_holder_clue(world_state: WorldState, character: Variant, definition_id: StringName) -> Dictionary:
-	for rumor: Dictionary in character.decision_state.cognition.recent_rumors:
-		var item_id := int(rumor.get("item_id", 0))
-		if item_id <= 0:
+	for info: RefCounted in character.decision_state.cognition.info_items:
+		if info.kind != &"rumor" or int(info.object_runtime_id) <= 0:
 			continue
-		var holder_id := int(rumor.get("actor_id", 0))
+		var item_id := int(info.object_runtime_id)
+		var holder_id := int(info.subject_runtime_id)
 		if holder_id <= 0 or holder_id == character.runtime_id:
 			continue
+		info.read_by_decision = true
 		var item: Variant = world_state.items.get_item(item_id)
 		if item == null or item.definition_id != definition_id:
 			continue

@@ -133,7 +133,7 @@ func validate(context: String) -> Array[String]:
 		if job_ids.has(job.runtime_id):
 			errors.append("%s Job 运行ID重复：%d。" % [context, job.runtime_id])
 		job_ids[job.runtime_id] = true
-		if job.job_type not in CharacterJobState.GROWTH_JOB_TYPES and job.job_type != &"organization_management" and job.source_organization_task_runtime_id <= 0 and (not strategy_ids.has(job.source_strategy_runtime_id) or not step_ids.has(job.source_plan_step_runtime_id)):
+		if job.job_type not in CharacterJobState.GROWTH_JOB_TYPES and job.job_type != &"organization_management" and job.job_type not in CharacterJobState.PERCEPTION_JOB_TYPES and job.source_organization_task_runtime_id <= 0 and (not strategy_ids.has(job.source_strategy_runtime_id) or not step_ids.has(job.source_plan_step_runtime_id)):
 			errors.append("%s Job 引用了不存在的策略或步骤。" % context)
 		if job.status == &"running":
 			running_job_count += 1

@@ -8,7 +8,7 @@ const LEVEL_KNOWN: int = 2
 const LEVEL_FAMILIAR: int = 3
 const LEVEL_MASTERED: int = 4
 
-var entries: Dictionary = {}  # "object_kind:object_id" -> {kind, object_id, level, source, updated_sim_tick}
+var entries: Dictionary = {}  # "object_kind:object_id" -> {kind, object_id, level, progress, source, updated_sim_tick}
 var version: int = 0
 
 
@@ -20,7 +20,6 @@ func gain_knowledge(object_kind: StringName, object_id: StringName, level: int, 
 	var existing: Dictionary = entries.get(key, {})
 	var current_level := int(existing.get("level", 0))
 	if current_level >= clamped_level:
-		# 已有更高或相同档位，仅当来源更权威时刷新来源
 		if current_level == clamped_level and not existing.get("source", "").is_empty():
 			return
 		return
@@ -28,10 +27,37 @@ func gain_knowledge(object_kind: StringName, object_id: StringName, level: int, 
 		"kind": String(object_kind),
 		"object_id": String(object_id),
 		"level": clamped_level,
+		"progress": 0,
 		"source": String(source),
 		"updated_sim_tick": sim_tick,
 	}
 	version += 1
+
+
+# 批次5 / 5D：研究/整理进度——进度满 100 升档（听闻->识得->熟知->通晓），进度清零进入下一档（更慢）。
+# 返回升档后的 level（未变返回当前 level）。
+func add_progress(object_kind: StringName, object_id: StringName, amount: int, source: StringName, sim_tick: int) -> int:
+	if object_kind.is_empty() or object_id.is_empty() or amount <= 0:
+		return get_knowledge_level(object_kind, object_id)
+	var key := "%s:%s" % [String(object_kind), String(object_id)]
+	var existing: Dictionary = entries.get(key, {})
+	var current_level := int(existing.get("level", 0))
+	if current_level <= 0:
+		current_level = LEVEL_HEARD
+	var progress := int(existing.get("progress", 0)) + amount
+	while progress >= 100 and current_level < LEVEL_MASTERED:
+		current_level += 1
+		progress -= 100
+	entries[key] = {
+		"kind": String(object_kind),
+		"object_id": String(object_id),
+		"level": current_level,
+		"progress": mini(progress, 99),
+		"source": String(source),
+		"updated_sim_tick": sim_tick,
+	}
+	version += 1
+	return current_level
 
 
 func get_knowledge_level(object_kind: StringName, object_id: StringName) -> int:
@@ -53,6 +79,7 @@ func to_canonical_dict() -> Dictionary:
 			"kind": String(entry.get("kind", "")),
 			"object_id": String(entry.get("object_id", "")),
 			"level": int(entry.get("level", 0)),
+			"progress": int(entry.get("progress", 0)),
 			"source": String(entry.get("source", "")),
 			"updated_sim_tick": int(entry.get("updated_sim_tick", 0)),
 		})

@@ -1,6 +1,8 @@
 class_name CharacterDeathService
 extends RefCounted
 
+const TRACE_SCRIPT := preload("res://src/sim/state/world/perceptible_trace_state.gd")
+
 
 func settle_death(world_state: WorldState, character_runtime_id: int, cause_code: StringName, source_event_id: int = 0, murderer_runtime_id: int = 0) -> Dictionary:
 	var character: Variant = world_state.characters.get_character(character_runtime_id)
@@ -57,6 +59,7 @@ func settle_death(world_state: WorldState, character_runtime_id: int, cause_code
 	var dropped_item_ids: Array[int] = world_state.items.drop_owned_items(character.runtime_id, character.location_runtime_id)
 	character.estate_settled = true
 	character.cultivation_state.state_version += 1
+	_leave_death_omen(world_state, character)
 	return {
 		"changed": true,
 		"dropped_item_runtime_ids": dropped_item_ids,
@@ -72,8 +75,36 @@ func settle_death(world_state: WorldState, character_runtime_id: int, cause_code
 	}
 
 
+# 批次5 / 5E：修行者陨落异象——死亡地点产生局部异象信号（可调查），同地修行者感知为 omen InfoItem。
+func _leave_death_omen(world_state: WorldState, deceased: Variant) -> void:
+	if world_state == null or world_state.traces == null or deceased == null or deceased.location_runtime_id <= 0:
+		return
+	var trace: Variant = TRACE_SCRIPT.new()
+	trace.runtime_id = world_state.allocate_runtime_id()
+	trace.trace_kind = &"death_omen"
+	trace.location_runtime_id = int(deceased.location_runtime_id)
+	trace.carrier_kind = &"location"
+	trace.carrier_runtime_id = int(deceased.location_runtime_id)
+	trace.signature = &"death"
+	trace.strength = 8
+	trace.created_sim_tick = world_state.absolute_sim_tick
+	trace.expires_sim_tick = world_state.absolute_sim_tick + 6 * 30 * 1440
+	trace.summary = "此地有修行者陨落异象"
+	world_state.traces.add(trace)
+	for character_runtime_id: int in world_state.characters.get_runtime_ids():
+		var observer: Variant = world_state.characters.get_character(character_runtime_id)
+		if observer == null or observer.life_state != &"alive" or observer.runtime_id == deceased.runtime_id:
+			continue
+		if observer.location_runtime_id != deceased.location_runtime_id:
+			continue
+		if observer.decision_state == null or observer.decision_state.cognition == null:
+			continue
+		observer.decision_state.cognition.add_info_item(
+			observer.runtime_id, &"omen", int(deceased.runtime_id), 0, &"death_omen", &"medium", &"vague",
+			"附近有修行者陨落", &"death_omen", world_state.absolute_sim_tick, world_state.allocate_runtime_id())
+
+
 func _establish_hatred(world_state: WorldState, deceased: Variant, murderer_runtime_id: int) -> void:
-	# 死者宗门同门对凶手建立仇恨（复仇种子）；散修无宗门则同地相识者
 	if world_state == null or world_state.hatred_entries == null:
 		return
 	var members: Array[int] = []

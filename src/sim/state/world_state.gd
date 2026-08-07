@@ -9,6 +9,7 @@ const ITEM_COLLECTION_SCRIPT := preload("res://src/sim/state/items/world_item_co
 
 const COMBAT_SERVICE_SCRIPT := preload("res://src/sim/combat/combat_service.gd")
 const RUMOR_FIELD_COLLECTION_SCRIPT := preload("res://src/sim/state/world/rumor_field_collection.gd")
+const TRACE_COLLECTION_SCRIPT := preload("res://src/sim/state/world/perceptible_trace_collection.gd")
 
 var world_seed: int = 0
 var is_initialized: bool = false
@@ -30,6 +31,7 @@ var last_recruitment_batch_absolute_year: int = 0
 var recruitment_batch_count: int = 0
 var combat_service: Variant  # CombatService
 var rumor_fields: Variant  # RumorFieldCollection
+var traces: Variant  # PerceptibleTraceCollection（批次5 / 5E 可感知点）
 var combat_enabled: bool = false  # 默认关闭；真实模拟入口（SimulationSession）开启，固定场景测试保持关闭
 var hatred_entries: Array[Dictionary] = []  # 复仇仇恨表 {hater_runtime_id, target_runtime_id, established_sim_tick, reason}
 
@@ -60,6 +62,7 @@ func initialize(seed: int, data_version: String = "", data_manifest_hash: String
 	recruitment_batch_count = 0
 	combat_service = COMBAT_SERVICE_SCRIPT.new()
 	rumor_fields = RUMOR_FIELD_COLLECTION_SCRIPT.new()
+	traces = TRACE_COLLECTION_SCRIPT.new()
 	hatred_entries.clear()
 	world_seed = seed
 	is_initialized = true
