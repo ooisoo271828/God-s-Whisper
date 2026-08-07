@@ -56,6 +56,10 @@ func build_report(session: RefCounted, months: int = 24) -> Dictionary:
 	_audit_characters(session, observed_months, overview.absolute_sim_tick, report)
 	_audit_world_feed(session, observed_months, report)
 	_audit_organizations(session, overview.absolute_sim_tick, report)
+	_audit_wage_metrics(session, observed_months, overview.absolute_sim_tick, report)
+	_audit_expansion_metrics(session, observed_months, overview.absolute_sim_tick, report)
+	_audit_token_metrics(session, observed_months, overview.absolute_sim_tick, report)
+	_audit_info_metrics(session, observed_months, overview.absolute_sim_tick, report)
 	_audit_m4_metrics(session, report)
 	_audit_m5_metrics(session, report)
 	_audit_spatial_metrics(session, report)
@@ -114,6 +118,23 @@ func format_markdown(report: Dictionary) -> String:
 			int(metrics.get("occupied_location_count", 0)), int(metrics.get("location_count", 0)),
 			int(metrics.get("occupied_subgrid_count", 0)),
 			int(metrics.get("hotspot_location_runtime_id", 0)), int(metrics.get("hotspot_character_count", 0)),
+		],
+		"- 宗门仙稻：池合计 %d；累计欠薪 %d（%d 个宗门）；工资发放事件 %d 条 / 欠薪事件 %d 条" % [
+			int(metrics.get("organization_pool_rice_total", 0)), int(metrics.get("organization_deferred_wage_rice_total", 0)),
+			int(metrics.get("wage_deferred_organization_count", 0)),
+			int(metrics.get("wage_paid_event_count", 0)), int(metrics.get("wage_deferred_event_count", 0)),
+		],
+		"- 建设财年（一次性支出）：扩地 %d 次，建设费合计 %d 仙稻" % [
+			int(metrics.get("territory_expansion_event_count", 0)), int(metrics.get("territory_expansion_rice_total", 0)),
+		],
+		"- 点券经济：发行 %d / 回笼 %d / 流通 %d；活动商店条目 %d（对账：发行=回笼+流通）" % [
+			int(metrics.get("token_issued_total", 0)), int(metrics.get("token_redeemed_total", 0)),
+			int(metrics.get("token_circulating_total", 0)), int(metrics.get("shop_active_listing_count", 0)),
+		],
+		"- 信息分层：感知点 %d；人物 InfoItem %d；知识条目 %d（进度和 %d）；调查行为 %d 次" % [
+			int(metrics.get("perceptible_trace_count", 0)), int(metrics.get("info_item_total", 0)),
+			int(metrics.get("knowledge_entry_total", 0)), int(metrics.get("knowledge_progress_sum", 0)),
+			int(metrics.get("investigate_behavior_count", 0)),
 		],
 		"- 路径缓存：查询 %d 次，命中率 %.1f%%，驻留 %d 条；Job 记录累计 %d 条" % [
 			int(metrics.get("path_query_count", 0)), 100.0 * float(metrics.get("path_cache_hit_ratio", 0.0)),
@@ -283,6 +304,158 @@ func _audit_organizations(session: RefCounted, current_tick: int, report: Dictio
 		(report["failures"] as Array[String]).append("有 %d 个宗门任务耗时达到或超过 %d 个标准月。" % [long_task_count, LONG_RUNNING_JOB_FAILURE_MONTHS])
 
 
+## 批次3 / 3B：宗门仙稻池与工资结算健康度量（只读，不触碰随机流/权威写入）。
+func _audit_wage_metrics(session: RefCounted, months: int, current_tick: int, report: Dictionary) -> void:
+	var metrics: Dictionary = report["metrics"]
+	var world: Variant = _access_world(session)
+	if world == null:
+		return
+	var pool_total: int = 0
+	var deferred_total: int = 0
+	var org_with_deferred := 0
+	for organization_runtime_id: int in world.organizations.get_runtime_ids():
+		var organization: Variant = world.organizations.get_organization(organization_runtime_id)
+		if organization == null:
+			continue
+		var pool: int = int(organization.resources.get("immortal_rice_units", 0))
+		var deferred: int = int(organization.resources.get("deferred_wage_rice", 0))
+		pool_total += pool
+		if deferred > 0:
+			deferred_total += deferred
+			org_with_deferred += 1
+		if pool < 0 or deferred < 0:
+			(report["failures"] as Array[String]).append("宗门%d %s 工资/仙稻资源为负（池=%d 欠薪=%d）。" % [
+				organization_runtime_id, organization.display_name, pool, deferred])
+	var wage_paid := 0
+	var wage_deferred := 0
+	if world.event_store != null:
+		var window_start: int = current_tick - months * MINUTES_PER_STANDARD_MONTH
+		for event: Dictionary in world.event_store.to_canonical_array():
+			if int(event.get("world_tick", 0)) < window_start:
+				continue
+			var event_type := String(event.get("event_type", ""))
+			if event_type == "organization_wage_paid":
+				wage_paid += 1
+			elif event_type == "organization_wage_deferred":
+				wage_deferred += 1
+	metrics["organization_pool_rice_total"] = pool_total
+	metrics["organization_deferred_wage_rice_total"] = deferred_total
+	metrics["wage_deferred_organization_count"] = org_with_deferred
+	metrics["wage_paid_event_count"] = wage_paid
+	metrics["wage_deferred_event_count"] = wage_deferred
+	if org_with_deferred > 0:
+		(report["warnings"] as Array[String]).append("%d 个宗门存在欠薪（累计 %d 仙稻），季度结算时宗门池一度不足。" % [org_with_deferred, deferred_total])
+
+
+# 批次3 / 3D：建设财年审计——扩地建设支出（一次性、投资性）与稳态年度经济（工资/任务报酬）分开统计。
+func _audit_expansion_metrics(session: RefCounted, months: int, current_tick: int, report: Dictionary) -> void:
+	var metrics: Dictionary = report["metrics"]
+	var world: Variant = _access_world(session)
+	if world == null or world.event_store == null:
+		return
+	var expansion_events := 0
+	var expansion_rice_total := 0
+	var window_start: int = current_tick - months * MINUTES_PER_STANDARD_MONTH
+	for event: Dictionary in world.event_store.to_canonical_array():
+		if int(event.get("world_tick", 0)) < window_start:
+			continue
+		if String(event.get("event_type", "")) != "territory_claimed":
+			continue
+		expansion_events += 1
+		expansion_rice_total += int(event.get("structured_payload", {}).get("expansion_rice", 0))
+	metrics["territory_expansion_event_count"] = expansion_events
+	metrics["territory_expansion_rice_total"] = expansion_rice_total
+	if expansion_events > 0 and expansion_rice_total <= 0:
+		(report["warnings"] as Array[String]).append("检测到 %d 次扩地但建设费总额为 0——扩地可能未足额扣款。" % expansion_events)
+
+
+# 批次4 / 4E：点券经济审计——任务发行 vs 商店回笼 vs 流通余额（对账：发行 = 回笼 + 流通）。
+func _audit_token_metrics(session: RefCounted, months: int, current_tick: int, report: Dictionary) -> void:
+	var metrics: Dictionary = report["metrics"]
+	var world: Variant = _access_world(session)
+	if world == null or world.event_store == null:
+		return
+	var issued := 0
+	var redeemed := 0
+	var window_start: int = current_tick - months * MINUTES_PER_STANDARD_MONTH
+	for event: Dictionary in world.event_store.to_canonical_array():
+		if int(event.get("world_tick", 0)) < window_start:
+			continue
+		var event_type := String(event.get("event_type", ""))
+		var payload: Dictionary = event.get("structured_payload", {})
+		if event_type == "organization_task_token_issued":
+			issued += int(payload.get("token_amount", 0))
+		elif event_type == "organization_shop_purchase_completed":
+			redeemed += int(payload.get("token_amount", 0))
+	var circulating := 0
+	for cid: Variant in world.characters.get_runtime_ids():
+		var c: Variant = world.characters.get_character(int(cid))
+		if c != null and c.cultivation_state != null:
+			circulating += int(c.cultivation_state.token_units)
+	var active_listings := 0
+	for oid: Variant in world.organizations.get_runtime_ids():
+		var org: Variant = world.organizations.get_organization(int(oid))
+		for listing: RefCounted in org.shop_listings:
+			if listing.status == &"active":
+				active_listings += 1
+	metrics["token_issued_total"] = issued
+	metrics["token_redeemed_total"] = redeemed
+	metrics["token_circulating_total"] = circulating
+	metrics["shop_active_listing_count"] = active_listings
+	# 对账：发行 = 回笼 + 流通（点券只由任务发行、只被商店销毁）
+	if issued != redeemed + circulating:
+		(report["failures"] as Array[String]).append("点券账本不平：发行 %d ≠ 回笼 %d + 流通 %d。" % [issued, redeemed, circulating])
+	for cid: Variant in world.characters.get_runtime_ids():
+		var c: Variant = world.characters.get_character(int(cid))
+		if c != null and c.cultivation_state != null and int(c.cultivation_state.token_units) < 0:
+			(report["failures"] as Array[String]).append("人物%d点券余额为负。" % int(cid))
+
+
+# 批次5 / 5H：信息分层审计——事实（感知点）、人物 InfoItem、知识进度、调查行为与活性。
+func _audit_info_metrics(session: RefCounted, months: int, current_tick: int, report: Dictionary) -> void:
+	var metrics: Dictionary = report["metrics"]
+	var world: Variant = _access_world(session)
+	if world == null:
+		return
+	var trace_count := 0
+	if world.traces != null:
+		trace_count = world.traces.get_runtime_ids().size()
+	var info_item_total := 0
+	var knowledge_entry_total := 0
+	var knowledge_progress_sum := 0
+	var info_unconsumed_high := 0
+	var window_start: int = current_tick - months * MINUTES_PER_STANDARD_MONTH
+	for cid: Variant in world.characters.get_runtime_ids():
+		var c: Variant = world.characters.get_character(int(cid))
+		if c == null or c.decision_state == null or c.decision_state.cognition == null:
+			continue
+		var cognition: Variant = c.decision_state.cognition
+		info_item_total += cognition.info_items.size()
+		for item: RefCounted in cognition.info_items:
+			# 活性警告：高价值 InfoItem 存在超过 2 年且从未被决策消费
+			if String(item.value_tier) in ["high", "extreme"] and not bool(item.read_by_decision) and int(item.acquired_sim_tick) < current_tick - 2 * 12 * MINUTES_PER_STANDARD_MONTH:
+				info_unconsumed_high += 1
+		if c.knowledge_state != null:
+			knowledge_entry_total += c.knowledge_state.get_entry_count()
+			for entry: Dictionary in c.knowledge_state.to_canonical_dict().get("entries", []):
+				knowledge_progress_sum += int(entry.get("progress", 0))
+	var investigate_count := 0
+	if world.event_store != null:
+		for event: Dictionary in world.event_store.to_canonical_array():
+			if int(event.get("world_tick", 0)) < window_start:
+				continue
+			if String(event.get("event_type", "")) == "trace_investigated":
+				investigate_count += 1
+	metrics["perceptible_trace_count"] = trace_count
+	metrics["info_item_total"] = info_item_total
+	metrics["knowledge_entry_total"] = knowledge_entry_total
+	metrics["knowledge_progress_sum"] = knowledge_progress_sum
+	metrics["investigate_behavior_count"] = investigate_count
+	metrics["info_unconsumed_high_count"] = info_unconsumed_high
+	if info_unconsumed_high > 0:
+		(report["warnings"] as Array[String]).append("%d 条高价值信息长期存在但未被任何决策消费（信息活性警告）。" % info_unconsumed_high)
+
+
 func _audit_m4_metrics(session: RefCounted, report: Dictionary) -> void:
 	var metrics: Dictionary = report["metrics"]
 	var summaries: Array[RefCounted] = session.get_character_summaries()
@@ -352,7 +525,7 @@ func _audit_m5_metrics(session: RefCounted, report: Dictionary) -> void:
 			if character.knowledge_state != null:
 				total_knowledge_entries += character.knowledge_state.get_entry_count()
 			if character.decision_state != null and character.decision_state.cognition != null:
-				total_rumors_heard += character.decision_state.cognition.recent_rumors.size()
+				total_rumors_heard += character.decision_state.cognition.info_items.size()
 	metrics["rumor_field_count"] = rumor_field_count
 	metrics["total_rumors_in_fields"] = total_rumors
 	metrics["total_knowledge_entries"] = total_knowledge_entries

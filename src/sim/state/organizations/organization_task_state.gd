@@ -30,6 +30,9 @@ var required_slot_count: int = 1
 var coordinator_character_runtime_id: int = 0
 var base_merit_value: int = 0
 var base_contribution_points: int = 0
+var reward_rice: int = 0  # 3C：任务仙稻报酬（转移支付，发布时按模板档位从配额表写入）
+var token_reward: int = 0  # 批次4 / 4A：任务点券奖励（发行端，发布时从配额表写入；只随任务完成发行）
+var quota_tier: StringName = &""  # 3C：模板配额档位（low/medium/high）
 var outcome_rule_id: StringName = &""
 var responsibility_rule_id: StringName = &""
 var created_sim_tick: int = 0
@@ -107,10 +110,12 @@ func to_canonical_dict() -> Dictionary:
 		"published_sim_tick": published_sim_tick,
 		"publisher_appointment_runtime_id": publisher_appointment_runtime_id,
 		"publisher_character_runtime_id": publisher_character_runtime_id,
+		"quota_tier": String(quota_tier),
 		"required_slot_count": required_slot_count,
 		"responsibility_rule_id": String(responsibility_rule_id),
 		"responsibility_evaluation": responsibility_evaluation.duplicate(true),
 		"revision": revision,
+		"reward_rice": reward_rice,
 		"runtime_id": runtime_id,
 		"source_decision_runtime_id": source_decision_runtime_id,
 		"source_location_runtime_id": source_location_runtime_id,
@@ -121,4 +126,5 @@ func to_canonical_dict() -> Dictionary:
 		"task_scope": String(task_scope),
 		"task_type": String(task_type),
 		"template_id": String(template_id),
+		"token_reward": token_reward,
 	}

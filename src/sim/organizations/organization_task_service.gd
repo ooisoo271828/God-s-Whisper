@@ -2,11 +2,14 @@ class_name OrganizationTaskService
 extends RefCounted
 
 const TEMPLATE_FILE_ID: StringName = &"organization_task_templates"
+const QUOTA_FILE_ID: StringName = &"organization_task_quotas"
+const QUOTA_TIER_ORDER: Array[StringName] = [&"low", &"medium", &"high"]
 const TASK_SCRIPT := preload("res://src/sim/state/organizations/organization_task_state.gd")
 const SLOT_SCRIPT := preload("res://src/sim/state/organizations/organization_task_participant_slot_state.gd")
 const AUTHORITY_SCRIPT := preload("res://src/sim/organizations/organization_authority_service.gd")
 
 var _templates: Dictionary = {}
+var _quotas: Dictionary = {}  # quota_tier -> {quota_per_cell_permille, reward_rice_per_task, token_per_task}
 var _authority: RefCounted
 var _errors: Array[String] = []
 
@@ -17,6 +20,16 @@ func _init(catalog: ConfigCatalog) -> void:
 	if catalog == null:
 		_errors.append("宗门任务服务缺少配置目录。")
 		return
+	for row: Dictionary in catalog.get_csv_rows(QUOTA_FILE_ID):
+		var quota_tier := StringName(row["quota_tier"])
+		_quotas[quota_tier] = {
+			"quota_per_cell_permille": int(row["quota_per_cell_permille"]),
+			"reward_rice_per_task": int(row["reward_rice_per_task"]),
+			"token_per_task": int(row["token_per_task"]),
+		}
+	for quota_tier: StringName in QUOTA_TIER_ORDER:
+		if not _quotas.has(quota_tier):
+			_errors.append("宗门任务配额表缺少档位%s。" % quota_tier)
 	for row: Dictionary in catalog.get_csv_rows(TEMPLATE_FILE_ID):
 		_register_template(row)
 	if not _templates.has(&"transport_important_item_to_main_base"):
@@ -28,6 +41,7 @@ func get_errors() -> Array[String]:
 
 
 func process_organization(world_state: WorldState, organization: Variant) -> Dictionary:
+	_sync_quota_quarter(world_state, organization)
 	var published_task_ids: Array[int] = []
 	var delivery_character_ids_by_task: Dictionary = {}
 	var rejection_reasons: Array[String] = []
@@ -90,6 +104,12 @@ func publish_task_for_decision(world_state: WorldState, organization: Variant, d
 	var item: Variant = world_state.items.get_item(int(reservation_result["item_runtime_id"]))
 	if item == null or item.location_runtime_id <= 0:
 		return _rejected("task_item_location_missing")
+	var quota_tier := StringName(definition.get("quota_tier", &""))
+	var quota: Dictionary = _quotas.get(quota_tier, {})
+	if quota.is_empty():
+		return _rejected("unknown_task_quota_tier")
+	if not _quota_available(organization, quota_tier, quota):
+		return _rejected("task_quota_exceeded_%s" % String(quota_tier))
 
 	var task := TASK_SCRIPT.new()
 	task.runtime_id = world_state.allocate_runtime_id()
@@ -112,6 +132,9 @@ func publish_task_for_decision(world_state: WorldState, organization: Variant, d
 	task.base_contribution_points = int(definition["base_contribution_points"])
 	task.outcome_rule_id = StringName(definition["outcome_rule_id"])
 	task.responsibility_rule_id = StringName(definition["responsibility_rule_id"])
+	task.quota_tier = quota_tier
+	task.reward_rice = int(quota.get("reward_rice_per_task", 0))
+	task.token_reward = int(quota.get("token_per_task", 0))
 	task.created_sim_tick = world_state.absolute_sim_tick
 	task.published_sim_tick = world_state.absolute_sim_tick
 	task.delivered_sim_tick = world_state.absolute_sim_tick
@@ -144,6 +167,8 @@ func publish_task_for_decision(world_state: WorldState, organization: Variant, d
 		return {"published": false, "task_runtime_id": 0, "errors": ["宗门任务加入权威集合失败。"], "rejection_reasons": [] as Array[String]}
 	if not world_state.organizations.add_task_slot(organization.runtime_id, slot):
 		return {"published": false, "task_runtime_id": task.runtime_id, "errors": ["宗门任务席位加入权威集合失败。"], "rejection_reasons": [] as Array[String]}
+	var usage_key := String(quota_tier)
+	organization.task_quota_usage[usage_key] = int(organization.task_quota_usage.get(usage_key, 0)) + 1
 	return {
 		"delivered_character_runtime_ids": eligible_character_ids,
 		"errors": [] as Array[String],
@@ -225,6 +250,25 @@ func _open_task_for_decision(organization: Variant, decision_runtime_id: int) ->
 	return null
 
 
+# 3C 任务配额：按季度标识同步已用计数。跨季（month_index/3 变化）清零，
+# 同季内保持不变（存读档后任务配额不被重复计数）。
+func _sync_quota_quarter(world_state: WorldState, organization: Variant) -> void:
+	var quarter_key := "q%d" % int(world_state.flow_state.month_index / 3)
+	if organization.task_quota_quarter_key != quarter_key:
+		organization.task_quota_quarter_key = quarter_key
+		organization.task_quota_usage = {}
+
+
+# 3C 任务配额：本季已发布数 < 上限 才可发布。
+# 上限 = ceil(领地块数 × 每格配额 permille / 1000)，整数运算（数模锚点 0.5/0.2/0.1 ×1000）。
+func _quota_available(organization: Variant, quota_tier: StringName, quota: Dictionary) -> bool:
+	var cells: int = organization.territory_cell_runtime_ids.size()
+	var permille: int = int(quota.get("quota_per_cell_permille", 0))
+	var capacity: int = (cells * permille + 999) / 1000
+	var used: int = int(organization.task_quota_usage.get(String(quota_tier), 0))
+	return used < capacity
+
+
 func _rejected(reason: String) -> Dictionary:
 	return {"published": false, "task_runtime_id": 0, "errors": [] as Array[String], "rejection_reasons": [reason]}
 
@@ -246,6 +290,9 @@ func _register_template(row: Dictionary) -> void:
 			_errors.append("宗门任务模板%s包含未知或重复权限%s。" % [template_id, permission_id])
 		else:
 			permissions.append(permission_id)
+	var quota_tier := StringName(String(row.get("quota_tier", "")))
+	if not _quotas.has(quota_tier):
+		_errors.append("宗门任务模板%s的配额档位%s未知。" % [template_id, quota_tier])
 	_templates[template_id] = {
 		"base_contribution_points": int(row.get("base_contribution_points", 0)),
 		"base_merit_value": int(row.get("base_merit_value", 0)),
@@ -253,6 +300,7 @@ func _register_template(row: Dictionary) -> void:
 		"display_name": String(row.get("display_name", "")),
 		"objective_code": StringName(String(row.get("objective_code", ""))),
 		"outcome_rule_id": StringName(String(row.get("outcome_rule_id", ""))),
+		"quota_tier": quota_tier,
 		"required_permission_ids": permissions,
 		"required_slot_count": int(row.get("required_slot_count", 0)),
 		"responsibility_rule_id": StringName(String(row.get("responsibility_rule_id", ""))),

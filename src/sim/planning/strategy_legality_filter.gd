@@ -88,6 +88,14 @@ func filter(world_state: WorldState, character: Variant, candidates: Array[Dicti
 		elif StringName(candidate["plan_step_kind"]) == &"move_hunt":
 			if not _has_hunt_target(world_state, character):
 				reason = &"no_plunder_target_available"
+		elif StringName(candidate["plan_step_kind"]) == &"gather_resource":
+			# 采集资源必须身处资源点；成为常备候选后需以此闸门防止“凭空采集”。
+			if not _at_resource_site(world_state, character):
+				reason = &"not_at_resource_site"
+		elif StringName(candidate["plan_step_kind"]) == &"move_resource":
+			# 前往已知资源点：必须身不在资源点且确实已知某个资源点。
+			if _at_resource_site(world_state, character) or not _knows_resource_site(world_state, character):
+				reason = &"no_known_resource_site_to_visit"
 		if reason.is_empty():
 			legal.append(candidate.duplicate(true))
 		else:
@@ -154,6 +162,19 @@ func _has_hunt_target(world_state: WorldState, character: Variant) -> bool:
 			continue
 		var target_location_id := int(issue.evidence.get("holder_location_runtime_id", 0))
 		if target_location_id > 0 and target_location_id != character.location_runtime_id:
+			return true
+	return false
+
+
+func _at_resource_site(world_state: WorldState, character: Variant) -> bool:
+	var location: Variant = world_state.map_state.get_location(character.location_runtime_id)
+	return location != null and location.location_type == &"resource_site"
+
+
+func _knows_resource_site(world_state: WorldState, character: Variant) -> bool:
+	for location_runtime_id: int in character.decision_state.cognition.known_location_runtime_ids:
+		var location: Variant = world_state.map_state.get_location(location_runtime_id)
+		if location != null and location.location_type == &"resource_site":
 			return true
 	return false
 

@@ -1,7 +1,7 @@
 class_name OrganizationReservationState
 extends RefCounted
 
-const ALLOWED_KINDS: Array[StringName] = [&"character_slot", &"item_exclusive", &"budget_amount", &"management_time"]
+const ALLOWED_KINDS: Array[StringName] = [&"character_slot", &"item_exclusive", &"budget_amount", &"management_time", &"rice_amount"]
 const ALLOWED_SUBJECT_KINDS: Array[StringName] = [&"character", &"item", &"organization"]
 const ALLOWED_STATUSES: Array[StringName] = [&"proposed", &"active", &"consumed", &"released", &"expired", &"violated"]
 

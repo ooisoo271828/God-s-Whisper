@@ -18,7 +18,10 @@ var reservations: Array[RefCounted] = []
 var last_decision_review: Dictionary = {}
 var tasks: Array[RefCounted] = []
 var task_participant_slots: Array[RefCounted] = []
+var shop_listings: Array[RefCounted] = []  # 批次4 / 4B：宗门商店条目（真实库存上架，点券回笼）
 var last_task_review: Dictionary = {}
+var task_quota_usage: Dictionary = {}    # 本季已发布任务数：{quota_tier: count}（3C 任务配额）
+var task_quota_quarter_key: String = ""  # 配额所属季度标识（跨季重置，防重复计数）
 var merit_value_by_character: Dictionary = {}
 var contribution_points_by_character: Dictionary = {}
 var task_account_entries: Array[Dictionary] = []
@@ -58,6 +61,10 @@ func to_canonical_dict() -> Dictionary:
 	for slot: RefCounted in task_participant_slots:
 		canonical_task_slots.append(slot.to_canonical_dict())
 	canonical_task_slots.sort_custom(func(left: Dictionary, right: Dictionary) -> bool: return int(left["runtime_id"]) < int(right["runtime_id"]))
+	var canonical_shop_listings: Array[Dictionary] = []
+	for listing: RefCounted in shop_listings:
+		canonical_shop_listings.append(listing.to_canonical_dict())
+	canonical_shop_listings.sort_custom(func(left: Dictionary, right: Dictionary) -> bool: return int(left["runtime_id"]) < int(right["runtime_id"]))
 	var canonical_account_entries := task_account_entries.duplicate(true)
 	canonical_account_entries.sort_custom(func(left: Dictionary, right: Dictionary) -> bool: return int(left["runtime_id"]) < int(right["runtime_id"]))
 	return {
@@ -79,8 +86,11 @@ func to_canonical_dict() -> Dictionary:
 		"reservations": canonical_reservations,
 		"resources": resources.duplicate(true),
 		"runtime_id": runtime_id,
+		"shop_listings": canonical_shop_listings,
 		"territory_cell_runtime_ids": territory,
 		"task_participant_slots": canonical_task_slots,
 		"task_account_entries": canonical_account_entries,
+		"task_quota_quarter_key": task_quota_quarter_key,
+		"task_quota_usage": task_quota_usage.duplicate(true),
 		"tasks": canonical_tasks,
 	}

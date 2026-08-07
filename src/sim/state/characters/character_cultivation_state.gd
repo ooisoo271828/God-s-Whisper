@@ -6,6 +6,7 @@ var total_training_sim_ticks: int = 0
 var substage_index: int = 1
 var immortal_rice_units: int = 0
 var immortal_qi_units: int = 0
+var token_units: int = 0  # 批次4 / 4A：宗门点券余额（任务发行、商店回笼销毁）
 var remaining_lifespan_sim_ticks: int = 0
 var external_lifespan_extension_sim_ticks: int = 0
 var mastered_chapter_ids: Array[StringName] = []
@@ -23,8 +24,8 @@ func validate(context: String) -> Array[String]:
 	var errors: Array[String] = []
 	if progress_to_next_realm < 0 or progress_to_next_realm > 10000 or total_training_sim_ticks < 0 or state_version < 0:
 		errors.append("%s修炼进度、累计时长或版本非法。" % context)
-	if substage_index < 1 or substage_index > 3 or immortal_rice_units < 0 or immortal_qi_units < 0:
-		errors.append("%s小阶段或个人仙稻/仙炁非法。" % context)
+	if substage_index < 1 or substage_index > 3 or immortal_rice_units < 0 or immortal_qi_units < 0 or token_units < 0:
+		errors.append("%s小阶段或个人仙稻/仙炁/点券非法。" % context)
 	if remaining_lifespan_sim_ticks < 0 or external_lifespan_extension_sim_ticks < 0:
 		errors.append("%s寿元状态不得为负。" % context)
 	if last_lifespan_settled_sim_tick < 0 or breakthrough_attempt_count < 0:
@@ -62,5 +63,6 @@ func to_canonical_dict() -> Dictionary:
 		"progression_history": progression_history.duplicate(true),
 		"state_version": state_version,
 		"substage_index": substage_index,
+		"token_units": token_units,
 		"total_training_sim_ticks": total_training_sim_ticks,
 	}

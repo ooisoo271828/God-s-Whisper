@@ -7,6 +7,8 @@ const DECISION_SCRIPT := preload("res://src/sim/organizations/organization_decis
 const TASK_SCRIPT := preload("res://src/sim/organizations/organization_task_service.gd")
 const TERRITORY_ECONOMY_SCRIPT := preload("res://src/sim/economy/territory_economy_service.gd")
 const TERRITORY_EXPANSION_SCRIPT := preload("res://src/sim/organizations/territory_expansion_service.gd")
+const WAGE_SCRIPT := preload("res://src/sim/economy/wage_settlement_service.gd")
+const SHOP_SCRIPT := preload("res://src/sim/economy/organization_shop_service.gd")
 const RECRUITMENT_SCRIPT := preload("res://src/sim/characters/population_recruitment_service.gd")
 
 var _authority: RefCounted
@@ -16,6 +18,9 @@ var _tasks: RefCounted
 var _territory_economy: RefCounted
 var _territory_expansion: RefCounted
 var _recruitment: RefCounted
+var _wage: RefCounted
+var _shop: RefCounted
+var _calendar_service: CalendarService
 var _event_specs: Array[Dictionary] = []
 
 
@@ -29,7 +34,10 @@ func _init(catalog: ConfigCatalog, calendar: CalendarService = null) -> void:
 	if calendar == null:
 		calendar = CalendarService.new()
 		calendar.load_default_tables()
+	_calendar_service = calendar
 	_recruitment = RECRUITMENT_SCRIPT.new(catalog, calendar)
+	_wage = WAGE_SCRIPT.new(catalog)
+	_shop = SHOP_SCRIPT.new(catalog)
 
 
 func execute(world_state: WorldState) -> Array[String]:
@@ -42,6 +50,8 @@ func execute(world_state: WorldState) -> Array[String]:
 	errors.append_array(_territory_economy.get_errors())
 	errors.append_array(_territory_expansion.get_errors())
 	errors.append_array(_recruitment.get_errors())
+	errors.append_array(_wage.get_errors())
+	errors.append_array(_shop.get_errors())
 	if not errors.is_empty():
 		return errors
 	var recruitment_result: Dictionary = _recruitment.settle_due_batches(world_state)
@@ -107,6 +117,14 @@ func execute(world_state: WorldState) -> Array[String]:
 		var territory_result: Dictionary = _territory_expansion.process_organization(world_state, organization)
 		errors.append_array(territory_result.get("errors", []))
 		_event_specs.append_array(territory_result.get("event_specs", []))
+		var shop_result: Dictionary = _shop.process_organization_month(world_state, organization)
+		errors.append_array(shop_result.get("errors", []))
+		_event_specs.append_array(shop_result.get("event_specs", []))
+	var month_info := _calendar_service.get_current_month_info(world_state.absolute_sim_tick)
+	if month_info.has("month_sequence") and int(month_info["month_sequence"]) % 3 == 0:
+		var wage_result: Dictionary = _wage.settle_quarter(world_state)
+		errors.append_array(wage_result.get("errors", []))
+		_event_specs.append_array(wage_result.get("event_specs", []))
 	return errors
 
 

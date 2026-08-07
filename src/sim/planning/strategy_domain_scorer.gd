@@ -5,6 +5,16 @@ const CONTINUITY_BONUS: int = 16
 const SATIATION_PENALTY_PER_ACTION: int = 12
 const SATIATION_HARD_PENALTY: int = -200
 
+# 相关性加权：选中议题所属目标类别的候选获得聚焦加成（保持“专注”但不排斥其他类别）。
+const ISSUE_RELEVANCE_BONUS: int = 10
+# 资源需求平衡：获取类行为（外出搞资源/功法/装备/挑战）在非稀缺时降温，
+# 避免其高分(85-100)碾压修炼；真正稀缺时反而加成，体现“缺什么补什么”的合理性。
+const ACQUIRE_ROUTINE_PENALTY: int = -10
+const ACQUIRE_SCARCE_BONUS: int = 15
+const ACQUIRE_STEP_KINDS: Array[StringName] = [
+	&"gather_resource", &"move_resource", &"move_explore", &"attempt_challenge", &"move_hunt",
+]
+
 # 行为重复厌倦的数值差异：不同行为类型有不同厌倦节奏。
 # [start_after, hard_limit]：连续 start_after 次后开始渐进厌倦，hard_limit 次后强制换向。
 # 设计原则：所有行为都被重复厌倦覆盖（制作人批示），数值体现行为特性——
@@ -39,6 +49,16 @@ func score(character: Variant, candidates: Array[Dictionary]) -> Array[Dictionar
 		if character.decision_state.current_strategy_definition_id == StringName(candidate["strategy_id"]):
 			continuity_bonus = CONTINUITY_BONUS
 		factors["continuity_bonus"] = continuity_bonus
+		# 相关性加权：选中议题所属类别的候选获得聚焦加成（保持“专注”但不排斥其他类别）。
+		var issue_relevance := int(candidate.get("issue_relevance", 0))
+		factors["issue_relevance"] = issue_relevance * ISSUE_RELEVANCE_BONUS
+		# 资源需求平衡：获取类行为在非稀缺时降温，稀缺时加成。
+		var step_kind := StringName(candidate["plan_step_kind"])
+		var resource_need := 0
+		if step_kind in ACQUIRE_STEP_KINDS:
+			var scarce: bool = character.cultivation_state.immortal_rice_units < character.livelihood_state.target_resource_units
+			resource_need = ACQUIRE_SCARCE_BONUS if scarce else ACQUIRE_ROUTINE_PENALTY
+		factors["resource_need"] = resource_need
 		# 行为重复厌倦：所有行为都受饱和覆盖，数值按行为类型差异化
 		var expected_job_type := _job_type_for_step(StringName(candidate["plan_step_kind"]))
 		var consecutive := _recent_consecutive_same_job_count(character.decision_state.jobs, expected_job_type)

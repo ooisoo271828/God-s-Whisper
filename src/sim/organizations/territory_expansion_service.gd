@@ -12,7 +12,7 @@ const AUTHORITY_SCRIPT := preload("res://src/sim/organizations/organization_auth
 const MINUTES_PER_STANDARD_DAY: int = 1440
 const MANAGEMENT_WORKLOAD: int = 2 * MINUTES_PER_STANDARD_DAY
 const DEADLINE_TICKS: int = 24 * 30 * MINUTES_PER_STANDARD_DAY
-const BUDGET_AMOUNT: int = 25
+const EXPANSION_RICE_COST: int = 500  # 批次3 规范 3D：扩地一次性建设费 500 仙稻/格，从宗门仙稻池出（不再用 management_budget_units 作行动货币）
 const MAX_ORGANIZATION_CELLS: int = 10
 const MAP_OCCUPANCY_PERCENT_LIMIT: int = 40
 const EXPANSION_START_SIM_TICK: int = 12 * 30 * MINUTES_PER_STANDARD_DAY
@@ -105,7 +105,7 @@ func _create_decision(world_state: WorldState, organization: Variant, issue: Var
 		return {"errors": [] as Array[String], "event_specs": [] as Array[Dictionary]}
 	if not _authority.has_permission(organization, manager.runtime_id, &"form_decisions") or not _authority.has_permission(organization, manager.runtime_id, &"approve_budget"):
 		return {"errors": ["宗门%d管理者缺少领地决议权限。" % organization.runtime_id], "event_specs": [] as Array[Dictionary]}
-	if int(organization.resources.get("management_budget_units", 0)) < BUDGET_AMOUNT:
+	if int(organization.resources.get("immortal_rice_units", 0)) < EXPANSION_RICE_COST:
 		return {"errors": [] as Array[String], "event_specs": [] as Array[Dictionary]}
 	# 领地任务的阵基必定在宗门基地；优先指派距离阵基最近的可用成员，
 	# 避免把一个本可在基地完成的取件任务交给远端成员，造成不必要的长途往返。
@@ -124,7 +124,7 @@ func _create_decision(world_state: WorldState, organization: Variant, issue: Var
 	decision.approver_appointment_runtime_id = appointment_id
 	decision.permission_basis_ids = [&"approve_budget", &"form_decisions", &"reserve_items"]
 	decision.reason_code = &"selected_adjacent_unowned_cell"
-	decision.budget_amount = BUDGET_AMOUNT
+	decision.budget_amount = 0  # 扩地费改用 rice_amount 预留（从仙稻池出），不再占 management_budget_units
 	decision.management_workload = MANAGEMENT_WORKLOAD
 	decision.created_sim_tick = world_state.absolute_sim_tick
 	decision.deadline_sim_tick = world_state.absolute_sim_tick + DEADLINE_TICKS
@@ -132,7 +132,7 @@ func _create_decision(world_state: WorldState, organization: Variant, issue: Var
 	var reservations: Array[RefCounted] = [
 		_make_reservation(world_state, decision, &"character_slot", "character_slot:%d" % participant_id, &"character", participant_id, 1, true),
 		_make_reservation(world_state, decision, &"item_exclusive", "item:%d" % core.runtime_id, &"item", core.runtime_id, 1, true),
-		_make_reservation(world_state, decision, &"budget_amount", "budget:%d:decision:%d" % [organization.runtime_id, decision.runtime_id], &"organization", organization.runtime_id, BUDGET_AMOUNT, false),
+		_make_reservation(world_state, decision, &"rice_amount", "rice:%d:decision:%d" % [organization.runtime_id, decision.runtime_id], &"organization", organization.runtime_id, EXPANSION_RICE_COST, false),
 		_make_reservation(world_state, decision, &"management_time", "management_time:%d" % manager.runtime_id, &"character", manager.runtime_id, MANAGEMENT_WORKLOAD, true, &"active"),
 	]
 	for reservation: RefCounted in reservations:

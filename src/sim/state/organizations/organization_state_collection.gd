@@ -11,6 +11,7 @@ var _organization_runtime_id_by_decision: Dictionary = {}
 var _organization_runtime_id_by_reservation: Dictionary = {}
 var _organization_runtime_id_by_task: Dictionary = {}
 var _organization_runtime_id_by_task_slot: Dictionary = {}
+var _organization_runtime_id_by_shop_listing: Dictionary = {}
 var _appointment_runtime_ids_by_character: Dictionary = {}
 
 
@@ -69,6 +70,12 @@ func add(organization: Variant) -> bool:
 		if slot.organization_runtime_id != organization.runtime_id or _nested_runtime_id_in_use(slot.runtime_id) or seen_nested_ids.has(slot.runtime_id):
 			return false
 		seen_nested_ids[slot.runtime_id] = true
+	for listing: Variant in organization.shop_listings:
+		if not listing.validate("宗门%d" % organization.runtime_id).is_empty():
+			return false
+		if listing.organization_runtime_id != organization.runtime_id or _nested_runtime_id_in_use(listing.runtime_id) or seen_nested_ids.has(listing.runtime_id):
+			return false
+		seen_nested_ids[listing.runtime_id] = true
 	_by_runtime_id[organization.runtime_id] = organization
 	_runtime_id_by_definition_id[organization.definition_id] = organization.runtime_id
 	for cell_runtime_id: int in organization.territory_cell_runtime_ids:
@@ -299,6 +306,27 @@ func add_task_slot(organization_runtime_id: int, slot: Variant) -> bool:
 	return true
 
 
+func get_shop_listing(runtime_id: int) -> Variant:
+	var organization: Variant = get_organization(int(_organization_runtime_id_by_shop_listing.get(runtime_id, 0)))
+	if organization == null:
+		return null
+	for listing: Variant in organization.shop_listings:
+		if listing.runtime_id == runtime_id:
+			return listing
+	return null
+
+
+func add_shop_listing(organization_runtime_id: int, listing: Variant) -> bool:
+	var organization: Variant = get_organization(organization_runtime_id)
+	if organization == null or listing == null or listing.organization_runtime_id != organization_runtime_id:
+		return false
+	if not listing.validate("宗门%d" % organization_runtime_id).is_empty() or _nested_runtime_id_in_use(listing.runtime_id):
+		return false
+	organization.shop_listings.append(listing)
+	_organization_runtime_id_by_shop_listing[listing.runtime_id] = organization_runtime_id
+	return true
+
+
 func get_active_appointment_runtime_ids_for_character(character_runtime_id: int) -> Array[int]:
 	var result: Array[int] = []
 	for raw_id: Variant in _appointment_runtime_ids_by_character.get(character_runtime_id, []):
@@ -487,3 +515,5 @@ func _index_nested_states(organization: Variant) -> void:
 		_organization_runtime_id_by_task[task.runtime_id] = organization.runtime_id
 	for slot: Variant in organization.task_participant_slots:
 		_organization_runtime_id_by_task_slot[slot.runtime_id] = organization.runtime_id
+	for listing: Variant in organization.shop_listings:
+		_organization_runtime_id_by_shop_listing[listing.runtime_id] = organization.runtime_id

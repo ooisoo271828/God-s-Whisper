@@ -21,4 +21,7 @@ var task_rejection_reasons: Array[String] = []
 var merit_value_by_character: Dictionary = {}
 var contribution_points_by_character: Dictionary = {}
 var task_account_entries: Array[Dictionary] = []
+var task_quota_usage: Dictionary = {}  # 3C：本季已发布任务数 {quota_tier: count}
+var task_quota_quarter_key: String = ""  # 3C：配额所属季度标识
+var task_quota_capacity: Dictionary = {}  # 3C：各档位本季上限 {quota_tier: capacity}
 var last_recruitment_review: Dictionary = {}

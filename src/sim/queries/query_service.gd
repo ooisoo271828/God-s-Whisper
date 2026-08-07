@@ -646,6 +646,15 @@ func get_organization_detail(organization_runtime_id: int) -> RefCounted:
 				"x": territory_cell["x"], "y": territory_cell["y"],
 			})
 	snapshot.resources = organization["resources"].duplicate(true)
+	snapshot.task_quota_usage = organization.get("task_quota_usage", {}).duplicate(true)
+	snapshot.task_quota_quarter_key = String(organization.get("task_quota_quarter_key", ""))
+	# 3C 任务配额：各档位本季上限 = ceil(领地块数 × 每格 permille / 1000)，供 UI 展示
+	var territory_cell_count: int = organization["territory_cell_runtime_ids"].size()
+	if _config_catalog != null:
+		for row: Dictionary in _config_catalog.get_csv_rows(&"organization_task_quotas"):
+			var quota_tier_id := StringName(row["quota_tier"])
+			var permille: int = int(row["quota_per_cell_permille"])
+			snapshot.task_quota_capacity[String(quota_tier_id)] = (territory_cell_count * permille + 999) / 1000
 	return snapshot
 
 

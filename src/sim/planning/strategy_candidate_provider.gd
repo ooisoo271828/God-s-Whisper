@@ -1,6 +1,12 @@
 class_name StrategyCandidateProvider
 extends RefCounted
 
+# 特殊议题类型：这些策略仅在“对应议题被选中”时作为“反应式”候选出现。
+const SPECIAL_ISSUE_TYPES: Array[StringName] = [
+	&"issue_injury_recovery", &"issue_resource_bottleneck",
+	&"issue_wilderness_challenge", &"issue_plunder_pursuit",
+]
+
 var _strategy_rows: Array[Dictionary] = []
 var _goal_category_by_type: Dictionary = {}
 
@@ -13,32 +19,63 @@ func _init(catalog: ConfigCatalog) -> void:
 		return int(left["sort_order"]) < int(right["sort_order"])
 	)
 	for row: Dictionary in catalog.get_csv_rows(&"long_term_goal_types"):
+		if not row.has("goal_type_id") or not row.has("category"):
+			continue
 		_goal_category_by_type[StringName(row["goal_type_id"])] = StringName(row["category"])
 
 
+# 生成候选行为清单。
+# 设计原则（2026-08-07 综合修复）：
+#   1) 候选池是“常备组合”，不绑定单一选中议题的类别：
+#      - goal_category == "any"：人人随时可考量的普适选项（如外出补给、踏查、交流）。
+#      - goal_category == "cultivation"：人人自我提升的常备选项。
+#      - 人物当前活跃目标类别：其专属发展方向的选项。
+#   2) 特殊议题（受伤/资源瓶颈/野外挑战/追猎）仍作为“反应式”候选，仅当该议题被选中时进入。
+#   3) 选中议题关联的目标类别仅用于“相关性加权”（在评分阶段加成），不再作为硬性过滤。
+# 这样获取类行为（外出搞资源/功法/装备）成为人人常备选项，而非仅在稀缺时才可能出现的被动反应，
+# 从而让 修炼 / 获取 / 社交 三类行为有机会接近 1:1:1 的合理分布。
 func provide(world_state: WorldState, character: Variant, selected_issue: Variant) -> Dictionary:
-	var goal: Variant = _select_goal(character.decision_state, selected_issue)
-	if goal == null:
-		return {"candidates": [], "errors": ["人物%d没有可用于策略生成的活跃目标。" % character.runtime_id], "goal": null}
-	var goal_category: StringName = _goal_category_by_type.get(goal.goal_type_definition_id, &"")
-	if goal_category.is_empty():
-		return {"candidates": [], "errors": ["长期目标类型%s没有合法领域类别。" % goal.goal_type_definition_id], "goal": goal}
-	var candidates: Array[Dictionary] = []
+	if selected_issue == null:
+		return {"candidates": [], "errors": ["未选中议题，无法生成候选行为清单。"], "goal": null}
+
+	var decision: Variant = character.decision_state
+	# 常备可选项类别：普适(any) + 修炼(人人自我提升) + 人物当前活跃目标类别。
+	var standing_categories: Dictionary = {}
+	standing_categories[&"any"] = true
+	standing_categories[&"cultivation"] = true
+	for goal: Variant in decision.long_term_goals:
+		if goal.status == &"primary_active" or goal.status == &"secondary_active":
+			var cat: StringName = _goal_category_by_type.get(goal.goal_type_definition_id, &"")
+			if not cat.is_empty():
+				standing_categories[cat] = true
+
+	# 选中议题关联的目标类别（用于相关性加权，非硬门控）。
+	var selected_goal: Variant = _select_goal(decision, selected_issue)
+	var selected_category: StringName = &"" if selected_goal == null else _goal_category_by_type.get(selected_goal.goal_type_definition_id, &"")
 	var selected_issue_type: StringName = selected_issue.issue_type_id
+
+	var candidates: Array[Dictionary] = []
 	for row: Dictionary in _strategy_rows:
 		var configured_issue_type := StringName(row["issue_type_id"])
-		if selected_issue_type in [&"issue_injury_recovery", &"issue_resource_bottleneck", &"issue_wilderness_challenge", &"issue_plunder_pursuit"]:
+		if configured_issue_type in SPECIAL_ISSUE_TYPES:
 			if configured_issue_type != selected_issue_type:
 				continue
-		elif not configured_issue_type.is_empty() or StringName(row["goal_category"]) != goal_category:
+			if configured_issue_type == &"issue_resource_bottleneck" and not _resource_candidate_applies(world_state, character, StringName(row["plan_step_kind"])):
+				continue
+			var special_cand: Dictionary = row.duplicate(true)
+			special_cand["related_goal_runtime_id"] = selected_goal.runtime_id if selected_goal != null else 0
+			special_cand["source_issue_runtime_id"] = selected_issue.runtime_id
+			candidates.append(special_cand)
 			continue
-		var candidate: Dictionary = row.duplicate(true)
-		if selected_issue_type == &"issue_resource_bottleneck" and not _resource_candidate_applies(world_state, character, StringName(candidate["plan_step_kind"])):
+		var cat := StringName(row["goal_category"])
+		if not standing_categories.get(cat, false):
 			continue
-		candidate["related_goal_runtime_id"] = goal.runtime_id
-		candidate["source_issue_runtime_id"] = selected_issue.runtime_id
-		candidates.append(candidate)
-	return {"candidates": candidates, "errors": [], "goal": goal}
+		var cand: Dictionary = row.duplicate(true)
+		cand["issue_relevance"] = 1 if cat == selected_category else 0
+		cand["related_goal_runtime_id"] = selected_goal.runtime_id if selected_goal != null else 0
+		cand["source_issue_runtime_id"] = selected_issue.runtime_id
+		candidates.append(cand)
+	return {"candidates": candidates, "errors": [], "goal": selected_goal}
 
 
 func _resource_candidate_applies(world_state: WorldState, character: Variant, step_kind: StringName) -> bool:

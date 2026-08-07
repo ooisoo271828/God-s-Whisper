@@ -28,3 +28,9 @@ tests/fixtures/*.translation
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Git disaster recovery backup (2026-08-07)
+.git_recovery_backup/
+.git_recovery_backup2/
+
+.git_corrupt_20260807/

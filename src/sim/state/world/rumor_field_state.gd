@@ -37,11 +37,38 @@ func expire_before(sim_tick: int) -> void:
 		rumors.erase(rumor)
 
 
+# 复合全序键比较器（升序）：sim_tick → actor_id → target_id → item_id → event_type → summary
+# sort_custom 非稳定排序；仅按 sim_tick 排序时同 tick 传闻顺序不确定，
+# 导致存读档 canonical 哈希不匹配。加复合 tie-breaker 使对任意输入顺序确定性输出。
+static func _rumor_less(a: Dictionary, b: Dictionary) -> bool:
+	var a_tick: int = int(a["sim_tick"])
+	var b_tick: int = int(b["sim_tick"])
+	if a_tick != b_tick:
+		return a_tick < b_tick
+	var a_actor: int = int(a["actor_id"])
+	var b_actor: int = int(b["actor_id"])
+	if a_actor != b_actor:
+		return a_actor < b_actor
+	var a_target: int = int(a["target_id"])
+	var b_target: int = int(b["target_id"])
+	if a_target != b_target:
+		return a_target < b_target
+	var a_item: int = int(a["item_id"])
+	var b_item: int = int(b["item_id"])
+	if a_item != b_item:
+		return a_item < b_item
+	var a_type: String = String(a["event_type"])
+	var b_type: String = String(b["event_type"])
+	if a_type != b_type:
+		return a_type < b_type
+	return String(a["summary"]) < String(b["summary"])
+
+
 func get_recent_rumors(max_count: int = 5) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	var sorted := rumors.duplicate(true)
 	sorted.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return int(a["sim_tick"]) > int(b["sim_tick"])
+		return _rumor_less(b, a)
 	)
 	for rumor: Dictionary in sorted:
 		if result.size() >= max_count:
@@ -53,6 +80,6 @@ func get_recent_rumors(max_count: int = 5) -> Array[Dictionary]:
 func to_canonical_dict() -> Dictionary:
 	var sorted := rumors.duplicate(true)
 	sorted.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return int(a["sim_tick"]) < int(b["sim_tick"])
+		return _rumor_less(a, b)
 	)
 	return {"location_runtime_id": location_runtime_id, "rumors": sorted}

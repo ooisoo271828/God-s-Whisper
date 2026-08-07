@@ -1,0 +1,4 @@
+﻿quota_tier,quota_per_cell_permille,reward_rice_per_task,token_per_task,sort_order
+low,500,15,5,10
+medium,200,30,10,20
+high,100,60,20,30

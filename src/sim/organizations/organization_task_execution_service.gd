@@ -197,6 +197,11 @@ func _complete_delivery(world_state: WorldState, character: Variant, task: Varia
 			return {"succeeded": false, "result_code": &"territory_target_no_longer_unowned", "event_specs": [] as Array[Dictionary]}
 		if organization.territory_cell_runtime_ids.size() >= 10:
 			return {"succeeded": false, "result_code": &"organization_territory_limit_reached", "event_specs": [] as Array[Dictionary]}
+		# 批次3 / 3D：扩地一次性建设费是固定成本，不可部分支付。
+		# 履行（claim）前必须足额校验——池不足则任务失败（不 claim、不扣款），等池攒够或超时释放。
+		var expansion_cost := _territory_expansion_cost(world_state, task)
+		if expansion_cost > 0 and int(organization.resources.get("immortal_rice_units", 0)) < expansion_cost:
+			return {"succeeded": false, "result_code": &"territory_rice_pool_insufficient", "event_specs": [] as Array[Dictionary]}
 		var occupied := 0
 		for cell_data: Dictionary in world_state.map_state.to_canonical_dict()["cells"]:
 			if int(cell_data["owner_organization_runtime_id"]) > 0: occupied += 1
@@ -214,18 +219,21 @@ func _complete_delivery(world_state: WorldState, character: Variant, task: Varia
 	commitment.delivered_sim_tick = world_state.absolute_sim_tick
 	commitment.last_result_code = &"task_delivery_completed"
 	commitment.revision += 1
-	_evaluate_and_close(world_state, character, task)
+	var reward_events: Array[Dictionary] = _evaluate_and_close(world_state, character, task)
+	var territory_events: Array[Dictionary] = []
+	if task.task_type == &"territory_establishment":
+		territory_events.append(_territory_event_spec(character.runtime_id, task.runtime_id, _territory_expansion_cost(world_state, task)))
 	return {
 		"succeeded": true,
 		"result_code": &"task_delivery_completed",
 		"event_specs": [
 			_event_spec(&"organization_task_completed", character.runtime_id, task.runtime_id, &"reserved_item_delivered"),
 			_event_spec(&"organization_task_evaluated", character.runtime_id, task.runtime_id, &"outcome_rewarded_no_responsibility_penalty"),
-		] + ([_event_spec(&"territory_claimed", character.runtime_id, task.runtime_id, &"formation_core_delivered_and_cell_claimed")] if task.task_type == &"territory_establishment" else []),
+		] + reward_events + territory_events,
 	}
 
 
-func _evaluate_and_close(world_state: WorldState, character: Variant, task: Variant) -> void:
+func _evaluate_and_close(world_state: WorldState, character: Variant, task: Variant) -> Array[Dictionary]:
 	var organization: Variant = world_state.organizations.get_organization(task.organization_runtime_id)
 	var outcome_evaluation_id := world_state.allocate_runtime_id()
 	var responsibility_evaluation_id := world_state.allocate_runtime_id()
@@ -278,6 +286,28 @@ func _evaluate_and_close(world_state: WorldState, character: Variant, task: Vari
 	task.closed_sim_tick = world_state.absolute_sim_tick
 	task.last_result_code = &"task_evaluated_and_closed"
 	task.revision += 1
+	# 3C：任务仙稻报酬（转移支付闭环）——宗门池 → 完成者；
+	# 池不足按 min(reward, pool) 降发 + deferred_task_reward_rice 台账 + 事件，绝不负数。
+	var reward_events: Array[Dictionary] = []
+	var reward: int = int(task.reward_rice)
+	if reward > 0:
+		var pool: int = int(organization.resources.get("immortal_rice_units", 0))
+		var paid: int = mini(reward, pool)
+		if paid > 0:
+			character.cultivation_state.immortal_rice_units = int(character.cultivation_state.immortal_rice_units) + paid
+		var owed: int = reward - paid
+		if owed > 0:
+			organization.resources["deferred_task_reward_rice"] = int(organization.resources.get("deferred_task_reward_rice", 0)) + owed
+			reward_events.append(_reward_event_spec(&"organization_task_reward_deferred", character.runtime_id, task.runtime_id, &"task_reward_deferred_insufficient_pool", paid, owed))
+		else:
+			reward_events.append(_reward_event_spec(&"organization_task_reward_paid", character.runtime_id, task.runtime_id, &"task_reward_paid", paid, 0))
+		organization.resources["immortal_rice_units"] = pool - paid
+	# 批次4 / 4A：任务点券发行——只随合法任务完成发生（本函数仅在任务完成结算路径被调用，取消/失败不发行）。
+	var token_reward: int = int(task.token_reward)
+	if token_reward > 0:
+		character.cultivation_state.token_units = int(character.cultivation_state.token_units) + token_reward
+		reward_events.append(_token_issue_event_spec(character.runtime_id, task.runtime_id, token_reward))
+	return reward_events
 
 
 func _next_route(world_state: WorldState, from_location_runtime_id: int, destination_runtime_id: int) -> Dictionary:
@@ -328,5 +358,47 @@ func _event_spec(event_type: StringName, character_runtime_id: int, task_runtime
 		"payload": {"character_runtime_id": character_runtime_id, "task_runtime_id": task_runtime_id},
 		"priority": 45,
 		"result_code": result_code,
+		"target_ids": [task_runtime_id],
+	}
+
+
+func _reward_event_spec(event_type: StringName, character_runtime_id: int, task_runtime_id: int, result_code: StringName, paid_rice: int, owed_rice: int) -> Dictionary:
+	return {
+		"actor_ids": [character_runtime_id],
+		"event_type": event_type,
+		"payload": {"character_runtime_id": character_runtime_id, "task_runtime_id": task_runtime_id, "paid_rice": paid_rice, "owed_rice": owed_rice},
+		"priority": 45,
+		"result_code": result_code,
+		"target_ids": [task_runtime_id],
+	}
+
+
+# 批次3 / 3D：从任务授权预留中取扩地建设费（rice_amount 预留金额）。
+func _territory_expansion_cost(world_state: WorldState, task: Variant) -> int:
+	for reservation_id: int in task.authorized_reservation_runtime_ids:
+		var reservation: Variant = world_state.organizations.get_reservation(reservation_id)
+		if reservation != null and reservation.reservation_kind == &"rice_amount":
+			return int(reservation.amount)
+	return 0
+
+
+func _territory_event_spec(character_runtime_id: int, task_runtime_id: int, expansion_rice: int) -> Dictionary:
+	return {
+		"actor_ids": [character_runtime_id],
+		"event_type": "territory_claimed",
+		"payload": {"character_runtime_id": character_runtime_id, "task_runtime_id": task_runtime_id, "expansion_rice": expansion_rice},
+		"priority": 44,
+		"result_code": "formation_core_delivered_and_cell_claimed",
+		"target_ids": [task_runtime_id],
+	}
+
+
+func _token_issue_event_spec(character_runtime_id: int, task_runtime_id: int, token_amount: int) -> Dictionary:
+	return {
+		"actor_ids": [character_runtime_id],
+		"event_type": "organization_task_token_issued",
+		"payload": {"character_runtime_id": character_runtime_id, "task_runtime_id": task_runtime_id, "token_amount": token_amount},
+		"priority": 45,
+		"result_code": "task_token_issued",
 		"target_ids": [task_runtime_id],
 	}

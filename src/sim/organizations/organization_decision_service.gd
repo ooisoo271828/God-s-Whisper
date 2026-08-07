@@ -206,6 +206,13 @@ func fulfill_decision(world_state: WorldState, decision_runtime_id: int) -> Arra
 			continue
 		if reservation.reservation_kind == &"budget_amount":
 			organization.resources["management_budget_units"] = int(organization.resources.get("management_budget_units", 0)) - reservation.amount
+		elif reservation.reservation_kind == &"rice_amount":
+			# 批次3 / 3D：扩地建设费是固定成本，不可部分支付——池不足则履行失败（不扣款、预留保留）。
+			# 前置防线在任务履行（claim 前足额校验），此处为双保险，同一 tick 内二者不矛盾。
+			var rice := int(organization.resources.get("immortal_rice_units", 0))
+			if rice < int(reservation.amount):
+				return ["宗门%d扩地仙稻池不足（需%d实有%d），扩地决议履行失败。" % [organization.runtime_id, int(reservation.amount), rice]]
+			organization.resources["immortal_rice_units"] = rice - int(reservation.amount)
 		_end_reservation(reservation, &"consumed", world_state.absolute_sim_tick, &"decision_fulfilled")
 	decision.status = &"fulfilled"
 	decision.closed_sim_tick = world_state.absolute_sim_tick

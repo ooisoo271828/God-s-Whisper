@@ -618,11 +618,22 @@ func _show_organization_detail(runtime_id: int) -> void:
 			entry["runtime_id"], entry["account_kind"], entry["amount"], entry["character_runtime_id"],
 			entry["task_runtime_id"], entry["evaluation_runtime_id"],
 		])
-	_detail_view.text = "[font_size=20][b]%s[/b][/font_size]\n\n管理者：%s\n基地：%s\n成员数：%d\n领地数：%d\n职位数：%d\n有效报告：%d\n活动议题：%d\n开放决议：%d\n阻塞预留：%d\n开放任务：%d\n资源：%s\n\n[b]职位与权限[/b]\n%s\n\n[b]有效报告[/b]\n%s\n\n[b]宗门议题[/b]\n%s\n\n[b]事务能力与当前审查[/b]\n%s\n\n[b]决议[/b]\n%s\n\n[b]预留[/b]\n%s\n\n[b]活动任务与因果链[/b]\n%s\n\n[b]历史任务与因果链[/b]\n%s\n\n[b]功绩 / 贡献账目[/b]\n余额：功绩%s · 贡献%s\n%s\n\n[b]成员[/b]\n%s\n\n[b]领地[/b]\n%s" % [
+	var quota_display := "无"
+	if not detail.task_quota_usage.is_empty() or not detail.task_quota_capacity.is_empty():
+		var quota_parts := PackedStringArray()
+		for tier: String in ["low", "medium", "high"]:
+			var used: int = int(detail.task_quota_usage.get(tier, 0))
+			var cap: int = int(detail.task_quota_capacity.get(tier, 0))
+			quota_parts.append("%s %d/%d" % [tier, used, cap])
+		quota_display = "、".join(quota_parts)
+		if not String(detail.task_quota_quarter_key).is_empty():
+			quota_display += "（%s）" % detail.task_quota_quarter_key
+	_detail_view.text = "[font_size=20][b]%s[/b][/font_size]\n\n管理者：%s\n基地：%s\n成员数：%d\n领地数：%d\n职位数：%d\n有效报告：%d\n活动议题：%d\n开放决议：%d\n阻塞预留：%d\n开放任务：%d\n任务配额：%s\n资源：%s\n\n[b]职位与权限[/b]\n%s\n\n[b]有效报告[/b]\n%s\n\n[b]宗门议题[/b]\n%s\n\n[b]事务能力与当前审查[/b]\n%s\n\n[b]决议[/b]\n%s\n\n[b]预留[/b]\n%s\n\n[b]活动任务与因果链[/b]\n%s\n\n[b]历史任务与因果链[/b]\n%s\n\n[b]功绩 / 贡献账目[/b]\n余额：功绩%s · 贡献%s\n%s\n\n[b]成员[/b]\n%s\n\n[b]领地[/b]\n%s" % [
 		organization.display_name, organization.manager_display_name,
 		organization.base_location_display_name, organization.member_count,
 		organization.territory_count, organization.position_count, detail.readable_report_count, organization.active_issue_count,
 		organization.open_decision_count, organization.blocking_reservation_count, organization.open_task_count,
+		quota_display,
 		_format_organization_resources(detail.resources),
 		"无" if position_lines.is_empty() else "\n".join(position_lines),
 		"无" if report_lines.is_empty() else "\n".join(report_lines),
@@ -637,7 +648,9 @@ func _show_organization_detail(runtime_id: int) -> void:
 		"无" if member_lines.is_empty() else "\n".join(member_lines),
 		"无" if territory_lines.is_empty() else "\n".join(territory_lines),
 	]
+	var wage_lines := _recent_wage_lines(runtime_id)
 	_detail_view.text += "\n\n[b]最近五年补员审查[/b]\n%s" % ("尚无" if detail.last_recruitment_review.is_empty() else JSON.stringify(detail.last_recruitment_review, "  "))
+	_detail_view.text += "\n\n[b]近期工资结算（最新在前）[/b]\n%s" % ("尚无结算" if wage_lines.is_empty() else "\n".join(wage_lines))
 
 
 func _format_organization_task_chain(task: Dictionary) -> String:
@@ -697,15 +710,52 @@ func _format_organization_resources(resources: Dictionary) -> String:
 	var rice := int(resources.get("immortal_rice_units", 0))
 	var qi := int(resources.get("immortal_qi_units", 0))
 	var budget := int(resources.get("management_budget_units", 0))
+	var deferred := int(resources.get("deferred_wage_rice", 0))
+	var deferred_task := int(resources.get("deferred_task_reward_rice", 0))
 	if budget > 0:
 		parts.append("管理预算%d" % budget)
-	if rice > 0:
-		parts.append("仙稻%d" % rice)
+	parts.append("仙稻池%d" % rice)
 	if qi > 0:
 		parts.append("仙炁%d" % qi)
-	if parts.is_empty():
-		parts.append("无")
+	if deferred > 0:
+		parts.append("欠薪%d" % deferred)
+	if deferred_task > 0:
+		parts.append("任务欠账%d" % deferred_task)
 	return "、".join(parts)
+
+
+## 批次3 / 3B：该宗门近期工资结算明细（只读，扫描事件存储的最近窗口）。
+func _recent_wage_lines(organization_runtime_id: int) -> PackedStringArray:
+	var result := PackedStringArray()
+	var world: Variant = _session.get_world_state_reference()
+	if world == null or world.event_store == null:
+		return result
+	var collected: Array[Dictionary] = []
+	for raw_event: Variant in world.event_store.get_recent_events(400):
+		var event_type := StringName(raw_event.event_type)
+		if event_type != &"organization_wage_paid" and event_type != &"organization_wage_deferred":
+			continue
+		var payload: Dictionary = raw_event.structured_payload
+		if int(payload.get("organization_runtime_id", 0)) != organization_runtime_id:
+			continue
+		var character_runtime_id := int(payload.get("character_runtime_id", 0))
+		if event_type == &"organization_wage_paid":
+			collected.append({
+				"tick": int(raw_event.world_tick),
+				"text": "Tick %d · 人物#%d 领 %d 仙稻（%s）" % [
+					int(raw_event.world_tick), character_runtime_id, int(payload.get("paid_rice", 0)), payload.get("tier", "?")],
+			})
+		else:
+			collected.append({
+				"tick": int(raw_event.world_tick),
+				"text": "Tick %d · 人物#%d 欠薪 %d/%d" % [
+					int(raw_event.world_tick), character_runtime_id, int(payload.get("owed_rice", 0)), int(payload.get("full_rice", 0))],
+			})
+	var recent: Array = collected.slice(-8)
+	recent.reverse()
+	for entry: Dictionary in recent:
+		result.append("• %s" % entry["text"])
+	return result
 
 
 func _refresh_logs_and_month(flow: RefCounted) -> void:
