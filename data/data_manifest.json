@@ -1538,6 +1538,30 @@
           ]
         }
       ]
+    },
+    {
+      "id": "divine_drop_item_library",
+      "path": "res://data/tables/divine_drop_item_library.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 64,
+      "sha256": "26dcdfed2e288fc9d20deadebd229213b90726345bf7624a9cc6407484e277fd",
+      "columns": [
+        {
+          "name": "item_definition_id",
+          "type": "string",
+          "allow_empty": false
+        },
+        {
+          "name": "display_name",
+          "type": "string",
+          "allow_empty": false
+        }
+      ],
+      "primary_key": [
+        "item_definition_id"
+      ],
+      "references": []
     }
   ]
 }

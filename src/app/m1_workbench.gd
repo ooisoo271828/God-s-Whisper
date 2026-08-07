@@ -37,6 +37,18 @@ var _selected_runtime_id: int = 0
 var _selection_kind: StringName = &"cell"
 var _ui_message: String = ""
 
+# M6 玩家循环：神灵安排窗口（动态创建，挂载于 Page 底部）
+var _divine_window: PanelContainer
+var _divine_mode: OptionButton
+var _divine_item: OptionButton
+var _divine_cell: OptionButton
+var _divine_character: OptionButton
+var _drop_section: VBoxContainer
+var _wound_section: VBoxContainer
+var _divine_submit: Button
+var _divine_pending: ItemList
+var _divine_window_populated: bool = false
+
 
 func _ready() -> void:
 	_enable_small_window_scrolling()
@@ -51,6 +63,7 @@ func _ready() -> void:
 	_speed_select.select(1)
 	_seed_input.text = str(BOOTSTRAP_SEED)
 	_initialize_world(BOOTSTRAP_SEED)
+	_build_divine_window()
 
 
 func _enable_small_window_scrolling() -> void:
@@ -118,6 +131,7 @@ func _refresh_all() -> void:
 	_refresh_selected_detail()
 	_refresh_active_information_tab()
 	_refresh_logs_and_month(flow)
+	_refresh_divine_window()
 	_error_message.text = _ui_message
 	if flow.status == &"error_paused":
 		_error_message.text = "流程错误暂停：%s" % flow.last_error_code
@@ -1051,3 +1065,172 @@ func _cell_color(abundance: StringName, is_owned: bool) -> Color:
 	if is_owned:
 		color = color.lightened(0.12)
 	return color
+
+
+# ─────────────────────────────────────────────────────────────
+# M6 玩家循环：神灵安排窗口（动态构建，挂载于 Page 底部）
+# ─────────────────────────────────────────────────────────────
+
+## 动态创建神灵窗口控件并挂到 Page（VBox）底部；默认隐藏，月末暂停时由 _refresh_divine_window 显示。
+func _build_divine_window() -> void:
+	_divine_window = PanelContainer.new()
+	_divine_window.visible = false
+	_divine_window.add_theme_constant_override("margin_left", 0)
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.10, 0.07, 0.16, 1.0)
+	panel_style.border_color = Color(0.55, 0.4, 0.75, 1.0)
+	panel_style.set_border_width_all(1)
+	_divine_window.add_theme_stylebox_override("panel", panel_style)
+
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 12)
+	margin.add_theme_constant_override("margin_top", 9)
+	margin.add_theme_constant_override("margin_right", 12)
+	margin.add_theme_constant_override("margin_bottom", 9)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 6)
+
+	var title := Label.new()
+	title.text = "⚡ 神灵安排窗口 · 针对下月的神谕（仅改变前提，不保证意图实现）"
+	title.add_theme_font_size_override("font_size", 16)
+	title.add_theme_color_override("font_color", Color(0.86, 0.74, 0.96, 1.0))
+
+	_divine_mode = OptionButton.new()
+	_divine_mode.add_item("位置投物（降下仙物）")
+	_divine_mode.add_item("定向重伤（伤其命脉）")
+	_divine_mode.item_selected.connect(_on_divine_mode_selected)
+
+	_drop_section = VBoxContainer.new()
+	_drop_section.add_theme_constant_override("separation", 3)
+	var item_label := Label.new(); item_label.text = "投放物品"
+	_divine_item = OptionButton.new(); _divine_item.custom_minimum_size = Vector2(300, 0)
+	var cell_label := Label.new(); cell_label.text = "目标地图格"
+	_divine_cell = OptionButton.new(); _divine_cell.custom_minimum_size = Vector2(300, 0)
+	_drop_section.add_child(item_label)
+	_drop_section.add_child(_divine_item)
+	_drop_section.add_child(cell_label)
+	_drop_section.add_child(_divine_cell)
+
+	_wound_section = VBoxContainer.new()
+	_wound_section.visible = false
+	_wound_section.add_theme_constant_override("separation", 3)
+	var char_label := Label.new(); char_label.text = "目标人物（存活）"
+	_divine_character = OptionButton.new(); _divine_character.custom_minimum_size = Vector2(300, 0)
+	_wound_section.add_child(char_label)
+	_wound_section.add_child(_divine_character)
+
+	_divine_submit = Button.new()
+	_divine_submit.text = "下达神谕"
+	_divine_submit.pressed.connect(_on_divine_submit_pressed)
+
+	var pending_label := Label.new(); pending_label.text = "待生效神谕（下月 start_month 时应用）"
+	_divine_pending = ItemList.new()
+	_divine_pending.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_divine_pending.custom_minimum_size = Vector2(0, 64)
+
+	vbox.add_child(title)
+	vbox.add_child(_divine_mode)
+	vbox.add_child(_drop_section)
+	vbox.add_child(_wound_section)
+	vbox.add_child(_divine_submit)
+	vbox.add_child(pending_label)
+	vbox.add_child(_divine_pending)
+	margin.add_child(vbox)
+	_divine_window.add_child(margin)
+	var page: Node = _workbench_margin.get_node_or_null("Page")
+	if page != null:
+		page.add_child(_divine_window)
+
+
+func _refresh_divine_window() -> void:
+	if _session == null or not _session.is_initialized() or _divine_window == null:
+		return
+	var open: bool = _session.is_divine_window_open()
+	if not open:
+		_divine_window.visible = false
+		_divine_window_populated = false
+		return
+	_divine_window.visible = true
+	if not _divine_window_populated:
+		_populate_divine_window()
+		_divine_window_populated = true
+	_refresh_divine_pending()
+
+
+func _populate_divine_window() -> void:
+	_divine_item.clear()
+	for entry: Dictionary in _session.get_droppable_item_library():
+		var idx: int = _divine_item.item_count
+		_divine_item.add_item(String(entry["display_name"]))
+		_divine_item.set_item_metadata(idx, String(entry["item_definition_id"]))
+	if _divine_item.item_count > 0:
+		_divine_item.select(0)
+
+	_divine_cell.clear()
+	var map: RefCounted = _session.get_map_overview()
+	for cell: RefCounted in map.cells:
+		var idx: int = _divine_cell.item_count
+		_divine_cell.add_item("%s（%d,%d）" % [cell.display_name, cell.x, cell.y])
+		_divine_cell.set_item_metadata(idx, cell.runtime_id)
+	if _divine_cell.item_count > 0:
+		_divine_cell.select(0)
+
+	_divine_character.clear()
+	for character: RefCounted in _session.get_character_summaries():
+		if character.life_state == &"dead":
+			continue
+		var idx: int = _divine_character.item_count
+		_divine_character.add_item("%s · %s" % [character.display_name, character.realm_display_name])
+		_divine_character.set_item_metadata(idx, character.runtime_id)
+	if _divine_character.item_count > 0:
+		_divine_character.select(0)
+
+
+func _refresh_divine_pending() -> void:
+	_divine_pending.clear()
+	var cmds: Array[Dictionary] = _session.get_pending_divine_commands()
+	if cmds.is_empty():
+		_divine_pending.add_item("（暂无待生效神谕）")
+		return
+	for cmd: Dictionary in cmds:
+		var text: String
+		if String(cmd["intervention_type"]) == "drop_item":
+			text = "投物：%s → 格#%d" % [cmd["item_definition_id"], int(cmd["target_cell_runtime_id"])]
+		else:
+			text = "重伤：人物#%d" % int(cmd["target_character_runtime_id"])
+		_divine_pending.add_item(text)
+
+
+func _on_divine_mode_selected(_index: int) -> void:
+	var is_drop: bool = _divine_mode.selected == 0
+	_drop_section.visible = is_drop
+	_wound_section.visible = not is_drop
+
+
+func _on_divine_submit_pressed() -> void:
+	if _session == null or not _session.is_initialized():
+		return
+	var result: CommandExecutionResult
+	if _divine_mode.selected == 0:
+		if _divine_item.item_count == 0 or _divine_cell.item_count == 0 or _divine_item.selected < 0 or _divine_cell.selected < 0:
+			_ui_message = "神灵窗口：请先选择投放物品与目标地图格。"
+			_refresh_all()
+			return
+		var item_id: String = String(_divine_item.get_selected_metadata())
+		var cell_id: int = int(_divine_cell.get_selected_metadata())
+		result = _session.submit_divine_intervention(&"drop_item", {
+			"item_definition_id": item_id, "target_cell_runtime_id": cell_id,
+		})
+		_ui_message = "神灵投物已下达，将于下月生效。" if result.is_accepted() else "神灵投物被拒绝：%s" % result.validation.result_code
+	else:
+		if _divine_character.item_count == 0 or _divine_character.selected < 0:
+			_ui_message = "神灵窗口：请先选择目标人物。"
+			_refresh_all()
+			return
+		var char_id: int = int(_divine_character.get_selected_metadata())
+		result = _session.submit_divine_intervention(&"wound", {
+			"target_character_runtime_id": char_id,
+		})
+		_ui_message = "神灵重伤已下达，将于下月生效。" if result.is_accepted() else "神灵重伤被拒绝：%s" % result.validation.result_code
+	_refresh_all()

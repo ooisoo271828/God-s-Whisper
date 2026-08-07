@@ -33,6 +33,7 @@ const ORGANIZATION_TASK_COMMITMENT_SCRIPT := preload("res://src/sim/state/charac
 const JOB_SCRIPT := preload("res://src/sim/state/characters/character_job_state.gd")
 const ISSUE_SCRIPT := preload("res://src/sim/state/characters/character_issue_state.gd")
 const ITEM_SCRIPT := preload("res://src/sim/state/items/world_item_state.gd")
+const DC := preload("res://src/sim/divine/divine_command.gd")
 const TRACE_SCRIPT := preload("res://src/sim/state/world/perceptible_trace_state.gd")
 
 var _hash_service := StateHashService.new()
@@ -131,7 +132,7 @@ func _binary_payload_hash(payload: Dictionary) -> String:
 
 
 func _restore_world(payload: Dictionary, errors: Array[String]) -> WorldState:
-	for key: String in ["world_seed", "sim_tick", "next_runtime_id", "creation_sequence", "time_state_version", "scenario_definition_id", "last_recruitment_batch_absolute_year", "recruitment_batch_count", "map", "characters", "organizations", "items", "trade_offers", "flow", "events", "pending_events", "random_full"]:		if not payload.has(key):
+	for key: String in ["world_seed", "sim_tick", "next_runtime_id", "creation_sequence", "time_state_version", "scenario_definition_id", "last_recruitment_batch_absolute_year", "recruitment_batch_count", "map", "characters", "organizations", "items", "trade_offers", "flow", "events", "pending_events", "random_full", "pending_divine_commands"]:		if not payload.has(key):
 			errors.append("存档payload缺少字段：%s。" % key)
 	if not errors.is_empty():
 		return null
@@ -158,6 +159,7 @@ func _restore_world(payload: Dictionary, errors: Array[String]) -> WorldState:
 	if world.combat_service != null:
 		world.combat_service.restore_from_canonical_array(payload.get("combat", []), world)
 	world.hatred_entries.assign(payload.get("hatred_entries", []))
+	world.pending_divine_commands = _restore_divine_commands(payload.get("pending_divine_commands", []))
 	_restore_flow(world, payload["flow"])
 	_restore_events(world, payload["events"], payload["pending_events"], errors)
 	return world
@@ -333,6 +335,15 @@ func _restore_traces(world: WorldState, data: Array, errors: Array[String]) -> v
 
 func _restore_flow(world: WorldState, data: Dictionary) -> void:
 	_assign(world.flow_state, data)
+
+
+func _restore_divine_commands(raw: Array) -> Array[DC]:
+	var result: Array[DC] = []
+	for entry: Variant in raw:
+		if not entry is Dictionary:
+			continue
+		result.append(DC.from_canonical_dict(entry))
+	return result
 
 
 func _restore_events(world: WorldState, events: Array, pending: Array, errors: Array[String]) -> void:

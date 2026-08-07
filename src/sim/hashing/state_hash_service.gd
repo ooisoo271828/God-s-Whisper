@@ -2,6 +2,7 @@ class_name StateHashService
 extends RefCounted
 
 const STATE_HASH_SCHEMA_VERSION: String = "state-hash-v13"
+const DC := preload("res://src/sim/divine/divine_command.gd")
 
 
 func calculate(world_state: WorldState, config_catalog: ConfigCatalog) -> String:
@@ -37,10 +38,20 @@ func build_canonical_state(world_state: WorldState, config_catalog: ConfigCatalo
 		"time_state_version": world_state.time_state_version,
 		"trade_offers": _canonical_trade_offers(world_state.trade_offers),
 		"world_seed": world_state.world_seed,
+		"pending_divine_commands": _canonical_divine_commands(world_state.pending_divine_commands),
 	}
 
 
 func _canonical_trade_offers(source: Array[Dictionary]) -> Array[Dictionary]:
 	var result := source.duplicate(true)
 	result.sort_custom(func(left: Dictionary, right: Dictionary) -> bool: return int(left.get("runtime_id", 0)) < int(right.get("runtime_id", 0)))
+	return result
+
+
+func _canonical_divine_commands(commands: Array[DC]) -> Array[Dictionary]:
+	var sorted := commands.duplicate()
+	sorted.sort_custom(func(left: DC, right: DC) -> bool: return left.command_id < right.command_id)
+	var result: Array[Dictionary] = []
+	for cmd: DC in sorted:
+		result.append(cmd.to_canonical_dict())
 	return result

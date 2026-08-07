@@ -7,6 +7,8 @@ const WORLD_SAVE_SERVICE_SCRIPT := preload("res://src/sim/persistence/world_save
 const SIMULATION_HEALTH_AUDIT_SERVICE_SCRIPT := preload("res://src/sim/diagnostics/simulation_health_audit_service.gd")
 const COMBAT_DEFINITION_SCRIPT := preload("res://src/sim/combat/combat_definition_service.gd")
 const SGS := preload("res://src/sim/state/map/spatial_grid_service.gd")
+const DC := preload("res://src/sim/divine/divine_command.gd")
+const DIVINE_INTERVENTION_SERVICE_SCRIPT := preload("res://src/sim/divine/divine_intervention_service.gd")
 
 var _world_state: WorldState
 var _query_service: QueryService
@@ -138,6 +140,70 @@ func submit_command(command: SimulationCommand) -> CommandExecutionResult:
 	return _command_processor.execute(command)
 
 
+## 神灵干预提交接口（MVP 总纲 §6.11 / 神灵干预文档）
+## 仅在月末暂停（paused_at_month_end，即月报后的神灵安排窗口）接受；月中不可提交。
+## intervention_type ∈ {drop_item, wound}，payload 视类型携带参数。
+## 命令进入 pending 队列，下月 start_month 时由 orchestrator 应用，只改变世界前提。
+func submit_divine_intervention(intervention_type: StringName, payload: Dictionary) -> CommandExecutionResult:
+	var result := CommandExecutionResult.new()
+	var command: DC = DC.new()
+	command.command_id = allocate_runtime_id()
+	command.created_sim_tick = _world_state.absolute_sim_tick
+	command.intervention_type = intervention_type
+	if intervention_type == DC.TYPE_DROP_ITEM:
+		command.item_definition_id = StringName(payload.get("item_definition_id", ""))
+		command.target_cell_runtime_id = int(payload.get("target_cell_runtime_id", 0))
+	elif intervention_type == DC.TYPE_WOUND:
+		command.target_character_runtime_id = int(payload.get("target_character_runtime_id", 0))
+	else:
+		result.validation = CommandValidationResult.new()
+		result.validation.reject(&"divine_unknown_intervention_type")
+		return result
+	result.validation = CommandValidationResult.new()
+	if _world_state == null or not _world_state.is_initialized:
+		result.validation.reject(&"session_not_initialized")
+		return result
+	if _world_state.flow_state.status != &"paused_at_month_end":
+		result.validation.reject(&"divine_window_closed")
+		return result
+	if not command.is_valid_shape():
+		result.validation.reject(&"divine_invalid_command_shape")
+		return result
+	var divine_service: RefCounted = DIVINE_INTERVENTION_SERVICE_SCRIPT.new(_config_catalog)
+	var error_code: StringName = &""
+	if intervention_type == DC.TYPE_DROP_ITEM:
+		error_code = divine_service.validate_drop_item(_world_state, command.item_definition_id, command.target_cell_runtime_id)
+	elif intervention_type == DC.TYPE_WOUND:
+		error_code = divine_service.validate_wound(_world_state, command.target_character_runtime_id)
+	if not error_code.is_empty():
+		result.validation.reject(error_code)
+		return result
+	divine_service.enqueue(_world_state, command)
+	result.validation.accept()
+	var event := DomainEvent.new()
+	event.event_id = allocate_runtime_id()
+	event.event_type = &"divine_intervention_queued"
+	event.world_tick = _world_state.absolute_sim_tick
+	event.source_command_id = command.command_id
+	event.result_code = &"divine_command_queued"
+	event.structured_payload = {
+		"divine_command_id": command.command_id,
+		"intervention_type": String(intervention_type),
+		"item_definition_id": String(command.item_definition_id),
+		"target_cell_runtime_id": command.target_cell_runtime_id,
+		"target_character_runtime_id": command.target_character_runtime_id,
+	}
+	event.order_key = StableOrderKey.new()
+	event.order_key.due_sim_tick = event.world_tick
+	event.order_key.simulation_phase_priority = _world_state.flow_state.phase_index
+	event.order_key.event_type_priority = 12
+	event.order_key.source_runtime_id = 0
+	event.order_key.creation_sequence = _world_state.allocate_creation_sequence()
+	_world_state.event_store.append(event)
+	result.add_event(event)
+	return result
+
+
 func allocate_runtime_id() -> int:
 	if _world_state == null:
 		return RuntimeIdAllocator.INVALID_RUNTIME_ID
@@ -165,6 +231,45 @@ func calculate_state_hash() -> String:
 func get_world_state_reference() -> Variant:
 	# 只读诊断访问：供健康审计与测试使用，调用方不得修改权威状态
 	return _world_state
+
+
+## M6 玩家循环：神灵安排窗口是否开放（月末暂停时可提交针对下月的干预命令）
+func is_divine_window_open() -> bool:
+	if _world_state == null or _world_state.flow_state == null:
+		return false
+	return _world_state.flow_state.status == &"paused_at_month_end"
+
+
+## M6 玩家循环：可投放物品库（供 UI 下拉选择）
+func get_droppable_item_library() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	if _config_catalog == null:
+		return result
+	for row: Dictionary in _config_catalog.get_csv_rows(&"divine_drop_item_library"):
+		var did: String = row.get("item_definition_id", "")
+		if did.is_empty():
+			continue
+		result.append({
+			"item_definition_id": did,
+			"display_name": String(row.get("display_name", did)),
+		})
+	result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return String(a["display_name"]) < String(b["display_name"]))
+	return result
+
+
+## M6 玩家循环：当前已提交、待下月 start_month 应用的神灵命令（只读展示）
+func get_pending_divine_commands() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	if _world_state == null:
+		return result
+	for cmd: Variant in _world_state.pending_divine_commands:
+		result.append({
+			"intervention_type": String(cmd.intervention_type),
+			"item_definition_id": String(cmd.item_definition_id),
+			"target_cell_runtime_id": int(cmd.target_cell_runtime_id),
+			"target_character_runtime_id": int(cmd.target_character_runtime_id),
+		})
+	return result
 
 
 func start_month() -> CommandExecutionResult:

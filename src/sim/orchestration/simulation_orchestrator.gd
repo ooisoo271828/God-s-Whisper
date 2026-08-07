@@ -7,6 +7,7 @@ const JOB_SCHEDULER_SCRIPT := preload("res://src/sim/systems/phases/job_schedule
 const INTERACTION_RESOLVER_SCRIPT := preload("res://src/sim/systems/phases/interaction_resolver.gd")
 const COGNITION_UPDATE_SCRIPT := preload("res://src/sim/systems/phases/cognition_update_system.gd")
 const HISTORY_SCRIPT := preload("res://src/sim/systems/phases/history_system.gd")
+const DIVINE_INTERVENTION_SCRIPT := preload("res://src/sim/divine/divine_intervention_service.gd")
 
 const COMMAND_START_MONTH: StringName = &"start_month"
 const COMMAND_RUN_PHASE: StringName = &"run_simulation_phase"
@@ -21,12 +22,14 @@ const PHASE_IDS: Array[StringName] = [
 
 var _world_state: WorldState
 var _calendar_service: CalendarService
+var _config_catalog: ConfigCatalog
 var _phase_systems: Array[RefCounted] = []
 
 
 func _init(world_state: WorldState, calendar_service: CalendarService, config_catalog: ConfigCatalog) -> void:
 	_world_state = world_state
 	_calendar_service = calendar_service
+	_config_catalog = config_catalog
 	_phase_systems = [
 		ORGANIZATION_PLANNING_SCRIPT.new(config_catalog, _calendar_service),
 		CHARACTER_PLANNING_SCRIPT.new(_calendar_service, config_catalog),
@@ -175,6 +178,9 @@ func _apply_start_month(command: SimulationCommand, result: CommandExecutionResu
 	flow.status = &"in_month"
 	flow.last_error_code = &""
 	flow.state_version += 1
+	# 应用月报后神灵窗口提交的 pending 干预命令：只改变下月规划的前提，不指定后续结果。
+	var divine_service: RefCounted = DIVINE_INTERVENTION_SCRIPT.new(_config_catalog)
+	divine_service.apply_pending(_world_state, command.command_id, result)
 	var month_info := _calendar_service.get_current_month_info(_world_state.absolute_sim_tick)
 	_append_event(result, _make_event(command, &"month_started", &"month_ready", 30, {
 		"day_count": month_info.get("day_count", 0),
