@@ -329,7 +329,7 @@
       "format": "csv",
       "schema_version": 1,
       "load_order": 44,
-      "sha256": "f3d71fa4a5642b8f3703a84fd65b681da2c7dd59abce12d0b6ecddfceed750c1",
+      "sha256": "2e19ceb9ab43876b995dd298d59968632033d8dc9e25ae4c03f3e3edfec2998b",
       "columns": [
         {
           "name": "abundance_tier",
@@ -463,7 +463,7 @@
       "format": "csv",
       "schema_version": 1,
       "load_order": 47,
-      "sha256": "d007ab7107b91f21191bb7c6f50ff660e46fa40421af4b0be0c3cad68afe43b6",
+      "sha256": "165894401381afeaf661a108b6d426e79682526a6a763509014e5566cf4addac",
       "columns": [
         {
           "name": "strategy_id",
@@ -603,7 +603,7 @@
       "format": "csv",
       "schema_version": 1,
       "load_order": 49,
-      "sha256": "021f96bdfdee3669cbba0c8120b0dde45c06c8060453fd18589d0190d6be0a29",
+      "sha256": "abbb9651375f6757a970acccb3ce35422ef6f9465e164d8db93f0567935d9d76",
       "columns": [
         {
           "name": "challenge_id",
@@ -657,6 +657,11 @@
           "type": "int",
           "min": 1,
           "max": 365
+        },
+        {
+          "name": "npc_realm_id",
+          "type": "definition_id",
+          "allow_empty": false
         }
       ],
       "primary_key": [
@@ -671,6 +676,15 @@
           "target_columns": [
             "item_id"
           ]
+        },
+        {
+          "source_columns": [
+            "npc_realm_id"
+          ],
+          "target_file_id": "realms",
+          "target_columns": [
+            "realm_id"
+          ]
         }
       ]
     },
@@ -680,7 +694,7 @@
       "format": "csv",
       "schema_version": 1,
       "load_order": 50,
-      "sha256": "a70bdf8824a360dbb521c018872e55c737148459b6256eae6f3d5d6407ed19d8",
+      "sha256": "eea92d2b2b3314b270b50a4784029827ed5d47b2ef56e6a110a61e2fbb43e457",
       "columns": [
         {
           "name": "position_id",
@@ -716,6 +730,10 @@
           "name": "sort_order",
           "type": "int",
           "min": 0
+        },
+        {
+          "name": "tier_id",
+          "type": "definition_id"
         }
       ],
       "primary_key": [
@@ -813,7 +831,7 @@
       "format": "csv",
       "schema_version": 1,
       "load_order": 53,
-      "sha256": "f3aa45238d6179617722e2a5e0b095a687bd0e9013f43cd51d0cee69b6a8a10a",
+      "sha256": "541729537d15dd38578cf21401fbeef85c546dd37fc48db8efafb8b03cefe7ff",
       "columns": [
         {
           "name": "template_id",
@@ -886,6 +904,11 @@
           "type": "definition_id"
         },
         {
+          "name": "quota_tier",
+          "type": "definition_id",
+          "allow_empty": false
+        },
+        {
           "name": "sort_order",
           "type": "int",
           "min": 0
@@ -894,7 +917,17 @@
       "primary_key": [
         "template_id"
       ],
-      "references": []
+      "references": [
+        {
+          "source_columns": [
+            "quota_tier"
+          ],
+          "target_file_id": "organization_task_quotas",
+          "target_columns": [
+            "quota_tier"
+          ]
+        }
+      ]
     },
     {
       "id": "recruitment_rules",
@@ -1218,6 +1251,72 @@
       ]
     },
     {
+      "id": "member_tiers",
+      "path": "res://data/tables/member_tiers.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 58,
+      "sha256": "484fa30ae2513ee2aa6b412508ec2742bf8d5376317d298af3326fc2843fb36e",
+      "columns": [
+        {
+          "name": "tier_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "display_name",
+          "type": "string",
+          "allow_empty": false
+        },
+        {
+          "name": "quarterly_salary_rice",
+          "type": "int",
+          "min": 0
+        }
+      ],
+      "primary_key": [
+        "tier_id"
+      ],
+      "references": []
+    },
+    {
+      "id": "organization_task_quotas",
+      "path": "res://data/tables/organization_task_quotas.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 59,
+      "sha256": "3e01ac94eaedeff9c9e6b556596f261bc3839da8563b7d0c822b32e5073cf72e",
+      "columns": [
+        {
+          "name": "quota_tier",
+          "type": "definition_id"
+        },
+        {
+          "name": "quota_per_cell_permille",
+          "type": "int",
+          "min": 0
+        },
+        {
+          "name": "reward_rice_per_task",
+          "type": "int",
+          "min": 0
+        },
+        {
+          "name": "token_per_task",
+          "type": "int",
+          "min": 0
+        },
+        {
+          "name": "sort_order",
+          "type": "int",
+          "min": 0
+        }
+      ],
+      "primary_key": [
+        "quota_tier"
+      ],
+      "references": []
+    },
+    {
       "id": "m1_default_scenario",
       "path": "res://data/scenarios/m1_default.json",
       "format": "json",
@@ -1226,6 +1325,219 @@
       "sha256": "283c1b7124af5a15c852e60930c06295941ada27a938a99b8d523bbb2fe66cf5",
       "root_type": "dictionary",
       "validator_id": "m3_scenario_v5"
+    },
+    {
+      "id": "shop_token_prices",
+      "path": "res://data/tables/shop_token_prices.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 61,
+      "sha256": "ccecb216e5f4e0e90344c88b3a2eb85b664c4b49fbd4075f82073897e7d1158a",
+      "columns": [
+        {
+          "name": "item_category",
+          "type": "definition_id"
+        },
+        {
+          "name": "token_price",
+          "type": "int",
+          "min": 1
+        },
+        {
+          "name": "sort_order",
+          "type": "int",
+          "min": 0
+        }
+      ],
+      "primary_key": [
+        "item_category"
+      ],
+      "references": []
+    },
+    {
+      "id": "combat_skill_definitions",
+      "path": "res://data/tables/combat_skill_definitions.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 62,
+      "sha256": "173f2ff84a69a1312ba3f9d3bd965c09df9b4a227dd25c8eca3e1f6bb4207263",
+      "columns": [
+        {
+          "name": "skill_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "display_name",
+          "type": "string",
+          "allow_empty": false
+        },
+        {
+          "name": "skill_kind",
+          "type": "definition_id",
+          "allowed_values": [
+            "active",
+            "passive"
+          ]
+        },
+        {
+          "name": "effect_type",
+          "type": "definition_id",
+          "allowed_values": [
+            "damage",
+            "heal",
+            "control",
+            "buff"
+          ]
+        },
+        {
+          "name": "mana_cost",
+          "type": "int",
+          "min": 0
+        },
+        {
+          "name": "cooldown_ticks",
+          "type": "int",
+          "min": 0
+        },
+        {
+          "name": "priority",
+          "type": "int",
+          "min": 0
+        },
+        {
+          "name": "mult_percent",
+          "type": "int",
+          "min": 0
+        },
+        {
+          "name": "control_ticks",
+          "type": "int",
+          "min": 0
+        },
+        {
+          "name": "buff_type",
+          "type": "definition_id",
+          "allow_empty": true
+        },
+        {
+          "name": "buff_amount",
+          "type": "int",
+          "min": 0
+        },
+        {
+          "name": "buff_ticks",
+          "type": "int",
+          "min": 0
+        },
+        {
+          "name": "unlock_realm_id",
+          "type": "definition_id",
+          "allow_empty": true
+        },
+        {
+          "name": "source_technique_id",
+          "type": "definition_id",
+          "allow_empty": true
+        },
+        {
+          "name": "sort_order",
+          "type": "int",
+          "min": 0
+        }
+      ],
+      "primary_key": [
+        "skill_id"
+      ],
+      "references": [
+        {
+          "source_columns": [
+            "unlock_realm_id"
+          ],
+          "target_file_id": "realms",
+          "target_columns": [
+            "realm_id"
+          ],
+          "allow_empty": true
+        },
+        {
+          "source_columns": [
+            "source_technique_id"
+          ],
+          "target_file_id": "technique_definitions",
+          "target_columns": [
+            "technique_id"
+          ],
+          "allow_empty": true
+        }
+      ]
+    },
+    {
+      "id": "realm_combat_attributes",
+      "path": "res://data/tables/realm_combat_attributes.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 63,
+      "sha256": "216401682c063bd6449a94552fed0332e6ae797b9ecf7594a4c5073ed55a6748",
+      "columns": [
+        {
+          "name": "realm_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "max_hp",
+          "type": "int",
+          "min": 1
+        },
+        {
+          "name": "attack",
+          "type": "int",
+          "min": 0
+        },
+        {
+          "name": "defense",
+          "type": "int",
+          "min": 0
+        },
+        {
+          "name": "speed",
+          "type": "int",
+          "min": 0
+        },
+        {
+          "name": "max_mana",
+          "type": "int",
+          "min": 0
+        },
+        {
+          "name": "mana_regen_per_tick",
+          "type": "int",
+          "min": 0
+        },
+        {
+          "name": "skill_slot_count",
+          "type": "int",
+          "min": 1
+        },
+        {
+          "name": "sort_order",
+          "type": "int",
+          "min": 0
+        }
+      ],
+      "primary_key": [
+        "realm_id"
+      ],
+      "references": [
+        {
+          "source_columns": [
+            "realm_id"
+          ],
+          "target_file_id": "realms",
+          "target_columns": [
+            "realm_id"
+          ]
+        }
+      ]
     }
   ]
 }

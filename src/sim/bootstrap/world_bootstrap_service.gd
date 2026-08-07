@@ -13,9 +13,17 @@ const ORGANIZATION_REPORT_SCRIPT := preload("res://src/sim/state/organizations/o
 const ORGANIZATION_AUTHORITY_SCRIPT := preload("res://src/sim/organizations/organization_authority_service.gd")
 const ITEM_STATE_SCRIPT := preload("res://src/sim/state/items/world_item_state.gd")
 const SGS := preload("res://src/sim/state/map/spatial_grid_service.gd")
+const COMBAT_STATE_SERVICE_SCRIPT := preload("res://src/sim/combat/combat_state_service.gd")
 
 const DEFAULT_SCENARIO_FILE_ID: StringName = &"m1_default_scenario"
 const CATEGORY_ORDER: Array[String] = ["cells", "locations", "routes", "organizations", "characters", "initial_items"]
+# 经济闭环（最小运行闭环）：角色"舒适库存"缓冲，低于此即触发 issue_resource_bottleneck。
+# 锚点 economy_model 待定初值，须与 job_scheduler 的消耗/采集常量共同经 1:1:1 诊断调参。
+const RESOURCE_TARGET_BUFFER: int = 60
+# 批次3 / 3E 对账：宗门开宗底蕴（初始仙稻储备，约 4 个季度工资规模）。
+# 让建局早期即可发工资、攒扩地费；稳态收入来自领地生产（territory_production 已对齐模型 45/60/75）。
+const FOUNDING_RESERVE_RICE: int = 1500
+var _combat_state: RefCounted  # CombatStateService（建局期按境界初始化技能槽）
 const ID_FIELDS := {
 	"cells": "cell_id",
 	"locations": "location_id",
@@ -38,6 +46,8 @@ func bootstrap(world_state: WorldState, catalog: ConfigCatalog, scenario_file_id
 	var scenario: Dictionary = raw_scenario
 	var authority_service: RefCounted = ORGANIZATION_AUTHORITY_SCRIPT.new(catalog)
 	errors.append_array(authority_service.get_errors())
+	_combat_state = COMBAT_STATE_SERVICE_SCRIPT.new(catalog)
+	errors.append_array(_combat_state.get_errors())
 	var sorted_entries: Dictionary = {}
 	var runtime_ids: Dictionary = {}
 	for category: String in CATEGORY_ORDER:
@@ -184,7 +194,9 @@ func _build_characters(world_state: WorldState, entries: Array[Dictionary], runt
 		character.cultivation_state.remaining_lifespan_sim_ticks = _initial_lifespan_ticks(character.realm_definition_id, character.birth_year)
 		var profile: Dictionary = entry["decision_profile"]
 		character.livelihood_state.basic_resource_units = int(profile.get("basic_resource_units", 3))
-		character.cultivation_state.immortal_rice_units = int(profile.get("immortal_rice_units", 3))
+		character.cultivation_state.immortal_rice_units = int(profile.get("immortal_rice_units", RESOURCE_TARGET_BUFFER))
+		# 经济闭环（最小运行闭环）：设定稀缺阈值缓冲，使消耗侧可自然驱动获取行为
+		character.livelihood_state.target_resource_units = int(profile.get("target_resource_units", RESOURCE_TARGET_BUFFER))
 		character.decision_state = CHARACTER_DECISION_STATE_SCRIPT.new()
 		character.decision_state.personality.innate_base.set_from_dict(profile["personality_base"])
 		character.decision_state.life_axis_definition_id = StringName(profile["life_axis_id"])
@@ -207,6 +219,9 @@ func _build_characters(world_state: WorldState, entries: Array[Dictionary], runt
 		var location: Variant = world_state.map_state.get_location(character.location_runtime_id)
 		if location != null:
 			location.character_runtime_ids.append(character.runtime_id)
+		# 批次7：建局即按境界初始化战斗属性与技能槽（解锁内置技能 + 装配）
+		if _combat_state != null:
+			_combat_state.refresh_for_realm(character)
 
 
 func _build_initial_items(world_state: WorldState, entries: Array[Dictionary], location_entries: Array[Dictionary], runtime_ids: Dictionary, catalog: ConfigCatalog, errors: Array[String]) -> void:
@@ -380,7 +395,7 @@ func _build_organizations(world_state: WorldState, entries: Array[Dictionary], r
 			organization.member_character_runtime_ids.append(_resolve(raw_character_id, runtime_ids, "宗门%s成员" % organization.definition_id, errors))
 		organization.resources = {
 			"immortal_qi_units": int(entry.get("immortal_qi_units", 0)),
-			"immortal_rice_units": int(entry.get("immortal_rice_units", 0)),
+			"immortal_rice_units": int(entry.get("immortal_rice_units", FOUNDING_RESERVE_RICE)),
 			"management_budget_units": int(entry["management_budget_units"]),
 		}
 		var appointment := ORGANIZATION_APPOINTMENT_SCRIPT.new()

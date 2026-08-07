@@ -5,6 +5,8 @@ const WORLD_BOOTSTRAP_SERVICE_SCRIPT := preload("res://src/sim/bootstrap/world_b
 const SIMULATION_ORCHESTRATOR_SCRIPT := preload("res://src/sim/orchestration/simulation_orchestrator.gd")
 const WORLD_SAVE_SERVICE_SCRIPT := preload("res://src/sim/persistence/world_save_service.gd")
 const SIMULATION_HEALTH_AUDIT_SERVICE_SCRIPT := preload("res://src/sim/diagnostics/simulation_health_audit_service.gd")
+const COMBAT_DEFINITION_SCRIPT := preload("res://src/sim/combat/combat_definition_service.gd")
+const SGS := preload("res://src/sim/state/map/spatial_grid_service.gd")
 
 var _world_state: WorldState
 var _query_service: QueryService
@@ -16,6 +18,7 @@ var _orchestrator: RefCounted
 
 
 func initialize(world_seed: int = 0) -> Array[String]:
+	SGS.clear_path_cache()  # 确定性铁律：路径缓存是 static 性能优化，必须按 session 隔离（跨 session 复用会污染后续模拟）
 	_command_processor = null
 	_orchestrator = null
 	_world_state = WorldState.new()
@@ -35,6 +38,7 @@ func initialize(world_seed: int = 0) -> Array[String]:
 	if errors.is_empty():
 		_world_state.initialize(world_seed, _config_catalog.data_version, _config_catalog.manifest_hash)
 		_world_state.combat_enabled = true  # 真实模拟开启自动战斗（固定场景测试直接用 WorldState 则保持关闭）
+		_world_state.combat_service.set_definitions(COMBAT_DEFINITION_SCRIPT.new(_config_catalog))
 		errors.append_array(WORLD_BOOTSTRAP_SERVICE_SCRIPT.new().bootstrap(_world_state, _config_catalog))
 	if errors.is_empty():
 		_command_processor = CommandProcessor.new(_world_state)
@@ -56,6 +60,7 @@ func save_game(path: String) -> Array[String]:
 
 
 func load_game(path: String) -> Array[String]:
+	SGS.clear_path_cache()  # 确定性铁律：路径缓存按 session 隔离（读档也重新开始，避免复用旧世界填充的缓存）
 	var config_service := ConfigService.new()
 	var config_result := config_service.load_default_manifest()
 	if not config_result.is_success():
@@ -80,6 +85,7 @@ func load_game(path: String) -> Array[String]:
 	_calendar_service = calendar
 	_world_state = restored_world
 	_world_state.combat_enabled = true  # 真实模拟读档后保持自动战斗开启
+	_world_state.combat_service.set_definitions(COMBAT_DEFINITION_SCRIPT.new(catalog))
 	_command_processor = CommandProcessor.new(_world_state)
 	_orchestrator = SIMULATION_ORCHESTRATOR_SCRIPT.new(_world_state, _calendar_service, _config_catalog)
 	_query_service = QueryService.new(_world_state, _calendar_service, _config_catalog)

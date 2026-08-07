@@ -215,7 +215,7 @@ static func find_path_cached(start: Vector2i, goal: Vector2i, is_blocked: Callab
 	_path_cache_order.append(key)
 	if _path_cache_order.size() > PATH_CACHE_CAPACITY:
 		_evict_path_cache_half()
-	return path
+	return _copy_path(path)
 
 
 static func _copy_path(src: Array[Vector2i]) -> Array[Vector2i]:
@@ -248,6 +248,11 @@ static func path_cache_stats() -> Dictionary:
 		"hits": _path_cache_hits,
 		"misses": _path_cache_misses,
 	}
+
+
+## 诊断用：当前缓存 key 列表（测试/审计定位用，非权威）。
+static func path_cache_keys() -> Array:
+	return _path_cache.keys()
 
 
 # ----------------------------------------------------------------------------

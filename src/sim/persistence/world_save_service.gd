@@ -16,6 +16,7 @@ const ORGANIZATION_DECISION_SCRIPT := preload("res://src/sim/state/organizations
 const ORGANIZATION_RESERVATION_SCRIPT := preload("res://src/sim/state/organizations/organization_reservation_state.gd")
 const ORGANIZATION_TASK_SCRIPT := preload("res://src/sim/state/organizations/organization_task_state.gd")
 const ORGANIZATION_TASK_SLOT_SCRIPT := preload("res://src/sim/state/organizations/organization_task_participant_slot_state.gd")
+const ORGANIZATION_SHOP_LISTING_SCRIPT := preload("res://src/sim/state/organizations/organization_shop_listing_state.gd")
 const ORGANIZATION_AUTHORITY_SCRIPT := preload("res://src/sim/organizations/organization_authority_service.gd")
 const ORGANIZATION_DECISION_SERVICE_SCRIPT := preload("res://src/sim/organizations/organization_decision_service.gd")
 const ORGANIZATION_TASK_SERVICE_SCRIPT := preload("res://src/sim/organizations/organization_task_service.gd")
@@ -23,6 +24,7 @@ const CHARACTER_SCRIPT := preload("res://src/sim/state/characters/character_stat
 const DECISION_SCRIPT := preload("res://src/sim/state/characters/character_decision_state.gd")
 const GOAL_SCRIPT := preload("res://src/sim/state/characters/long_term_goal_state.gd")
 const RELATIONSHIP_SCRIPT := preload("res://src/sim/state/characters/character_relationship_state.gd")
+const INFO_ITEM_SCRIPT := preload("res://src/sim/state/characters/character_info_item_state.gd")
 const BOTTLENECK_SCRIPT := preload("res://src/sim/state/characters/character_bottleneck_state.gd")
 const STRATEGY_SCRIPT := preload("res://src/sim/state/characters/character_strategy_state.gd")
 const PLAN_STEP_SCRIPT := preload("res://src/sim/state/characters/character_plan_step_state.gd")
@@ -31,6 +33,7 @@ const ORGANIZATION_TASK_COMMITMENT_SCRIPT := preload("res://src/sim/state/charac
 const JOB_SCRIPT := preload("res://src/sim/state/characters/character_job_state.gd")
 const ISSUE_SCRIPT := preload("res://src/sim/state/characters/character_issue_state.gd")
 const ITEM_SCRIPT := preload("res://src/sim/state/items/world_item_state.gd")
+const TRACE_SCRIPT := preload("res://src/sim/state/world/perceptible_trace_state.gd")
 
 var _hash_service := StateHashService.new()
 
@@ -151,6 +154,7 @@ func _restore_world(payload: Dictionary, errors: Array[String]) -> WorldState:
 	_restore_items(world, payload["items"], errors)
 	world.trade_offers.assign(payload["trade_offers"])
 	_restore_rumor_fields(world, payload.get("rumor_fields", []), errors)
+	_restore_traces(world, payload.get("traces", []), errors)
 	if world.combat_service != null:
 		world.combat_service.restore_from_canonical_array(payload.get("combat", []), world)
 	world.hatred_entries.assign(payload.get("hatred_entries", []))
@@ -182,13 +186,23 @@ func _restore_map(world: WorldState, data: Dictionary, errors: Array[String]) ->
 func _restore_characters(world: WorldState, values: Array, errors: Array[String]) -> void:
 	for raw: Dictionary in values:
 		var character := CHARACTER_SCRIPT.new()
-		_assign(character, raw, ["decision_state", "vital_state", "cultivation_state", "livelihood_state", "knowledge_state"])
+		_assign(character, raw, ["decision_state", "vital_state", "cultivation_state", "livelihood_state", "knowledge_state", "combat_state"])
 		character.decision_state = _restore_decision(raw.get("decision_state", {}))
 		_assign(character.vital_state, raw.get("vital_state", {}))
 		_assign(character.cultivation_state, raw.get("cultivation_state", {}))
 		_assign(character.livelihood_state, raw.get("livelihood_state", {}))
 		_restore_knowledge(character.knowledge_state, raw.get("knowledge_state", {}))
+		_restore_combat(character.combat_state, raw.get("combat_state", {}))
 		if not world.characters.add(character): errors.append("读档重建人物失败：%s。" % raw.get("runtime_id", 0))
+
+
+func _restore_combat(combat: Variant, data: Dictionary) -> void:
+	if combat == null or data.is_empty():
+		return
+	combat.unlocked_skill_ids.assign(data.get("unlocked_skill_ids", []))
+	combat.equipped_skill_ids.assign(data.get("equipped_skill_ids", []))
+	combat.skill_slot_limit = int(data.get("skill_slot_limit", 2))
+	combat.version = int(data.get("version", 0))
 
 
 func _restore_knowledge(knowledge: Variant, data: Dictionary) -> void:
@@ -209,7 +223,8 @@ func _restore_decision(data: Dictionary) -> Variant:
 	decision.personality.innate_base.set_from_dict(personality.get("innate_base", {}))
 	decision.personality.persistent_shaping.set_from_dict(personality.get("persistent_shaping", {}))
 	decision.personality.external_influence.set_from_dict(personality.get("external_influence", {}))
-	_assign(decision.cognition, data.get("cognition", {}))
+	_assign(decision.cognition, data.get("cognition", {}), ["info_items"])
+	decision.cognition.info_items.assign(_restore_object_array(data.get("cognition", {}).get("info_items", []), INFO_ITEM_SCRIPT))
 	decision.relationships = _restore_object_array(data.get("relationships", []), RELATIONSHIP_SCRIPT)
 	decision.long_term_goals = _restore_object_array(data.get("long_term_goals", []), GOAL_SCRIPT)
 	decision.bottlenecks = _restore_object_array(data.get("bottlenecks", []), BOTTLENECK_SCRIPT)
@@ -234,7 +249,7 @@ func _restore_object_array(values: Array, script: Script) -> Array:
 func _restore_organizations(world: WorldState, values: Array, errors: Array[String]) -> void:
 	for raw: Dictionary in values:
 		var organization := ORGANIZATION_SCRIPT.new()
-		_assign(organization, raw, ["position_appointments", "reports", "issues", "decisions", "reservations", "tasks", "task_participant_slots"])
+		_assign(organization, raw, ["position_appointments", "reports", "issues", "decisions", "reservations", "tasks", "task_participant_slots", "shop_listings"])
 		for appointment_raw: Dictionary in raw.get("position_appointments", []):
 			var appointment := ORGANIZATION_APPOINTMENT_SCRIPT.new()
 			_assign(appointment, appointment_raw)
@@ -275,6 +290,10 @@ func _restore_organizations(world: WorldState, values: Array, errors: Array[Stri
 			slot.eligible_character_runtime_ids.assign(slot_raw.get("eligible_character_runtime_ids", []))
 			slot.delivered_character_runtime_ids.assign(slot_raw.get("delivered_character_runtime_ids", []))
 			organization.task_participant_slots.append(slot)
+		for listing_raw: Dictionary in raw.get("shop_listings", []):
+			var listing := ORGANIZATION_SHOP_LISTING_SCRIPT.new()
+			_assign(listing, listing_raw)
+			organization.shop_listings.append(listing)
 		if not world.organizations.add(organization): errors.append("读档重建宗门失败：%s。" % raw.get("runtime_id", 0))
 
 
@@ -300,6 +319,16 @@ func _restore_rumor_fields(world: WorldState, data: Array, errors: Array[String]
 				int(rumor.get("sim_tick", 0)), StringName(rumor.get("importance", "important")),
 				String(rumor.get("summary", ""))
 			)
+
+
+func _restore_traces(world: WorldState, data: Array, errors: Array[String]) -> void:
+	if not data is Array:
+		return
+	for raw: Dictionary in data:
+		var trace := TRACE_SCRIPT.new()
+		_assign(trace, raw)
+		if not world.traces.add(trace):
+			errors.append("读档重建感知点失败：%s。" % raw.get("runtime_id", 0))
 
 
 func _restore_flow(world: WorldState, data: Dictionary) -> void:

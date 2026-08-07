@@ -2,6 +2,8 @@ class_name JobScheduler
 extends RefCounted
 
 const JOB_STATE_SCRIPT := preload("res://src/sim/state/characters/character_job_state.gd")
+const TRACE_SCRIPT := preload("res://src/sim/state/world/perceptible_trace_state.gd")
+const PERCEPTION_SCRIPT := preload("res://src/sim/cognition/perception_service.gd")
 const RELATIONSHIP_STATE_SCRIPT := preload("res://src/sim/state/characters/character_relationship_state.gd")
 const ITEM_STATE_SCRIPT := preload("res://src/sim/state/items/world_item_state.gd")
 const ORGANIZATION_DECISION_SERVICE_SCRIPT := preload("res://src/sim/organizations/organization_decision_service.gd")
@@ -21,6 +23,11 @@ const SOCIAL_WORKLOAD: int = 7 * MINUTES_PER_STANDARD_DAY
 const INFORMATION_WORKLOAD: int = 10 * MINUTES_PER_STANDARD_DAY
 const ROUTINE_WORKLOAD: int = 5 * MINUTES_PER_STANDARD_DAY
 
+# 经济闭环（最小运行闭环）：消耗侧 + 采集回补。
+# 数值锚点来自 economy_model/config/consumption.csv（标注"待定初值"），须经 1:1:1 行为诊断反复调参。
+const RICE_PER_CULTIVATION: int = 60      # 每次修炼消耗的仙稻口粮（consumption.csv: rice_per_cultivation）
+const GATHER_RICE_PER_ACTION: int = 30    # 每次采集获得的仙稻（consumption.csv 初值15，经 1:1:1 诊断调参上调以减少采集次数）
+
 var _event_specs: Array[Dictionary] = []
 var _challenge_by_id: Dictionary = {}
 var _challenge_by_location_id: Dictionary = {}
@@ -33,6 +40,7 @@ var _cultivation_progression: RefCounted
 var _stage_books: RefCounted
 var _lifespan: RefCounted
 var _death: RefCounted
+var _perception: RefCounted
 
 
 func _init(catalog: ConfigCatalog = null) -> void:
@@ -44,6 +52,7 @@ func _init(catalog: ConfigCatalog = null) -> void:
 	_stage_books = STAGE_BOOK_SCRIPT.new(catalog)
 	_lifespan = LIFESPAN_SCRIPT.new()
 	_death = DEATH_SCRIPT.new()
+	_perception = PERCEPTION_SCRIPT.new(catalog)
 	for row: Dictionary in catalog.get_csv_rows(&"wilderness_challenges"):
 		_challenge_by_id[StringName(row["challenge_id"])] = row
 		_challenge_by_location_id[StringName(row["location_id"])] = row
@@ -108,11 +117,17 @@ func execute(world_state: WorldState) -> Array[String]:
 					counts["interrupted"] += 1
 					changed = true
 		if decision.foreground_job_runtime_id <= 0 and not _has_active_organization_task_commitment(decision):
-			var create_result: Dictionary = _create_job_for_current_step(world_state, character)
-			errors.append_array(create_result.get("errors", []))
-			if bool(create_result.get("created", false)):
+			var perception_result: Dictionary = _maybe_create_perception_job(world_state, character, decision)
+			errors.append_array(perception_result.get("errors", []))
+			if bool(perception_result.get("created", false)):
 				counts["created"] += 1
 				changed = true
+			else:
+				var create_result: Dictionary = _create_job_for_current_step(world_state, character)
+				errors.append_array(create_result.get("errors", []))
+				if bool(create_result.get("created", false)):
+					counts["created"] += 1
+					changed = true
 		if changed:
 			actor_ids.append(character.runtime_id)
 		decision.last_job_scheduler_explanation = _job_explanation(decision)
@@ -135,6 +150,7 @@ func execute(world_state: WorldState) -> Array[String]:
 					errors.append_array(death_result.get("errors", []))
 					_event_specs.append_array(death_result.get("event_specs", []))
 			_propagate_combat_rumor(world_state, result)
+			_leave_combat_trace(world_state, result)
 			_event_specs.append({
 				"actor_ids": [int(result.get("winner_runtime_id", 0))],
 				"event_type": &"combat_resolved",
@@ -159,7 +175,45 @@ func _investigate_local_rumors(world_state: WorldState, character: Variant) -> v
 		return
 	var rumors: Array[Dictionary] = field.get_recent_rumors(3)
 	for rumor: Dictionary in rumors:
-		character.decision_state.cognition.hear_rumor(rumor)
+		character.decision_state.cognition.hear_rumor(world_state, character.runtime_id, rumor)
+
+
+# 批次5 / 5F：认知行为空闲钩子——角色所在地有未调查痕迹且疑心重 -> 调查痕迹（3 天）。
+# 轻量启发式驱动（非完整规划链），保证感知行为真实发生、InfoItem 进入决策可读的认知。
+func _maybe_create_perception_job(world_state: WorldState, character: Variant, decision: Variant) -> Dictionary:
+	if world_state == null or world_state.traces == null or character == null or decision == null:
+		return {"created": false, "errors": [] as Array[String]}
+	if character.life_state != &"alive" or character.location_runtime_id <= 0:
+		return {"created": false, "errors": [] as Array[String]}
+	if character.decision_state == null or character.decision_state.personality == null:
+		return {"created": false, "errors": [] as Array[String]}
+	var effective: Dictionary = character.decision_state.personality.get_effective_values()
+	var suspicion: float = float(effective.get("suspicion", 0))
+	if suspicion < 75.0:
+		return {"created": false, "errors": [] as Array[String]}
+	var traces: Array = world_state.traces.get_traces_at_location(character.location_runtime_id)
+	if traces.is_empty():
+		return {"created": false, "errors": [] as Array[String]}
+	traces.sort_custom(func(a: Variant, b: Variant) -> bool: return int(a.runtime_id) < int(b.runtime_id))
+	var job := JOB_STATE_SCRIPT.new()
+	job.runtime_id = world_state.allocate_runtime_id()
+	job.job_type = &"investigate_trace"
+	job.source_strategy_runtime_id = 0
+	job.source_plan_step_runtime_id = 0
+	job.target_item_runtime_id = int(traces[0].runtime_id)  # 复用目标物品字段存 trace_id
+	job.status = &"running"
+	job.workload = 3 * MINUTES_PER_STANDARD_DAY
+	job.created_sim_tick = world_state.absolute_sim_tick
+	job.started_sim_tick = world_state.absolute_sim_tick
+	job.last_update_sim_tick = world_state.absolute_sim_tick
+	job.expected_completion_sim_tick = world_state.absolute_sim_tick + job.workload
+	job.interrupt_policy = &"checkpoint"
+	job.origin_location_runtime_id = character.location_runtime_id
+	job.revision = 1
+	decision.jobs.append(job)
+	decision.foreground_job_runtime_id = job.runtime_id
+	decision.decision_state_version += 1
+	return {"created": true, "errors": [] as Array[String]}
 
 
 func _propagate_combat_rumor(world_state: WorldState, result: Dictionary) -> void:
@@ -179,6 +233,28 @@ func _propagate_combat_rumor(world_state: WorldState, result: Dictionary) -> voi
 			looted_item_id = int(gained_ids[0])
 	field.add_rumor(&"combat_resolved", winner_id, 0, looted_item_id, world_state.absolute_sim_tick, &"important",
 		"战斗结束：%s 获胜，%d 名败者死亡" % [String(result.get("winner_name", "?")), (result.get("fatal_runtime_ids", []) as Array).size()])
+
+
+# 批次5 / 5E：战斗在场地留下聚合痕迹（可调查信号，观察者按知识解释）。
+func _leave_combat_trace(world_state: WorldState, result: Dictionary) -> void:
+	if world_state == null or world_state.traces == null:
+		return
+	var winner_id := int(result.get("winner_runtime_id", 0))
+	var winner_char: Variant = world_state.characters.get_character(winner_id)
+	if winner_char == null or winner_char.location_runtime_id <= 0:
+		return
+	var trace: Variant = TRACE_SCRIPT.new()
+	trace.runtime_id = world_state.allocate_runtime_id()
+	trace.trace_kind = &"combat_trace"
+	trace.location_runtime_id = int(winner_char.location_runtime_id)
+	trace.carrier_kind = &"location"
+	trace.carrier_runtime_id = int(winner_char.location_runtime_id)
+	trace.signature = &"combat"
+	trace.strength = 5
+	trace.created_sim_tick = world_state.absolute_sim_tick
+	trace.expires_sim_tick = world_state.absolute_sim_tick + 3 * 30 * 1440
+	trace.summary = "此处发生过战斗"
+	world_state.traces.add(trace)
 
 
 func _has_active_organization_task_commitment(decision: Variant) -> bool:
@@ -307,6 +383,8 @@ func _complete_job(world_state: WorldState, character: Variant, job: Variant) ->
 	match job.job_type:
 		&"cultivate":
 			character.cultivation_state.progress_to_next_realm = mini(10000, character.cultivation_state.progress_to_next_realm + CULTIVATION_PROGRESS_GAIN)
+			# 经济闭环（最小运行闭环）：修炼消耗仙稻口粮，使稀缺信号可自然触发
+			character.cultivation_state.immortal_rice_units = maxi(0, character.cultivation_state.immortal_rice_units - RICE_PER_CULTIVATION)
 			character.cultivation_state.state_version += 1
 			job.result_code = &"cultivation_cycle_completed"
 		&"move":
@@ -331,8 +409,8 @@ func _complete_job(world_state: WorldState, character: Variant, job: Variant) ->
 			job.result_code = &"recovery_completed"
 		&"gather_resource":
 			# 采集资源点：获得仙稻（基础资源已并入仙稻）
-			character.cultivation_state.immortal_rice_units += 3
-			character.livelihood_state.total_resource_units_gathered += 3
+			character.cultivation_state.immortal_rice_units += GATHER_RICE_PER_ACTION
+			character.livelihood_state.total_resource_units_gathered += GATHER_RICE_PER_ACTION
 			character.livelihood_state.last_result_code = &"basic_resource_gathered"
 			character.livelihood_state.version += 1
 			_resolve_resource_issues(decision)
@@ -344,6 +422,24 @@ func _complete_job(world_state: WorldState, character: Variant, job: Variant) ->
 			# 打听消息：几率获得世界流言/情报（真实信息产出，见 _apply_information_result）
 			succeeded = _apply_information_result(world_state, character, job.target_character_runtime_id)
 			job.result_code = &"information_action_completed"
+		&"investigate_trace":
+			if _perception != null:
+				var invest_result: Dictionary = _perception.investigate_trace(world_state, character, int(job.target_item_runtime_id))
+				succeeded = bool(invest_result.get("accepted", false))
+				job.result_code = StringName("trace_investigated_%s" % String(invest_result.get("precision", "vague")) if bool(invest_result.get("accepted", false)) else "trace_investigation_failed")
+				_event_specs.append_array(invest_result.get("event_specs", []))
+			else:
+				succeeded = false
+				job.result_code = &"perception_service_missing"
+		&"scan_storage":
+			if _perception != null:
+				var scan_result: Dictionary = _perception.scan_storage(world_state, character, int(job.target_character_runtime_id))
+				succeeded = bool(scan_result.get("accepted", false))
+				job.result_code = StringName("storage_scanned" if bool(scan_result.get("accepted", false)) else "storage_scan_failed")
+				_event_specs.append_array(scan_result.get("event_specs", []))
+			else:
+				succeeded = false
+				job.result_code = &"perception_service_missing"
 		&"wilderness_challenge":
 			var challenge_result: Dictionary = _resolve_wilderness_challenge(world_state, character, job)
 			succeeded = bool(challenge_result["job_succeeded"])
@@ -913,7 +1009,7 @@ func _apply_information_result(world_state: WorldState, character: Variant, targ
 		var rumor_roll: int = world_state.draw_random_u32(&"combat_initiation") % 100
 		if rumor_roll < 50 and not rumors.is_empty():
 			var rumor: Dictionary = rumors[rumor_roll % rumors.size()]
-			character.decision_state.cognition.hear_rumor(rumor)
+			character.decision_state.cognition.hear_rumor(world_state, character.runtime_id, rumor)
 			gained = true
 		# 具体情报：从传播场提取"谁持有某物"线索（与追猎/抢夺联动）
 		var intel_roll: int = world_state.draw_random_u32(&"combat_initiation") % 100
@@ -956,47 +1052,74 @@ func _resolve_wilderness_challenge(world_state: WorldState, character: Variant, 
 	var input_health: int = character.vital_state.health
 	var input_injury_severity: int = character.vital_state.injury_severity
 	var draw_before: int = world_state.random_streams.get_draw_count(&"wilderness_challenge")
-	var raw_roll := -1
 	var result_code: StringName
 	var created_item_ids: Array[int] = []
 	var dropped_item_ids: Array[int] = []
+	var combat_summary: Dictionary = {}
+	# 批次7：挑战点并入战斗实例——评估通过则与挑战 NPC 真实对战（技能/GCD/蓝耗/效果统一结算）
 	if power < difficulty and risk_taking < int(challenge["retreat_threshold"]):
 		result_code = &"challenge_retreated"
 	else:
-		raw_roll = int(world_state.draw_random_u32(&"wilderness_challenge") % 100)
-		if power + int(raw_roll / 2) >= difficulty + 25:
-			result_code = &"challenge_victory"
-			var item := ITEM_STATE_SCRIPT.new()
-			item.runtime_id = world_state.allocate_runtime_id()
-			item.definition_id = StringName(challenge["reward_item_id"])
-			item.quantity = int(challenge["reward_quantity"])
-			item.owner_character_runtime_id = character.runtime_id
-			item.claimant_kind = &"character"
-			item.claimant_runtime_id = character.runtime_id
-			var item_definition: Dictionary = _item_definitions.get(item.definition_id, {})
-			item.is_stackable = bool(item_definition.get("is_stackable", false))
-			item.max_stack = int(item_definition.get("max_stack", 1))
-			item.container_capacity = int(item_definition.get("container_capacity", 0))
-			for raw_chapter: Variant in item_definition.get("content_chapter_ids", []):
-				item.content_chapter_ids.append(StringName(raw_chapter))
-			item.source_challenge_definition_id = job.challenge_definition_id
-			item.created_sim_tick = world_state.absolute_sim_tick
-			world_state.items.add(item)
-			created_item_ids.append(item.runtime_id)
-		elif raw_roll < int(challenge["min_fatal_roll"]):
-			result_code = &"challenge_failed_dead"
-			var death_result: Dictionary = _death.settle_death(world_state, character.runtime_id, &"wilderness_challenge_fatal", job.runtime_id)
-			dropped_item_ids.assign(death_result.get("dropped_item_runtime_ids", []))
-			_event_specs.append_array(death_result.get("event_specs", []))
+		var npc: Dictionary = _build_challenge_npc(world_state, challenge)
+		var raw_roll := int(world_state.draw_random_u32(&"wilderness_challenge") % 100)  # 保留原审计随机流（进入战斗前的判定）
+		if not npc.is_empty() and world_state.combat_service != null:
+			var result: Dictionary = world_state.combat_service.resolve_challenge_combat(character.runtime_id, npc, world_state)
+			combat_summary = result
+			var winner_id := int(result.get("winner_runtime_id", 0))
+			var fatal_ids: Array = result.get("fatal_runtime_ids", [])
+			if winner_id == character.runtime_id:
+				result_code = &"challenge_victory"
+				var item := ITEM_STATE_SCRIPT.new()
+				item.runtime_id = world_state.allocate_runtime_id()
+				item.definition_id = StringName(challenge["reward_item_id"])
+				item.quantity = int(challenge["reward_quantity"])
+				item.owner_character_runtime_id = character.runtime_id
+				item.claimant_kind = &"character"
+				item.claimant_runtime_id = character.runtime_id
+				var item_definition: Dictionary = _item_definitions.get(item.definition_id, {})
+				item.is_stackable = bool(item_definition.get("is_stackable", false))
+				item.max_stack = int(item_definition.get("max_stack", 1))
+				item.container_capacity = int(item_definition.get("container_capacity", 0))
+				for raw_chapter: Variant in item_definition.get("content_chapter_ids", []):
+					item.content_chapter_ids.append(StringName(raw_chapter))
+				item.source_challenge_definition_id = job.challenge_definition_id
+				item.created_sim_tick = world_state.absolute_sim_tick
+				world_state.items.add(item)
+				created_item_ids.append(item.runtime_id)
+			elif fatal_ids.has(character.runtime_id):
+				result_code = &"challenge_failed_dead"
+				var death_result: Dictionary = _death.settle_death(world_state, character.runtime_id, &"wilderness_challenge_fatal", job.runtime_id)
+				dropped_item_ids.assign(death_result.get("dropped_item_runtime_ids", []))
+				_event_specs.append_array(death_result.get("event_specs", []))
+			elif _combat_log_retreated(result.get("log", []), character.runtime_id):
+				result_code = &"challenge_retreated"
+			else:
+				result_code = &"challenge_failed_injured"
+				# 战斗结算已回写伤势（_finish 减 health 30 / injury+40），此处按挑战表再补一档伤
+				var severity: int = int(challenge["injury_severity"])
+				character.vital_state.health = maxi(1, character.vital_state.health - maxi(0, severity - 30))
+				character.vital_state.injury_severity = mini(100, maxi(character.vital_state.injury_severity, severity))
+				character.vital_state.state_version += 1
 		else:
-			result_code = &"challenge_failed_injured"
-			var severity: int = int(challenge["injury_severity"])
-			character.vital_state.health = maxi(1, character.vital_state.health - severity)
-			character.vital_state.injury_severity = maxi(character.vital_state.injury_severity, severity)
-			character.vital_state.state_version += 1
+			# 兜底（正常流程不会走到）：防御 NPC 缺失时退回原骰子结算
+			if power + int(raw_roll / 2) >= difficulty + 25:
+				result_code = &"challenge_victory"
+			elif raw_roll < int(challenge["min_fatal_roll"]):
+				result_code = &"challenge_failed_dead"
+				var death_result: Dictionary = _death.settle_death(world_state, character.runtime_id, &"wilderness_challenge_fatal", job.runtime_id)
+				dropped_item_ids.assign(death_result.get("dropped_item_runtime_ids", []))
+				_event_specs.append_array(death_result.get("event_specs", []))
+			else:
+				result_code = &"challenge_failed_injured"
+				var severity: int = int(challenge["injury_severity"])
+				character.vital_state.health = maxi(1, character.vital_state.health - severity)
+				character.vital_state.injury_severity = maxi(character.vital_state.injury_severity, severity)
+				character.vital_state.state_version += 1
 	_resolve_challenge_issues(character.decision_state)
 	var audit := {
 		"challenge_definition_id": String(job.challenge_definition_id),
+		"combat_winner_runtime_id": int(combat_summary.get("winner_runtime_id", 0)),
+		"combat_tick_count": int(combat_summary.get("tick_count", 0)),
 		"created_item_runtime_ids": created_item_ids,
 		"difficulty": difficulty,
 		"draw_count_after": world_state.random_streams.get_draw_count(&"wilderness_challenge"),
@@ -1007,7 +1130,7 @@ func _resolve_wilderness_challenge(world_state: WorldState, character: Variant, 
 		"output_health": character.vital_state.health,
 		"output_injury_severity": character.vital_state.injury_severity,
 		"power": power,
-		"raw_roll": raw_roll,
+		"raw_roll": -1,
 		"result_code": String(result_code),
 		"risk_taking": risk_taking,
 	}
@@ -1021,6 +1144,41 @@ func _resolve_wilderness_challenge(world_state: WorldState, character: Variant, 
 		"target_ids": created_item_ids,
 	})
 	return {"job_succeeded": result_code in [&"challenge_victory", &"challenge_retreated"], "result_code": result_code}
+
+
+## 构造挑战 NPC：按挑战表 npc_realm_id 从战斗定义读属性 + 境界内置技能。
+func _build_challenge_npc(world_state: WorldState, challenge: Dictionary) -> Dictionary:
+	if world_state == null or world_state.combat_service == null or world_state.combat_service.get_definitions() == null:
+		return {}
+	var defs: RefCounted = world_state.combat_service.get_definitions()
+	var npc_realm: StringName = StringName(challenge.get("npc_realm_id", "realm_fetal_breath"))
+	var attrs: Dictionary = defs.base_attributes(npc_realm)
+	var skills: Array[Dictionary] = []
+	for skill: Dictionary in defs.realm_skills(npc_realm):
+		skills.append({"skill_id": StringName(skill["skill_id"]), "cooldown_remaining": 0})
+	return {
+		"runtime_id": -1000 - int(challenge.get("difficulty", 0)),
+		"name": "挑战守卫·%s" % String(challenge.get("display_name", "试炼")),
+		"realm_id": String(npc_realm),
+		"max_hp": int(attrs["max_hp"]),
+		"current_hp": int(attrs["max_hp"]),
+		"attack": int(attrs["attack"]),
+		"defense": int(attrs["defense"]),
+		"speed": int(attrs["speed"]),
+		"max_mana": int(attrs["max_mana"]),
+		"current_mana": int(attrs["max_mana"]),
+		"mana_regen_per_tick": int(attrs["mana_regen_per_tick"]),
+		"skills": skills,
+		"is_incapacitated": false,
+		"risk_taking": 50,
+	}
+
+
+func _combat_log_retreated(log: Array, character_runtime_id: int) -> bool:
+	for entry: Dictionary in log:
+		if int(entry.get("actor_id", 0)) == character_runtime_id and String(entry.get("msg", "")).contains("成功撤退"):
+			return true
+	return false
 
 
 func _resolve_challenge_issues(decision: Variant) -> void:

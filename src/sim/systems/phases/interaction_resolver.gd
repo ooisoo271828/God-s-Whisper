@@ -2,6 +2,7 @@ class_name InteractionResolver
 extends RefCounted
 
 const TRADE_SCRIPT := preload("res://src/sim/economy/trade_service.gd")
+const SGS := preload("res://src/sim/state/map/spatial_grid_service.gd")
 const COMBAT_INITIATION_CHANCE: int = 3  # 3% 随机冲突（调参：5→3）
 const RUMOR_WINDOW_TICKS: int = 30 * 1440 * 2  # 2 个标准月内的新事件进入传播场
 
@@ -89,7 +90,7 @@ func _characters_hear_rumors(world_state: WorldState) -> void:
 			continue
 		var rumors: Array[Dictionary] = field.get_recent_rumors(3)
 		for rumor: Dictionary in rumors:
-			character.decision_state.cognition.hear_rumor(rumor)
+			character.decision_state.cognition.hear_rumor(world_state, character.runtime_id, rumor)
 			# 听闻→知识：听到带物品的传闻 → 对该物品获得"听闻"档知识
 			if character.knowledge_state != null and int(rumor.get("item_id", 0)) > 0:
 				var item: Variant = world_state.items.get_item(int(rumor["item_id"]))
@@ -102,17 +103,21 @@ func _characters_hear_rumors(world_state: WorldState) -> void:
 func _attempt_combat_initiations(world_state: WorldState) -> void:
 	if world_state == null or world_state.combat_service == null or not world_state.combat_enabled:
 		return
-	var characters_by_location: Dictionary = {}
+	# 批次7：遭遇按亚格（同 (subgrid_x, subgrid_y) 即视为可交战），不再按地点分组
+	# 确定性铁律：分组键用 int（ax*GRID+ay）而非 String，遍历前显式排序；Godot Dictionary 迭代顺序不保证
+	var characters_by_subgrid: Dictionary = {}
 	for character_runtime_id: int in world_state.characters.get_runtime_ids():
 		var character: Variant = world_state.characters.get_character(character_runtime_id)
 		if character == null or character.life_state != &"alive":
 			continue
-		var loc_id: int = character.location_runtime_id
-		if not characters_by_location.has(loc_id):
-			characters_by_location[loc_id] = []
-		(characters_by_location[loc_id] as Array).append(character)
-	for loc_id: int in characters_by_location.keys():
-		var chars: Array = characters_by_location[loc_id]
+		var subgrid_id := int(character.subgrid_x) * SGS.SUBGRID_GRID + int(character.subgrid_y)
+		if not characters_by_subgrid.has(subgrid_id):
+			characters_by_subgrid[subgrid_id] = []
+		(characters_by_subgrid[subgrid_id] as Array).append(character)
+	var subgrid_ids: Array = characters_by_subgrid.keys()
+	subgrid_ids.sort()
+	for subgrid_id: int in subgrid_ids:
+		var chars: Array = characters_by_subgrid[subgrid_id]
 		if chars.size() < 2:
 			continue
 		# 先处理复仇：同地存在仇恨目标时高概率发起战斗
@@ -123,7 +128,11 @@ func _attempt_combat_initiations(world_state: WorldState) -> void:
 		chars.sort_custom(func(a: Variant, b: Variant) -> bool:
 			var a_eff: Dictionary = a.decision_state.personality.get_effective_values()
 			var b_eff: Dictionary = b.decision_state.personality.get_effective_values()
-			return int(a_eff.get("risk_taking", 50)) > int(b_eff.get("risk_taking", 50))
+			var a_risk := int(a_eff.get("risk_taking", 50))
+			var b_risk := int(b_eff.get("risk_taking", 50))
+			if a_risk != b_risk:
+				return a_risk > b_risk
+			return int(a.runtime_id) < int(b.runtime_id)  # tie-breaker：sort_custom 非稳定，需全序键
 		)
 		for i in range(chars.size()):
 			var attacker: Variant = chars[i]
@@ -263,13 +272,14 @@ func _character_trust(character: Variant, target_runtime_id: int) -> int:
 
 # 从见闻中寻找"已知某人物在某地持有目标物"的追猎线索
 func _find_holder_from_rumors(world_state: WorldState, attacker: Variant, definition_id: StringName) -> Dictionary:
-	for rumor: Dictionary in attacker.decision_state.cognition.recent_rumors:
-		var item_id := int(rumor.get("item_id", 0))
-		if item_id <= 0:
+	for info: RefCounted in attacker.decision_state.cognition.info_items:
+		if info.kind != &"rumor" or int(info.object_runtime_id) <= 0:
 			continue
-		var holder_id := int(rumor.get("actor_id", 0))
+		var item_id := int(info.object_runtime_id)
+		var holder_id := int(info.subject_runtime_id)
 		if holder_id <= 0 or holder_id == attacker.runtime_id:
 			continue
+		info.read_by_decision = true
 		var item: Variant = world_state.items.get_item(item_id)
 		if item == null or item.definition_id != definition_id:
 			continue

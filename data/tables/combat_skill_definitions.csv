@@ -1,0 +1,15 @@
+﻿skill_id,display_name,skill_kind,effect_type,mana_cost,cooldown_ticks,priority,mult_percent,control_ticks,buff_type,buff_amount,buff_ticks,unlock_realm_id,source_technique_id,sort_order
+skill_basic_strike,基础掌击,active,damage,0,1,10,80,0,,0,0,realm_fetal_breath,,10
+skill_qi_slash,气刃斩,active,damage,5,3,30,130,0,,0,0,realm_qi_refining,,20
+skill_sword_qi,剑气纵横,active,damage,10,4,50,160,0,,0,0,realm_foundation,,30
+skill_purple_thunder,紫霄神雷,active,damage,15,6,70,200,0,,0,0,realm_zifu,,40
+skill_qingmu_regrowth,青木回春,active,heal,8,8,45,150,0,,0,0,,technique_qingmu_breathing,50
+skill_xuanyue_guard,玄岳护体,active,buff,6,10,40,0,0,defense_flat,10,8,,technique_xuanyue_body,60
+skill_chixiao_flame,赤霄火弹,active,damage,10,5,55,170,0,,0,0,,technique_chixiao_flame,70
+skill_liuyun_shield,流云符盾,active,buff,8,12,60,0,0,damage_reduction,20,6,,technique_liuyun_talisman,80
+skill_hanyuan_bind,寒渊水缚,active,control,10,14,65,0,2,,0,0,,technique_hanyuan_water,90
+skill_sword_dance,剑意昂扬,passive,buff,0,0,75,0,0,attack_flat,6,0,,technique_taixu_foundation_sword,100
+skill_lingmu_aura,灵木之息,passive,buff,0,0,76,0,0,damage_reduction,10,0,,technique_b2_917bbd5bb9a413c5,110
+skill_qingteng_bind,青藤缠缚,active,control,6,8,55,0,1,,0,0,,technique_b2_8828aa46baf8195f,120
+skill_taixu_zhanxian,太虚斩仙剑,active,damage,20,8,80,240,0,,0,0,,technique_b2_6ed99831746cac68,130
+skill_wanxiang_vitality,万象生机,active,heal,15,10,65,200,0,,0,0,,technique_b2_408428e0650b2b07,140

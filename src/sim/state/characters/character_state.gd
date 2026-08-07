@@ -5,6 +5,7 @@ const VITAL_STATE_SCRIPT := preload("res://src/sim/state/characters/character_vi
 const CULTIVATION_STATE_SCRIPT := preload("res://src/sim/state/characters/character_cultivation_state.gd")
 const LIVELIHOOD_STATE_SCRIPT := preload("res://src/sim/state/characters/character_livelihood_state.gd")
 const KNOWLEDGE_STATE_SCRIPT := preload("res://src/sim/state/characters/character_knowledge_state.gd")
+const COMBAT_STATE_SCRIPT := preload("res://src/sim/state/characters/character_combat_state.gd")
 const SGS := preload("res://src/sim/state/map/spatial_grid_service.gd")
 
 var runtime_id: int = 0
@@ -33,6 +34,7 @@ var vital_state
 var cultivation_state
 var livelihood_state
 var knowledge_state
+var combat_state
 
 
 func _init() -> void:
@@ -40,6 +42,7 @@ func _init() -> void:
 	cultivation_state = CULTIVATION_STATE_SCRIPT.new()
 	livelihood_state = LIVELIHOOD_STATE_SCRIPT.new()
 	knowledge_state = KNOWLEDGE_STATE_SCRIPT.new()
+	combat_state = COMBAT_STATE_SCRIPT.new()
 
 
 func macro_coord() -> Vector2i:
@@ -56,6 +59,7 @@ func to_canonical_dict() -> Dictionary:
 		"subgrid_x": subgrid_x,
 		"subgrid_y": subgrid_y,
 		"cultivation_state": cultivation_state.to_canonical_dict(),
+		"combat_state": combat_state.to_canonical_dict(),
 		"definition_id": String(definition_id),
 		"death_cause_code": String(death_cause_code),
 		"death_source_event_id": death_source_event_id,

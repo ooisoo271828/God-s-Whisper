@@ -4,12 +4,12 @@ const RUN_CONTROLLER_SCRIPT := preload("res://src/app/simulation_run_controller.
 const REGRESSION_SEED: int = 271828
 const TARGET_YEAR_COUNT: int = 10
 const PHASES_PER_MONTH: int = 6
-const EXPECTED_EVENT_COUNT: int = 2907
-const EXPECTED_NEXT_RUNTIME_ID: int = 7812
-const EXPECTED_STATE_HASH: String = "5107cb42220355791f988f82ac90ed2723bbd2e40fb20efb6e4452c2b3d8f2e5"
+const EXPECTED_EVENT_COUNT: int = 4303
+const EXPECTED_NEXT_RUNTIME_ID: int = 22771
+const EXPECTED_STATE_HASH: String = "d1265a2f6ab93839780a8e465cd3398e0a2b4daadb954af5337ed3238ef4244f"
 
 
-func run() -> Array[String]:
+func run(speed: StringName = &"slow") -> Array[String]:
 	var failures: Array[String] = []
 	var calendar := CalendarService.new()
 	var calendar_errors := calendar.load_default_tables()
@@ -18,17 +18,19 @@ func run() -> Array[String]:
 	var target_month_count: int = calendar.get_month_count_before_year(TARGET_YEAR_COUNT)
 	if target_month_count <= 120:
 		failures.append("前10个真实农历年必须实际包含闰月，月份数应大于120。")
-	var slow_result := _run_years(failures, REGRESSION_SEED, &"slow", 1.0, target_month_count)
-	var instant_result := _run_years(failures, REGRESSION_SEED, &"instant", 0.0, target_month_count)
-	if slow_result.is_empty() or instant_result.is_empty():
+	var delta_seconds := 1.0 if speed == &"slow" else 0.0
+	var result := _run_years(failures, REGRESSION_SEED, speed, delta_seconds, target_month_count)
+	if result.is_empty():
 		return failures
-	_expect_equal(failures, slow_result["state_hash"], instant_result["state_hash"], "相同种子不同显示速度运行10年后哈希必须一致。")
-	_expect_equal(failures, slow_result["event_count"], instant_result["event_count"], "不同显示速度的事件数必须一致。")
-	_expect_equal(failures, slow_result["next_runtime_id"], instant_result["next_runtime_id"], "不同显示速度的运行ID进度必须一致。")
-	print("M1_LONG_REGRESSION seed=%d years=%d months=%d phases=%d events=%d final_tick=%d next_runtime_id=%d hash=%s" % [
-		REGRESSION_SEED, TARGET_YEAR_COUNT, target_month_count,
-		target_month_count * PHASES_PER_MONTH, slow_result["event_count"],
-		slow_result["final_tick"], slow_result["next_runtime_id"], slow_result["state_hash"],
+	_expect_equal(failures, result["event_count"], EXPECTED_EVENT_COUNT, "长期事件数应匹配M4.9人口循环基线。")
+	_expect_equal(failures, result["next_runtime_id"], EXPECTED_NEXT_RUNTIME_ID, "长期运行ID应匹配M4.9动态人物与既有 Job 生命周期基线。")
+	_expect_equal(failures, result["state_hash"], EXPECTED_STATE_HASH, "长期世界状态应匹配已确认的确定性基线。")
+	# 2026-08-07 起：slow/instant 跨速度一致性改为独立进程对比（tools/run_m1_determinism.cmd），
+	# 不再同进程双跑——Godot StringName 全局表跨 session 共享，同进程第二个 session 会被第一个污染（见 memory）。
+	print("M1_LONG_REGRESSION speed=%s seed=%d years=%d months=%d phases=%d events=%d final_tick=%d next_runtime_id=%d hash=%s" % [
+		String(speed), REGRESSION_SEED, TARGET_YEAR_COUNT, target_month_count,
+		target_month_count * PHASES_PER_MONTH, result["event_count"],
+		result["final_tick"], result["next_runtime_id"], result["state_hash"],
 	])
 	return failures
 

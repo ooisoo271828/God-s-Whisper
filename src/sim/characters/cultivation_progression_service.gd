@@ -5,6 +5,7 @@ const JOB_SCRIPT := preload("res://src/sim/state/characters/character_job_state.
 const ITEM_SCRIPT := preload("res://src/sim/state/items/world_item_state.gd")
 const DEATH_SCRIPT := preload("res://src/sim/characters/character_death_service.gd")
 const STAGE_BOOK_SCRIPT := preload("res://src/sim/characters/cultivation_stage_book_service.gd")
+const COMBAT_STATE_SERVICE_SCRIPT := preload("res://src/sim/combat/combat_state_service.gd")
 const DAY_TICKS: int = 1440
 
 var _technique_by_chapter: Dictionary = {}
@@ -15,12 +16,14 @@ var _path_max_rank: Dictionary = {}
 var _item_definitions: Dictionary = {}
 var _stage_books: RefCounted
 var _death: RefCounted
+var _combat_state: RefCounted
 var _errors: Array[String] = []
 
 
 func _init(catalog: ConfigCatalog) -> void:
 	_death = DEATH_SCRIPT.new()
 	_stage_books = STAGE_BOOK_SCRIPT.new(catalog)
+	_combat_state = COMBAT_STATE_SERVICE_SCRIPT.new(catalog)
 	if catalog == null:
 		_errors.append("成长服务缺少配置目录。")
 		return
@@ -133,9 +136,11 @@ func complete_growth_job(world_state: WorldState, character: Variant, job: Varia
 
 func _complete_study(world_state: WorldState, character: Variant, job: Variant) -> Dictionary:
 	var item: Variant = world_state.items.get_item(job.target_item_runtime_id)
-	if item == null or item.reserved_job_runtime_id != job.runtime_id or not _item_accessible(world_state, character, item):
+	# 无论成功/失败，先解除本 Job 对物品的预留（避免夺物/死亡后预留残留导致读档校验失败）
+	if item != null and int(item.reserved_job_runtime_id) == job.runtime_id:
+		item.reserved_job_runtime_id = 0
+	if item == null or not _item_accessible(world_state, character, item):
 		return _result(false, &"study_book_lost", character.runtime_id, job.runtime_id)
-	item.reserved_job_runtime_id = 0
 	var chapter_id: StringName = job.target_chapter_ids[0]
 	var roll := int(world_state.draw_random_u32(&"technique_learning") % 100)
 	if roll >= 90:
@@ -144,6 +149,9 @@ func _complete_study(world_state: WorldState, character: Variant, job: Variant) 
 	character.cultivation_state.mastered_chapter_ids.append(chapter_id)
 	character.cultivation_state.mastered_chapter_ids.sort()
 	character.cultivation_state.state_version += 1
+	# 批次7：掌握功法章节 → 若该功法有绑定战斗技能则解锁并重装备
+	if _combat_state != null:
+		_combat_state.on_technique_chapter_mastered(character, chapter_id)
 	if character.knowledge_state != null:
 		character.knowledge_state.gain_knowledge(&"technique", chapter_id, character.knowledge_state.LEVEL_KNOWN, &"study_mastery", world_state.absolute_sim_tick)
 	job.resolution_audit = {"chapter_id": String(chapter_id), "roll": roll, "success_percent": 90}
@@ -207,6 +215,9 @@ func _complete_breakthrough(world_state: WorldState, character: Variant, job: Va
 		character.cultivation_state.external_lifespan_extension_sim_ticks += bonus
 		character.cultivation_state.last_breakthrough_result_code = &"realm_breakthrough_succeeded"
 		payload["lifespan_bonus_sim_ticks"] = bonus
+		# 批次7：突破大境界 → 刷新战斗属性（攻防血蓝速）+ 解锁新境界内置技能 + 槽位扩容 + 重装配
+		if _combat_state != null:
+			_combat_state.refresh_for_realm(character)
 		_record_progression(character, world_state, &"realm_breakthrough_succeeded", payload)
 		return _result(true, &"realm_breakthrough_succeeded", character.runtime_id, job.runtime_id, payload)
 	character.cultivation_state.last_breakthrough_result_code = &"breakthrough_failed"

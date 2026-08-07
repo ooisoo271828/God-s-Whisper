@@ -5,10 +5,20 @@ const COMBAT_INSTANCE_SCRIPT := preload("res://src/sim/combat/combat_instance.gd
 
 var _instances: Dictionary = {}  # runtime_id -> CombatInstance
 var _next_instance_id: int = 1
+var _definitions: RefCounted  # CombatDefinitionService（session 注入，读档后重建）
+
+
+func set_definitions(definitions: RefCounted) -> void:
+	_definitions = definitions
+
+
+func get_definitions() -> RefCounted:
+	return _definitions
 
 
 func initiate_combat(initiator_runtime_id: int, target_runtime_id: int, world_state: Variant) -> int:
 	var instance := COMBAT_INSTANCE_SCRIPT.new(_next_instance_id, initiator_runtime_id, target_runtime_id, world_state)
+	instance.set_definitions(_definitions)
 	_next_instance_id += 1
 	instance.add_participant(initiator_runtime_id)
 	instance.add_participant(target_runtime_id)
@@ -18,9 +28,19 @@ func initiate_combat(initiator_runtime_id: int, target_runtime_id: int, world_st
 	return instance.runtime_id
 
 
+## 确定性铁律：Dictionary 迭代顺序不保证，战斗推进/结算/序列化一律按 runtime_id 升序遍历。
+func _sorted_instance_ids() -> Array[int]:
+	var ids: Array[int] = []
+	for raw_id: Variant in _instances.keys():
+		ids.append(int(raw_id))
+	ids.sort()
+	return ids
+
+
 func process_all_combat_ticks(max_ticks: int = 10) -> Array[Dictionary]:
 	var results: Array[Dictionary] = []
-	for instance: Variant in _instances.values():
+	for instance_id: int in _sorted_instance_ids():
+		var instance: Variant = _instances[instance_id]
 		if instance.is_finished():
 			continue
 		for _tick in range(max_ticks):
@@ -29,6 +49,23 @@ func process_all_combat_ticks(max_ticks: int = 10) -> Array[Dictionary]:
 				results.append(_finish_result(instance))
 				break
 	return results
+
+
+## 挑战点并入战斗实例（7D）：一次性快进结算，不进入常驻 _instances。
+## npc_dict：挑战 NPC 参与者字典（由调用方按挑战难度/境界构造）。
+## 返回 _finish_result 同构结果；NPC 侧不落 loot（挑战奖励由调用方按胜负发放）。
+func resolve_challenge_combat(character_runtime_id: int, npc_dict: Dictionary, world_state: Variant) -> Dictionary:
+	var instance := COMBAT_INSTANCE_SCRIPT.new(-1, character_runtime_id, int(npc_dict.get("runtime_id", -2)), world_state)
+	instance.set_definitions(_definitions)
+	instance.add_participant(character_runtime_id)
+	instance.add_npc_participant(npc_dict)
+	if not instance.start():
+		return {}
+	var guard: int = 0
+	while not instance.is_finished() and guard < 600:
+		instance.process_tick()
+		guard += 1
+	return _finish_result(instance)
 
 
 func _finish_result(instance: Variant) -> Dictionary:
@@ -52,8 +89,8 @@ func _finish_result(instance: Variant) -> Dictionary:
 
 func get_active_combat_count() -> int:
 	var count := 0
-	for instance: Variant in _instances.values():
-		if not instance.is_finished():
+	for instance_id: int in _sorted_instance_ids():
+		if not _instances[instance_id].is_finished():
 			count += 1
 	return count
 
@@ -64,8 +101,8 @@ func get_instance(combat_runtime_id: int) -> Variant:
 
 func to_canonical_array() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
-	for instance: Variant in _instances.values():
-		result.append(instance.to_canonical_dict())
+	for instance_id: int in _sorted_instance_ids():
+		result.append(_instances[instance_id].to_canonical_dict())
 	return result
 
 
@@ -77,5 +114,6 @@ func restore_from_canonical_array(data: Array, world_state: Variant) -> void:
 		var instance: Variant = COMBAT_INSTANCE_SCRIPT.restore_from_canonical(raw, world_state)
 		if instance == null or int(instance.runtime_id) <= 0:
 			continue
+		instance.set_definitions(_definitions)
 		_instances[int(instance.runtime_id)] = instance
 		_next_instance_id = maxi(_next_instance_id, int(instance.runtime_id) + 1)
