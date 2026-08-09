@@ -56,6 +56,21 @@ func get_runtime_ids_in_organization(organization_runtime_id: int) -> Array[int]
 	return _copy_sorted_index(_runtime_ids_by_organization, organization_runtime_id)
 
 
+# #94：宗门归属变更的唯一权威入口（覆灭散伙 / 立宗入伙），负责维护宗门索引一致性。
+func set_organization(runtime_id: int, new_organization_runtime_id: int) -> bool:
+	var character: Variant = get_character(runtime_id)
+	if character == null or new_organization_runtime_id < 0:
+		return false
+	if character.organization_runtime_id == new_organization_runtime_id:
+		return true
+	if character.organization_runtime_id > 0:
+		_remove_index(_runtime_ids_by_organization, character.organization_runtime_id, runtime_id)
+	character.organization_runtime_id = new_organization_runtime_id
+	if new_organization_runtime_id > 0:
+		_append_index(_runtime_ids_by_organization, new_organization_runtime_id, runtime_id)
+	return true
+
+
 func move_character(runtime_id: int, new_location_runtime_id: int, new_cell_runtime_id: int) -> bool:
 	var character: Variant = get_character(runtime_id)
 	if character == null or new_location_runtime_id <= 0 or new_cell_runtime_id <= 0:

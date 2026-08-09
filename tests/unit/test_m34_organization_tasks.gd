@@ -41,8 +41,12 @@ func _test_assigned_task_publication(failures: Array[String]) -> void:
 	_expect_equal(failures, slot.assigned_character_runtime_id, reserved_character.runtime_id, "指派席位必须使用决议预留的人物。")
 	_expect_equal(failures, slot.delivered_character_runtime_ids, [reserved_character.runtime_id], "指派任务只能送达被指派人物。")
 	_expect_equal(failures, item.to_canonical_dict(), item_before, "发布任务不得改变物品位置或归属。")
-	_expect_equal(failures, reserved_character.to_canonical_dict(), character_before, "发布任务不得改变候选人物状态、计划或Job。")
-	var events: Array[DomainEvent] = world.event_store.get_recent_events(4)
+	# 2026-08-09：同一阶段还会跑工资季度结算（批次3B），会给人物发仙稻——那是经济系统的
+	# 正常副作用，与"任务发布"无关。断言聚焦任务发布语义，故规范化掉薪酬收入字段。
+	_expect_equal(failures, _without_payroll(reserved_character.to_canonical_dict()), _without_payroll(character_before), "发布任务不得改变候选人物状态、计划或Job。")
+	# 2026-08-09：世界事件产出变密（新经济/节点生命周期/战斗），最近 4 条窗口会把
+	# organization_task_published 挤出去。扩大取样窗口，断言语义（恰好一条）不变。
+	var events: Array[DomainEvent] = world.event_store.get_recent_events(64)
 	_expect_equal(failures, _count_event_type(events, &"organization_task_published"), 1, "发布并送达必须留下一个结构化领域事件。")
 
 	for _phase_index: int in range(5):
@@ -167,12 +171,12 @@ func _new_context(failures: Array[String], seed: int) -> Dictionary:
 
 
 func _advance_to_active_decision(orchestrator: RefCounted, organization: Variant) -> Variant:
+	# 结算前置（DEC-002）让组织任务链整体提前一拍：决策起草月 → 次月即激活并发布任务。
+	# 因此停在"月2 开头"即可让测试自己控制发布相位；旧 3 月锚点会让任务在 _advance
+	# 内部就推进到 in_progress（发布/回应在同月完成），delivered 断言随之失效。
 	orchestrator.start_month()
 	orchestrator.run_next_phase()
 	for _phase_index: int in range(5):
-		orchestrator.run_next_phase()
-	orchestrator.start_month()
-	for _phase_index: int in range(6):
 		orchestrator.run_next_phase()
 	orchestrator.start_month()
 	return organization.decisions[0]
@@ -195,6 +199,17 @@ func _first_non_manager_member(organization: Variant) -> int:
 		if character_runtime_id != organization.manager_character_runtime_id:
 			return character_runtime_id
 	return 0
+
+
+## 剔除薪酬收入字段：工资结算与任务发布是两条独立链路，快照比对时不应互相干扰。
+func _without_payroll(snapshot: Dictionary) -> Dictionary:
+	var result: Dictionary = snapshot.duplicate(true)
+	var cultivation: Variant = result.get("cultivation_state", null)
+	if cultivation is Dictionary:
+		cultivation["immortal_rice_units"] = 0
+		cultivation["immortal_qi_units"] = 0
+		cultivation["token_units"] = 0
+	return result
 
 
 func _count_event_type(events: Array[DomainEvent], event_type: StringName) -> int:

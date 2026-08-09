@@ -1,0 +1,13 @@
+﻿group_id,node_kind,tier,pool_id,uses_min,uses_max,respawn_cooldown_months,challenge_template_id,display_theme
+resource_c_vein,resource,c,resource_c_vein,15,25,12,none,矿脉
+resource_c_herb,resource,c,resource_c_herb,15,25,12,none,灵草
+resource_b_lair,resource,b,resource_b_lair,9,15,18,none,兽巢
+resource_b_vault,resource,b,resource_b_vault,9,15,18,none,古窖
+resource_a_eye,resource,a,resource_a_eye,4,8,24,none,灵脉眼
+resource_a_meteor,resource,a,resource_a_meteor,4,8,24,none,坠星地
+challenge_c_beast,challenge,c,challenge_c_beast,15,25,12,challenge_template_c_beast,妖兽巢穴
+challenge_c_ruin,challenge,c,challenge_c_ruin,15,25,12,challenge_template_c_ruin,遗迹守卫
+challenge_b_beast,challenge,b,challenge_b_beast,9,15,18,challenge_template_b_beast,妖兽巢穴
+challenge_b_ruin,challenge,b,challenge_b_ruin,9,15,18,challenge_template_b_ruin,遗迹守卫
+challenge_a_beast,challenge,a,challenge_a_beast,4,8,24,challenge_template_a_beast,妖兽巢穴
+challenge_a_ruin,challenge,a,challenge_a_ruin,4,8,24,challenge_template_a_ruin,遗迹守卫

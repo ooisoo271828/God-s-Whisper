@@ -1,2 +1,2 @@
-rule_id,interval_years,low_population_max,stable_population_max,low_min_newcomers,low_max_newcomers,stable_min_newcomers,stable_max_newcomers,high_min_newcomers,high_max_newcomers,min_entry_age,max_entry_age,organization_target_alive_members,onboarding_rice_cost,onboarding_qi_cost
-rule_mvp_five_year,5,31,48,2,4,1,2,0,0,16,25,12,10,5
+rule_id,interval_years,low_population_max,stable_population_max,low_min_newcomers,low_max_newcomers,stable_min_newcomers,stable_max_newcomers,high_min_newcomers,high_max_newcomers,min_entry_age,max_entry_age,organization_target_alive_members,onboarding_rice_cost,onboarding_qi_cost,population_target,deficit_fill_permille,max_newcomers_per_batch,emergency_population_floor,emergency_min_newcomers
+rule_mvp_five_year,3,31,48,2,4,1,2,0,0,16,25,12,10,5,40,600,14,12,6

@@ -603,20 +603,16 @@
       "format": "csv",
       "schema_version": 1,
       "load_order": 49,
-      "sha256": "abbb9651375f6757a970acccb3ce35422ef6f9465e164d8db93f0567935d9d76",
+      "sha256": "19a4645d554b0f380e352c1c6128871800cebed967a4f1693fbc7c28f350a985",
       "columns": [
         {
-          "name": "challenge_id",
+          "name": "template_id",
           "type": "definition_id"
         },
         {
           "name": "display_name",
           "type": "string",
           "allow_empty": false
-        },
-        {
-          "name": "location_id",
-          "type": "definition_id"
         },
         {
           "name": "difficulty",
@@ -643,16 +639,6 @@
           "max": 99
         },
         {
-          "name": "reward_item_id",
-          "type": "definition_id"
-        },
-        {
-          "name": "reward_quantity",
-          "type": "int",
-          "min": 1,
-          "max": 100
-        },
-        {
           "name": "workload_days",
           "type": "int",
           "min": 1,
@@ -665,18 +651,9 @@
         }
       ],
       "primary_key": [
-        "challenge_id"
+        "template_id"
       ],
       "references": [
-        {
-          "source_columns": [
-            "reward_item_id"
-          ],
-          "target_file_id": "item_definitions",
-          "target_columns": [
-            "item_id"
-          ]
-        },
         {
           "source_columns": [
             "npc_realm_id"
@@ -935,7 +912,7 @@
       "format": "csv",
       "schema_version": 1,
       "load_order": 54,
-      "sha256": "77506c2d1ec730f4d720d5381df0d4ce653dbd0f45099a125c926d6d9e642c47",
+      "sha256": "48c7f752d9555189b69f208a84ccf94a15540d23bf3ef2f05837325f14e4d059",
       "columns": [
         {
           "name": "rule_id",
@@ -1011,6 +988,32 @@
         },
         {
           "name": "onboarding_qi_cost",
+          "type": "int",
+          "min": 0
+        },
+        {
+          "name": "population_target",
+          "type": "int",
+          "min": 1
+        },
+        {
+          "name": "deficit_fill_permille",
+          "type": "int",
+          "min": 1,
+          "max": 1000
+        },
+        {
+          "name": "max_newcomers_per_batch",
+          "type": "int",
+          "min": 1
+        },
+        {
+          "name": "emergency_population_floor",
+          "type": "int",
+          "min": 1
+        },
+        {
+          "name": "emergency_min_newcomers",
           "type": "int",
           "min": 0
         }
@@ -1322,7 +1325,7 @@
       "format": "json",
       "schema_version": 1,
       "load_order": 60,
-      "sha256": "283c1b7124af5a15c852e60930c06295941ada27a938a99b8d523bbb2fe66cf5",
+      "sha256": "4fad2410e039143a44f810538e2ee236eaaaef2b9912c74986672835e00965be",
       "root_type": "dictionary",
       "validator_id": "m3_scenario_v5"
     },
@@ -1360,7 +1363,7 @@
       "format": "csv",
       "schema_version": 1,
       "load_order": 62,
-      "sha256": "173f2ff84a69a1312ba3f9d3bd965c09df9b4a227dd25c8eca3e1f6bb4207263",
+      "sha256": "5f177a8608e791eafee0c9ed539b606f49370afbb531cdec62362536b2ec2b7a",
       "columns": [
         {
           "name": "skill_id",
@@ -1386,7 +1389,8 @@
             "damage",
             "heal",
             "control",
-            "buff"
+            "buff",
+            "retreat"
           ]
         },
         {
@@ -1440,6 +1444,12 @@
           "allow_empty": true
         },
         {
+          "name": "retreat_success_percent",
+          "type": "int",
+          "min": 0,
+          "max": 100
+        },
+        {
           "name": "sort_order",
           "type": "int",
           "min": 0
@@ -1477,7 +1487,7 @@
       "format": "csv",
       "schema_version": 1,
       "load_order": 63,
-      "sha256": "216401682c063bd6449a94552fed0332e6ae797b9ecf7594a4c5073ed55a6748",
+      "sha256": "35ca2b0224829fb30c6028583500ed5321c2ccc22457b54327f25660ed746fda",
       "columns": [
         {
           "name": "realm_id",
@@ -1560,6 +1570,129 @@
       ],
       "primary_key": [
         "item_definition_id"
+      ],
+      "references": []
+    },
+    {
+      "id": "node_groups",
+      "path": "res://data/tables/node_groups.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 65,
+      "sha256": "8936d143384ea0d860fd0394a32f4bbb6d8305376e7f3b253ffaa545fa4fe05f",
+      "columns": [
+        {
+          "name": "group_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "node_kind",
+          "type": "string",
+          "allow_empty": false
+        },
+        {
+          "name": "tier",
+          "type": "string",
+          "allow_empty": false
+        },
+        {
+          "name": "pool_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "uses_min",
+          "type": "int",
+          "min": 1
+        },
+        {
+          "name": "uses_max",
+          "type": "int",
+          "min": 1
+        },
+        {
+          "name": "respawn_cooldown_months",
+          "type": "int",
+          "min": 1
+        },
+        {
+          "name": "challenge_template_id",
+          "type": "string",
+          "allow_empty": true
+        },
+        {
+          "name": "display_theme",
+          "type": "string"
+        }
+      ],
+      "primary_key": [
+        "group_id"
+      ],
+      "references": [
+        {
+          "source_columns": [
+            "pool_id"
+          ],
+          "target_file_id": "node_drop_pools",
+          "target_columns": [
+            "pool_id"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "node_drop_pools",
+      "path": "res://data/tables/node_drop_pools.csv",
+      "format": "csv",
+      "schema_version": 1,
+      "load_order": 66,
+      "sha256": "a0ecfa8ac1a23ddff6a89f9c673a31d1d15b0469c035321682b2209369bf183f",
+      "columns": [
+        {
+          "name": "pool_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "entry_id",
+          "type": "definition_id"
+        },
+        {
+          "name": "rarity",
+          "type": "string",
+          "allow_empty": false
+        },
+        {
+          "name": "payload_kind",
+          "type": "string",
+          "allow_empty": false
+        },
+        {
+          "name": "payload_ref",
+          "type": "string",
+          "allow_empty": true
+        },
+        {
+          "name": "qty_min",
+          "type": "int",
+          "min": 1
+        },
+        {
+          "name": "qty_max",
+          "type": "int",
+          "min": 1
+        },
+        {
+          "name": "weight",
+          "type": "int",
+          "min": 0
+        },
+        {
+          "name": "drop_chance",
+          "type": "string",
+          "allow_empty": true
+        }
+      ],
+      "primary_key": [
+        "entry_id"
       ],
       "references": []
     }

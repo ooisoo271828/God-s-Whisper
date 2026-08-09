@@ -5,12 +5,30 @@ const CONTINUITY_BONUS: int = 16
 const SATIATION_PENALTY_PER_ACTION: int = 12
 const SATIATION_HARD_PENALTY: int = -200
 
-# 相关性加权：选中议题所属目标类别的候选获得聚焦加成（保持“专注”但不排斥其他类别）。
+# 相关性加权：选中议题所属目标类别的候选获得聚焦加成（保持"专注"但不排斥其他类别）。
 const ISSUE_RELEVANCE_BONUS: int = 10
+# 特殊议题响应加成：当候选是对"被选中特殊议题"（受伤/资源瓶颈/野外挑战/追猎）的直接回应时，
+# 获得显著加成——否则特殊议题策略会与常备策略同分竞技而被碾压（挑战链断裂根因，2026-08-08）。
+# 该加成由 provider 在特殊候选上置 issue_relevance=2 表示"直接响应"，普通相关性为 1。
+const SPECIAL_ISSUE_RESPONSE_BONUS: int = 25
 # 资源需求平衡：获取类行为（外出搞资源/功法/装备/挑战）在非稀缺时降温，
 # 避免其高分(85-100)碾压修炼；真正稀缺时反而加成，体现“缺什么补什么”的合理性。
 const ACQUIRE_ROUTINE_PENALTY: int = -10
 const ACQUIRE_SCARCE_BONUS: int = 15
+# 成长阶梯加成：人物卡在成长阶梯第一级（当前阶段书池掌握数 < 4）且手边确有可推进的书时，
+# 研习获得加成；达标后条件不再成立，加成自动失效。
+# 病因（2026-08-09 实测，seed 271828 / 60 月）：研习基础分 72 被生存资源类 85-100 结构性碾压，
+# 84% 的决策里落后 21 分以上 → study_technique 仅被选中 69/2309 次(3.0%)、零次研习事件、
+# 全员 mastered_count=0 → 大阶段突破的前置永不满足，境界推进彻底死锁。
+# 取值推导（非拍脑袋）：目标是让“卡阶梯的研习”压过【非稀缺时的日常采集】，
+# 但仍让位于【真正稀缺时的采集】与【疗伤】——即“饿肚子先吃饭、受伤先治伤，其余时间做作业”。
+#   非稀缺采集 = 100 + ACQUIRE_ROUTINE_PENALTY(-10) = 90
+#   稀缺采集   = 100 + ACQUIRE_SCARCE_BONUS(+15)    = 115
+#   耐心指导   = 78
+#   研习 72 + 25 = 97 → 稳压 90 与 78，仍低于 115 与疗伤(100，带特殊议题响应可达 125)。
+# 与 SPECIAL_ISSUE_RESPONSE_BONUS 同为 25 并非巧合：2026-08-08 的挑战链断裂是同一种病
+#（关键策略与常备策略同分竞技被碾压），同病同量。
+const GROWTH_LADDER_BONUS: int = 25
 const ACQUIRE_STEP_KINDS: Array[StringName] = [
 	&"gather_resource", &"move_resource", &"move_explore", &"attempt_challenge", &"move_hunt",
 ]
@@ -49,9 +67,13 @@ func score(character: Variant, candidates: Array[Dictionary]) -> Array[Dictionar
 		if character.decision_state.current_strategy_definition_id == StringName(candidate["strategy_id"]):
 			continuity_bonus = CONTINUITY_BONUS
 		factors["continuity_bonus"] = continuity_bonus
-		# 相关性加权：选中议题所属类别的候选获得聚焦加成（保持“专注”但不排斥其他类别）。
+		# 相关性加权：选中议题所属类别的候选获得聚焦加成（保持"专注"但不排斥其他类别）。
 		var issue_relevance := int(candidate.get("issue_relevance", 0))
-		factors["issue_relevance"] = issue_relevance * ISSUE_RELEVANCE_BONUS
+		if issue_relevance >= 2:
+			# 特殊议题的直接响应：显著加成，确保"议题被选中"这一意图能落到行动。
+			factors["issue_relevance"] = SPECIAL_ISSUE_RESPONSE_BONUS
+		else:
+			factors["issue_relevance"] = issue_relevance * ISSUE_RELEVANCE_BONUS
 		# 资源需求平衡：获取类行为在非稀缺时降温，稀缺时加成。
 		var step_kind := StringName(candidate["plan_step_kind"])
 		var resource_need := 0
@@ -59,6 +81,11 @@ func score(character: Variant, candidates: Array[Dictionary]) -> Array[Dictionar
 			var scarce: bool = character.cultivation_state.immortal_rice_units < character.livelihood_state.target_resource_units
 			resource_need = ACQUIRE_SCARCE_BONUS if scarce else ACQUIRE_ROUTINE_PENALTY
 		factors["resource_need"] = resource_need
+		# 成长阶梯加成：由 StrategyLegalityFilter 标注（它是流水线中唯一同时持有
+		# world_state 与阶段书服务的环节）。条件不再成立时该标注消失，加成自动归零。
+		factors["growth_ladder"] = (
+			GROWTH_LADDER_BONUS if bool(candidate.get("growth_ladder_blocked", false)) else 0
+		)
 		# 行为重复厌倦：所有行为都受饱和覆盖，数值按行为类型差异化
 		var expected_job_type := _job_type_for_step(StringName(candidate["plan_step_kind"]))
 		var consecutive := _recent_consecutive_same_job_count(character.decision_state.jobs, expected_job_type)

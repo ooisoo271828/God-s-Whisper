@@ -248,7 +248,7 @@ func _collect_temporal(session: RefCounted, months: int, report: Dictionary) -> 
 	m["avg_move_actions_per_character"] = 0.0 if character_count == 0 else float(total_move) / float(character_count)
 	m["first_half_behavior_types"] = first_types.size()
 	m["second_half_behavior_types"] = second_types.size()
-	m["population_end"] = session.get_character_summaries().size()
+	m["population_end"] = session.get_alive_character_count()
 	m["death_count"] = 0
 	m["recruitment_batch_count"] = 0
 	var world: Variant = session.get_world_state_reference() if session.has_method("get_world_state_reference") else null

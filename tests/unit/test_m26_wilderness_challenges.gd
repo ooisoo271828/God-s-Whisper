@@ -13,32 +13,23 @@ func run() -> Array[String]:
 	if not config_result.is_success():
 		return ["M2.6野外挑战测试配置加载失败：%s" % " | ".join(config_result.errors)]
 	var catalog: ConfigCatalog = config_result.catalog
-	_test_victory_creates_owned_item(failures, catalog)
+	_test_victory_consumes_node_use(failures, catalog)
 	_test_low_risk_retreat_consumes_no_random_draw(failures, catalog)
 	_test_failure_causes_injury(failures, catalog)
 	_test_fatal_failure_drops_owned_items(failures, catalog)
 	return failures
 
 
-func _test_victory_creates_owned_item(failures: Array[String], catalog: ConfigCatalog) -> void:
+func _test_victory_consumes_node_use(failures: Array[String], catalog: ConfigCatalog) -> void:
 	var context: Dictionary = _new_challenge_context(catalog, 2601, 100, &"realm_zifu", 20)
+	var location: Variant = context["world"].map_state.get_location(context["character"].location_runtime_id)
+	var uses_before: int = int(location.remaining_uses)
 	var result: Dictionary = _run_challenge(context)
 	_expect_equal(failures, result["job"].result_code, &"challenge_victory", "高能力人物应稳定完成焚风台挑战。")
-	var owned: Array = context["world"].items.get_items_owned_by(context["character"].runtime_id)
-	var ember_found := false
-	for item: Variant in owned:
-		if item.definition_id == &"item_burning_ember":
-			ember_found = true
-			_expect_equal(failures, item.source_challenge_definition_id, &"challenge_burning_wind", "奖励应保留来源挑战。")
-	_expect_true(failures, ember_found, "挑战胜利应生成一件挑战奖励物品。")
+	_expect_equal(failures, int(location.remaining_uses), uses_before - 1, "胜利应消耗一次节点次数（掉落池 consume_use）。")
 	_expect_true(failures, context["world"].items.validate(context["world"]).is_empty(), "胜利后的物品所有权引用必须闭合。")
 	var query := _new_query(context)
 	var detail: RefCounted = query.get_character_detail(context["character"].runtime_id)
-	var ember_in_snapshot := false
-	for snapshot_item: Dictionary in detail.owned_items:
-		if StringName(snapshot_item["definition_id"]) == &"item_burning_ember":
-			ember_in_snapshot = true
-	_expect_true(failures, ember_in_snapshot, "人物详情快照应显示挑战奖励。")
 	_expect_equal(failures, StringName(detail.last_wilderness_challenge["result_code"]), &"challenge_victory", "人物详情快照应显示最近挑战结局。")
 	_expect_audit_and_event(failures, result, &"challenge_victory")
 
@@ -60,8 +51,8 @@ func _test_failure_causes_injury(failures: Array[String], catalog: ConfigCatalog
 	var character: Variant = context["character"]
 	_expect_equal(failures, result["job"].result_code, &"challenge_failed_injured", "未取胜且避开致死区间时应受伤。")
 	_expect_equal(failures, character.life_state, &"alive", "受伤结局不应误标记死亡。")
-	_expect_equal(failures, character.vital_state.injury_severity, 65, "伤势严重度应来自挑战CSV。")
-	_expect_equal(failures, character.vital_state.health, 35, "伤害应落入权威生命状态。")
+	_expect_equal(failures, character.vital_state.injury_severity, 58, "伤势严重度应来自挑战模板（challenge_a_beast）。")
+	_expect_equal(failures, character.vital_state.health, 42, "伤害应落入权威生命状态。")
 	_expect_equal(failures, result["job"].resolution_audit["input_health"], 100, "审计必须记录结算前生命值。")
 	_expect_audit_and_event(failures, result, &"challenge_failed_injured")
 	var calendar := CalendarService.new()
@@ -77,7 +68,7 @@ func _test_failure_causes_injury(failures: Array[String], catalog: ConfigCatalog
 
 
 func _test_fatal_failure_drops_owned_items(failures: Array[String], catalog: ConfigCatalog) -> void:
-	var seed: int = _find_seed_for_first_roll(0, 8)
+	var seed: int = _find_seed_for_first_roll(0, 7)
 	var context: Dictionary = _new_challenge_context(catalog, seed, 100, &"realm_fetal_breath", 0)
 	var world: WorldState = context["world"]
 	var character: Variant = context["character"]

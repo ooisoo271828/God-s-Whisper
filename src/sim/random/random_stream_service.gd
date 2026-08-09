@@ -18,6 +18,7 @@ const STREAM_NAMES: Array[StringName] = [
 	&"combat",
 	&"combat_initiation",
 	&"information",
+	&"node_drop",
 	&"presentation",
 ]
 

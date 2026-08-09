@@ -187,7 +187,9 @@ func _publish_if_ready(world_state: WorldState, organization: Variant) -> Dictio
 	for reservation_id: int in decision.reservation_runtime_ids:
 		var reservation: Variant = world_state.organizations.get_reservation(reservation_id)
 		if reservation == null or (reservation.reservation_kind != &"management_time" and reservation.status != &"active"):
-			return {"errors": ["领地任务授权预留失效。"], "event_specs": [] as Array[Dictionary]}
+			# 被预留的人物战死、物品易主等会让预留在决议等待期内失效。
+			# 这是活世界的合法状态迁移（尤其在致命冲突常态化之后），不是流水线故障：优雅中止决议、下月重规划。
+			return _abort_decision(world_state, organization, decision, &"reserved_subject_lost")
 		if reservation.reservation_kind == &"management_time":
 			continue
 		reservation_ids.append(reservation.runtime_id)
@@ -198,7 +200,8 @@ func _publish_if_ready(world_state: WorldState, organization: Variant) -> Dictio
 	var target_cell: Variant = world_state.map_state.get_cell(target_cell_id)
 	var core: Variant = world_state.items.get_item(core_id)
 	if target_cell == null or target_cell.owner_organization_runtime_id > 0 or core == null or core.location_runtime_id <= 0:
-		return {"errors": ["领地任务目标或阵基已失效。"], "event_specs": [] as Array[Dictionary]}
+		# 目标格被他人先占、阵基被夺或损毁：同样是世界演化的正常结果，中止本次扩地而非报错。
+		return _abort_decision(world_state, organization, decision, &"territory_target_or_core_lost")
 	var task := TASK_SCRIPT.new()
 	task.runtime_id = world_state.allocate_runtime_id()
 	task.organization_runtime_id = organization.runtime_id
@@ -379,6 +382,48 @@ func _make_reservation(world_state: WorldState, decision: Variant, kind: StringN
 	reservation.activated_sim_tick = world_state.absolute_sim_tick if status == &"active" else -1
 	reservation.last_result_code = &"territory_reservation_created"
 	return reservation
+
+
+# 领地决议在“已立项、待发布任务”窗口内可能被外部世界变化打断（预留人物战死、阵基易主、目标格被先占）。
+# 统一按“失败并释放”收口：决议置 failed、阻塞预留全部释放、管理 Job 取消、来源议题作废，
+# 使宗门下一个月能重新观察世界并重新立项。返回空错误，绝不中断月度流水线。
+func _abort_decision(world_state: WorldState, organization: Variant, decision: Variant, reason_code: StringName) -> Dictionary:
+	decision.status = &"failed"
+	decision.closed_sim_tick = world_state.absolute_sim_tick
+	decision.last_result_code = reason_code
+	decision.revision += 1
+	for reservation_id: int in decision.reservation_runtime_ids:
+		var reservation: Variant = world_state.organizations.get_reservation(reservation_id)
+		if reservation != null and reservation.is_blocking():
+			reservation.status = &"released"
+			reservation.ended_sim_tick = world_state.absolute_sim_tick
+			reservation.last_result_code = reason_code
+			reservation.revision += 1
+	var approver: Variant = world_state.characters.get_character(decision.approver_character_runtime_id)
+	if approver != null:
+		for job: Variant in approver.decision_state.jobs:
+			if job.runtime_id != decision.management_job_runtime_id or job.status != &"running":
+				continue
+			job.status = &"cancelled"
+			job.result_code = reason_code
+			job.revision += 1
+			if approver.decision_state.foreground_job_runtime_id == job.runtime_id:
+				approver.decision_state.foreground_job_runtime_id = 0
+			approver.decision_state.decision_state_version += 1
+	var issue: Variant = world_state.organizations.get_issue(decision.source_issue_runtime_id)
+	if issue != null and issue.is_active():
+		issue.status = &"invalid"
+		issue.close_reason_code = reason_code
+		issue.last_reason_code = reason_code
+		issue.revision += 1
+	var specs: Array[Dictionary] = [_event_spec(
+		&"organization_decision_aborted",
+		organization.manager_character_runtime_id,
+		decision.runtime_id,
+		reason_code,
+		[organization.runtime_id, decision.runtime_id]
+	)]
+	return {"errors": [] as Array[String], "event_specs": specs}
 
 
 func _event_spec(event_type: StringName, actor_id: int, subject_id: int, result_code: StringName, target_ids: Array) -> Dictionary:

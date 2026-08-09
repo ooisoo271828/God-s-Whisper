@@ -1,8 +1,10 @@
 class_name CharacterJobState
 extends RefCounted
 
-const ALLOWED_TYPES: Array[StringName] = [&"cultivate", &"move", &"recover", &"gather_resource", &"socialize", &"information", &"routine", &"wilderness_challenge", &"organization_management", &"organization_task_pickup", &"organization_task_deliver", &"study_technique", &"write_technique", &"substage_breakthrough", &"realm_breakthrough", &"investigate_trace", &"scan_storage"]
+const ALLOWED_TYPES: Array[StringName] = [&"cultivate", &"move", &"recover", &"gather_resource", &"socialize", &"information", &"routine", &"wilderness_challenge", &"organization_management", &"organization_task_pickup", &"organization_task_deliver", &"study_technique", &"write_technique", &"substage_breakthrough", &"realm_breakthrough", &"investigate_trace", &"scan_storage", &"pickup_item"]
 const PERCEPTION_JOB_TYPES: Array[StringName] = [&"investigate_trace", &"scan_storage"]
+# 机会型行为：由空闲钩子驱动（眼前有无主之物就顺手取走），无策略/计划步骤来源，引用校验同感知行为豁免。
+const OPPORTUNISTIC_JOB_TYPES: Array[StringName] = [&"pickup_item"]
 const GROWTH_JOB_TYPES: Array[StringName] = [&"study_technique", &"write_technique", &"substage_breakthrough", &"realm_breakthrough"]
 const ALLOWED_STATUSES: Array[StringName] = [&"scheduled", &"running", &"interrupted", &"succeeded", &"failed", &"cancelled"]
 const ALLOWED_INTERRUPT_POLICIES: Array[StringName] = [&"immediate", &"checkpoint", &"locked"]
@@ -55,7 +57,7 @@ func validate(context: String) -> Array[String]:
 		errors.append("%s组织管理 Job 必须引用宗门决议。" % context)
 	elif source_organization_task_runtime_id > 0 and source_task_commitment_runtime_id <= 0:
 		errors.append("%s组织任务 Job 必须引用任务承诺。" % context)
-	elif job_type not in GROWTH_JOB_TYPES and job_type != &"organization_management" and job_type not in PERCEPTION_JOB_TYPES and source_organization_task_runtime_id <= 0 and (source_strategy_runtime_id <= 0 or source_plan_step_runtime_id <= 0):
+	elif job_type not in GROWTH_JOB_TYPES and job_type != &"organization_management" and job_type not in PERCEPTION_JOB_TYPES and job_type not in OPPORTUNISTIC_JOB_TYPES and source_organization_task_runtime_id <= 0 and (source_strategy_runtime_id <= 0 or source_plan_step_runtime_id <= 0):
 		errors.append("%s Job 必须引用策略和计划步骤。" % context)
 	if not ALLOWED_STATUSES.has(status) or not ALLOWED_INTERRUPT_POLICIES.has(interrupt_policy):
 		errors.append("%s Job 状态或中断策略非法。" % context)

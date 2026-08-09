@@ -37,12 +37,16 @@ const PREDICATE_REGISTRY: Array = [
 		"SGS.travel_workload_minutes(", "亚格路径耗时"],
 	["社交/信息会面", "res://src/sim/systems/phases/job_scheduler.gd",
 		"get_runtime_ids_at_location(character.location_runtime_id)", "同地点(=同亚格)"],
+	# 2026-08-09：挑战改为掉落池模板化后，门禁由"链式 is_empty 判断"改为
+	# "以角色当前地点解析挑战模板"，就地语义由下面这行承载（cloc 取自角色当前 location）。
 	["野外挑战进入", "res://src/sim/systems/phases/job_scheduler.gd",
-		"_challenge_by_location_id.get(location.definition_id, {})", "就地(同地点)"],
+		"var cloc: Variant = world_state.map_state.get_location(character.location_runtime_id)", "就地(同地点)"],
+	# 2026-08-09 晚：DEC-002 兜底空转链修复把就地资源采集改为正逻辑（站矿即采、不在地点先移动），
+	# 旧负逻辑门禁"不在资源点则改打听"已删除，就地语义由正逻辑谓词承载。
 	["就地资源采集", "res://src/sim/systems/phases/job_scheduler.gd",
-		"current_location.location_type != &\"resource_site\"", "就地(同地点)"],
+		"location_type == &\"resource_site\" and", "就地(同地点)"],
 	["死亡掉落见证", "res://src/sim/characters/character_death_service.gd",
-		"other.location_runtime_id == deceased.location_runtime_id", "同地点(=同亚格)"],
+		"observer.location_runtime_id != deceased.location_runtime_id", "同地点(=同亚格)"],
 	["资产合并与容器保管", "res://src/sim/economy/asset_transfer_service.gd",
 		"item.location_runtime_id == container.location_runtime_id", "同地点(=同亚格)"],
 	["战斗接敌/抢夺", "res://src/sim/systems/phases/interaction_resolver.gd",
@@ -71,6 +75,9 @@ func _audit_no_macro_substitution(failures: Array[String]) -> void:
 		var line_no := 0
 		for line: String in text.split("\n"):
 			line_no += 1
+			# 跳过注释行：解释性注释可能含 cell_runtime_id == 字样，但不构成代码违规。
+			if line.strip_edges().begins_with("#"):
+				continue
 			if not ("cell_runtime_id ==" in line or "cell_runtime_id !=" in line):
 				continue
 			if CELL_COMPARE_ALLOWLIST.has(path):

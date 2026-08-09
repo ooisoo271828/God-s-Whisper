@@ -14,6 +14,7 @@ const ORGANIZATION_AUTHORITY_SCRIPT := preload("res://src/sim/organizations/orga
 const ITEM_STATE_SCRIPT := preload("res://src/sim/state/items/world_item_state.gd")
 const SGS := preload("res://src/sim/state/map/spatial_grid_service.gd")
 const COMBAT_STATE_SERVICE_SCRIPT := preload("res://src/sim/combat/combat_state_service.gd")
+const COGNITION_SEEDING := preload("res://src/sim/characters/cognition_seeding_service.gd")
 
 const DEFAULT_SCENARIO_FILE_ID: StringName = &"m1_default_scenario"
 const CATEGORY_ORDER: Array[String] = ["cells", "locations", "routes", "organizations", "characters", "initial_items"]
@@ -62,7 +63,7 @@ func bootstrap(world_state: WorldState, catalog: ConfigCatalog, scenario_file_id
 	world_state.map_state.width = int(map_config.get("width", 0))
 	world_state.map_state.height = int(map_config.get("height", 0))
 	_build_cells(world_state, sorted_entries["cells"], runtime_ids, errors)
-	_build_locations(world_state, sorted_entries["locations"], runtime_ids, errors)
+	_build_locations(world_state, sorted_entries["locations"], runtime_ids, catalog, errors)
 	_build_routes(world_state, sorted_entries["routes"], runtime_ids, errors)
 	_build_characters(world_state, sorted_entries["characters"], runtime_ids, errors)
 	_build_initial_items(world_state, sorted_entries["initial_items"], sorted_entries["locations"], runtime_ids, catalog, errors)
@@ -116,8 +117,12 @@ func _build_cells(world_state: WorldState, entries: Array[Dictionary], runtime_i
 			errors.append("格子运行状态加入失败：%s。" % cell.definition_id)
 
 
-func _build_locations(world_state: WorldState, entries: Array[Dictionary], runtime_ids: Dictionary, errors: Array[String]) -> void:
+func _build_locations(world_state: WorldState, entries: Array[Dictionary], runtime_ids: Dictionary, catalog: ConfigCatalog, errors: Array[String]) -> void:
 	var cell_location_count: Dictionary = {}
+	# 节点经济：预读群组表，初始化每点 remaining_uses（uses_min~uses_max 确定性随机，避免同步枯竭）。
+	var group_rows: Dictionary = {}
+	for group_row: Dictionary in catalog.get_csv_rows(&"node_groups"):
+		group_rows[StringName(group_row["group_id"])] = group_row
 	for entry: Dictionary in entries:
 		var location := LOCATION_STATE_SCRIPT.new()
 		location.definition_id = StringName(entry["location_id"])
@@ -126,6 +131,12 @@ func _build_locations(world_state: WorldState, entries: Array[Dictionary], runti
 		location.location_type = StringName(entry["location_type"])
 		location.cell_runtime_id = _resolve(entry["cell_id"], runtime_ids, "地点%s所属格子" % location.definition_id, errors)
 		location.is_primary = bool(entry["is_primary"])
+		location.node_group_id = StringName(String(entry.get("node_group_id", "")))
+		var group_row: Dictionary = group_rows.get(location.node_group_id, {})
+		if not group_row.is_empty():
+			var uses_min: int = int(group_row.get("uses_min", 0))
+			var uses_max: int = int(group_row.get("uses_max", uses_min))
+			location.remaining_uses = _next_group_uses(world_state, uses_min, uses_max)
 		for raw_tag: Variant in entry["content_tags"]:
 			location.content_tags.append(StringName(String(raw_tag)))
 		# 6B.2：地点锚定到权威亚格坐标。优先用场景显式亚格；否则在该宏格 5×5 块内按确定顺序铺开。
@@ -152,6 +163,12 @@ func _build_locations(world_state: WorldState, entries: Array[Dictionary], runti
 		elif location.location_type == &"travel_anchor":
 			if cell != null and cell.storage_location_runtime_id <= 0:
 				cell.storage_location_runtime_id = location.runtime_id
+
+
+func _next_group_uses(world_state: WorldState, uses_min: int, uses_max: int) -> int:
+	if uses_max <= uses_min:
+		return uses_min
+	return world_state.random_streams.next_int_range(&"world_generation", uses_min, uses_max + 1)
 
 
 func _build_routes(world_state: WorldState, entries: Array[Dictionary], runtime_ids: Dictionary, errors: Array[String]) -> void:
@@ -434,25 +451,15 @@ func _build_organizations(world_state: WorldState, entries: Array[Dictionary], r
 			errors.append("宗门运行状态加入失败：%s。" % organization.definition_id)
 
 
+## 初始角色认知播种。2026-08-09（DEC-002 批D′-1）：改走共享的 CognitionSeedingService（默认 2 跳），
+## 与新人入世（population_recruitment_service）和到访学习（job_scheduler）保持同一口径。
 func _initialize_character_cognition(world_state: WorldState) -> void:
 	for character_data: Dictionary in world_state.characters.to_canonical_array():
 		var character: Variant = world_state.characters.get_character(int(character_data["runtime_id"]))
-		var cognition: Variant = character.decision_state.cognition
-		cognition.add_known_character(character.runtime_id)
-		cognition.add_known_cell(character.cell_runtime_id)
-		cognition.add_known_location(character.location_runtime_id)
 		if character.organization_runtime_id > 0:
-			cognition.add_known_organization(character.organization_runtime_id)
-		for colocated_id: int in world_state.characters.get_runtime_ids_at_location(character.location_runtime_id):
-			cognition.add_known_character(colocated_id)
+			character.decision_state.cognition.add_known_organization(character.organization_runtime_id)
 		var location: Variant = world_state.map_state.get_location(character.location_runtime_id)
-		for route_runtime_id: int in location.route_runtime_ids:
-			var route: Variant = world_state.map_state.get_route(route_runtime_id)
-			cognition.add_known_route(route.runtime_id)
-			var other_location_id: int = route.to_location_runtime_id if route.from_location_runtime_id == location.runtime_id else route.from_location_runtime_id
-			cognition.add_known_location(other_location_id)
-			var other_location: Variant = world_state.map_state.get_location(other_location_id)
-			cognition.add_known_cell(other_location.cell_runtime_id)
+		COGNITION_SEEDING.seed_surroundings(world_state, character, location)
 
 
 func _initialize_m4_material_state(world_state: WorldState) -> void:

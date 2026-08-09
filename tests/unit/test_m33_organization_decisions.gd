@@ -1,5 +1,7 @@
 extends RefCounted
 
+const DETERMINISTIC_SORT := preload("res://src/sim/ordering/deterministic_sort.gd")
+
 const BOOTSTRAP_SCRIPT := preload("res://src/sim/bootstrap/world_bootstrap_service.gd")
 const ORCHESTRATOR_SCRIPT := preload("res://src/sim/orchestration/simulation_orchestrator.gd")
 const AFFAIR_SCRIPT := preload("res://src/sim/organizations/organization_affair_service.gd")
@@ -232,7 +234,8 @@ func _reservation_kinds(organization: Variant) -> Array[StringName]:
 	var result: Array[StringName] = []
 	for reservation: RefCounted in organization.reservations:
 		result.append(reservation.reservation_kind)
-	result.sort()
+	# StringName 默认排序比指针地址，断言必须用字典序才稳定。
+	DETERMINISTIC_SORT.string_names_in_place(result)
 	return result
 
 

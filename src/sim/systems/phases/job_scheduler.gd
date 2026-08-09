@@ -5,35 +5,48 @@ const JOB_STATE_SCRIPT := preload("res://src/sim/state/characters/character_job_
 const TRACE_SCRIPT := preload("res://src/sim/state/world/perceptible_trace_state.gd")
 const PERCEPTION_SCRIPT := preload("res://src/sim/cognition/perception_service.gd")
 const RELATIONSHIP_STATE_SCRIPT := preload("res://src/sim/state/characters/character_relationship_state.gd")
-const ITEM_STATE_SCRIPT := preload("res://src/sim/state/items/world_item_state.gd")
 const ORGANIZATION_DECISION_SERVICE_SCRIPT := preload("res://src/sim/organizations/organization_decision_service.gd")
 const ORGANIZATION_TASK_EXECUTION_SCRIPT := preload("res://src/sim/organizations/organization_task_execution_service.gd")
 const CULTIVATION_PROGRESSION_SCRIPT := preload("res://src/sim/characters/cultivation_progression_service.gd")
 const STAGE_BOOK_SCRIPT := preload("res://src/sim/characters/cultivation_stage_book_service.gd")
+const COGNITION_SEEDING := preload("res://src/sim/characters/cognition_seeding_service.gd")
+const NODE_DROP_SCRIPT := preload("res://src/sim/economy/node_drop_service.gd")
 const LIFESPAN_SCRIPT := preload("res://src/sim/characters/lifespan_service.gd")
 const DEATH_SCRIPT := preload("res://src/sim/characters/character_death_service.gd")
+const ASSET_TRANSFER_SCRIPT := preload("res://src/sim/economy/asset_transfer_service.gd")
 const SGS := preload("res://src/sim/state/map/spatial_grid_service.gd")
 const MINUTES_PER_STANDARD_DAY: int = 1440
 const CULTIVATION_WORKLOAD: int = 30 * MINUTES_PER_STANDARD_DAY
 const CULTIVATION_PROGRESS_GAIN: int = 208  # 每次修炼 Job 的修为增量（30天上限，120年锚点反推）
-const MOVEMENT_DISTANCE_UNIT: int = 1000
-const MOVEMENT_WORKLOAD_PER_DISTANCE_UNIT: int = 30 * MINUTES_PER_STANDARD_DAY
+# 2026-08-09 移动口径统一：移动 Job 工作量的唯一权威是 SGS.travel_workload_minutes
+# （6 日/亚格、对角 √2）。原宏格口径常量 MOVEMENT_DISTANCE_UNIT /
+# MOVEMENT_WORKLOAD_PER_DISTANCE_UNIT 计算出的值在 _build_job 末尾会被无条件覆盖，
+# 属死代码，已移除；此处保留兜底工作量供极端路径（目标地点缺失）使用。
+const MOVEMENT_FALLBACK_WORKLOAD: int = 6 * MINUTES_PER_STANDARD_DAY
 const RESOURCE_WORKLOAD: int = 15 * MINUTES_PER_STANDARD_DAY
 const SOCIAL_WORKLOAD: int = 7 * MINUTES_PER_STANDARD_DAY
 const INFORMATION_WORKLOAD: int = 10 * MINUTES_PER_STANDARD_DAY
 const ROUTINE_WORKLOAD: int = 5 * MINUTES_PER_STANDARD_DAY
+const PICKUP_WORKLOAD: int = 1 * MINUTES_PER_STANDARD_DAY
+
+# DEC-002 吞吐修复（余量结转）：一次结算里，同一个人最多再接办几件事。
+# 设上限是为了给单月计算量封顶，也避免 0 工作量作业（原地"移动"）把结算卡成死循环。
+const MAX_CARRY_OVER_JOBS_PER_SETTLEMENT: int = 3
+# 前置位移步骤：这些步骤的"移动"只是去干活的前半程，抵达后应继续执行本体动作，
+# 而不是把整个步骤判为完成（否则一次采集/挑战要跨两个月两轮规划）。
+const RELOCATION_PRECURSOR_STEP_KINDS: Array[StringName] = [&"move_resource", &"attempt_challenge"]
 
 # 经济闭环（最小运行闭环）：消耗侧 + 采集回补。
 # 数值锚点来自 economy_model/config/consumption.csv（标注"待定初值"），须经 1:1:1 行为诊断反复调参。
 const RICE_PER_CULTIVATION: int = 60      # 每次修炼消耗的仙稻口粮（consumption.csv: rice_per_cultivation）
-const GATHER_RICE_PER_ACTION: int = 30    # 每次采集获得的仙稻（consumption.csv 初值15，经 1:1:1 诊断调参上调以减少采集次数）
 
 var _event_specs: Array[Dictionary] = []
-var _challenge_by_id: Dictionary = {}
-var _challenge_by_location_id: Dictionary = {}
+var _challenge_template_by_id: Dictionary = {}
+var _group_challenge_template: Dictionary = {}
+var _node_group_by_id: Dictionary = {}
 var _chapter_technique_by_id: Dictionary = {}
-var _item_definitions: Dictionary = {}
 var _realm_rank: Dictionary = {}
+var _node_drop: RefCounted
 var _organization_decisions: RefCounted
 var _organization_tasks: RefCounted
 var _cultivation_progression: RefCounted
@@ -41,6 +54,7 @@ var _stage_books: RefCounted
 var _lifespan: RefCounted
 var _death: RefCounted
 var _perception: RefCounted
+var _assets: RefCounted
 
 
 func _init(catalog: ConfigCatalog = null) -> void:
@@ -53,13 +67,18 @@ func _init(catalog: ConfigCatalog = null) -> void:
 	_lifespan = LIFESPAN_SCRIPT.new()
 	_death = DEATH_SCRIPT.new()
 	_perception = PERCEPTION_SCRIPT.new(catalog)
+	_assets = ASSET_TRANSFER_SCRIPT.new(catalog)
+	_node_drop = NODE_DROP_SCRIPT.new(catalog)
+	# 掉落池经济（2026-08-08）：挑战定义模板化——群组挂模板，地点经群组解析模板。
 	for row: Dictionary in catalog.get_csv_rows(&"wilderness_challenges"):
-		_challenge_by_id[StringName(row["challenge_id"])] = row
-		_challenge_by_location_id[StringName(row["location_id"])] = row
+		_challenge_template_by_id[StringName(row["template_id"])] = row
+	for row: Dictionary in catalog.get_csv_rows(&"node_groups"):
+		_node_group_by_id[StringName(row["group_id"])] = row
+		var template_id: StringName = StringName(row["challenge_template_id"])
+		if template_id != &"" and template_id != &"none":
+			_group_challenge_template[StringName(row["group_id"])] = template_id
 	for row: Dictionary in catalog.get_csv_rows(&"realms"):
 		_realm_rank[StringName(row["realm_id"])] = int(row["rank"])
-	for row: Dictionary in catalog.get_csv_rows(&"item_definitions"):
-		_item_definitions[StringName(row["item_id"])] = row
 	var technique_by_id: Dictionary = {}
 	for row: Dictionary in catalog.get_csv_rows(&"technique_definitions"):
 		technique_by_id[StringName(row["technique_id"])] = {
@@ -70,6 +89,123 @@ func _init(catalog: ConfigCatalog = null) -> void:
 		var technique: Dictionary = technique_by_id.get(StringName(row["technique_id"]), {})
 		if not technique.is_empty():
 			_chapter_technique_by_id[StringName(row["chapter_id"])] = technique
+
+
+## DEC-002 吞吐修复：月初作业结算入口（由编排器在 start_month 钩子调用，不是一个相位）。
+## 只做「推进 → 完成/中断在跑作业 → 余量结转」，绝不新建计划作业——
+## 新建仍归 job_scheduling 相位，从而形成「结算 → 规划 → 派工」的单月闭环。
+## 生存/寿元结算不在此处重复调用，仍由 job_scheduling 相位统一负责，避免一月两结。
+func settle_running_jobs(world_state: WorldState) -> Dictionary:
+	_event_specs.clear()
+	var errors: Array[String] = []
+	var actor_ids: Array[int] = []
+	var counts := {"carried_over": 0, "completed": 0, "created": 0, "failed": 0, "interrupted": 0, "progressed": 0}
+	for character_runtime_id: int in world_state.characters.get_runtime_ids():
+		var character: Variant = world_state.characters.get_character(character_runtime_id)
+		if character == null or character.life_state != &"alive":
+			continue
+		var decision: Variant = character.decision_state
+		var job: Variant = _foreground_job(decision)
+		if job == null or job.status != &"running":
+			continue
+		# 富余时长必须在推进之前算：推进会把 last_update 拉到当前 tick，事后就再也看不出剩了多少。
+		var surplus_ticks: int = _surplus_ticks(world_state, job)
+		var changed := false
+		var movable := true
+		if job.job_type == &"move":
+			movable = _repair_move_job(world_state, character, job)
+			if not movable:
+				counts["failed"] += 1
+				changed = true
+		if movable:
+			if _advance_running_job(world_state, character, job):
+				counts["progressed"] += 1
+				changed = true
+			if job.progress >= job.workload:
+				if _complete_job(world_state, character, job):
+					counts["completed"] += 1
+				else:
+					counts["failed"] += 1
+				changed = true
+				if _carry_over_surplus(world_state, character, surplus_ticks, counts, errors) > 0:
+					changed = true
+			elif not _is_job_for_current_plan(decision, job) and job.interrupt_policy == &"immediate":
+				_interrupt_job(decision, job, &"higher_priority_plan_replaced_step")
+				counts["interrupted"] += 1
+				changed = true
+		if changed:
+			actor_ids.append(character.runtime_id)
+			decision.last_job_scheduler_explanation = _job_explanation(decision)
+	if errors.is_empty() and not actor_ids.is_empty():
+		_event_specs.append({
+			"actor_ids": actor_ids,
+			"event_type": &"character_jobs_batch_updated",
+			"payload": {"counts": counts, "month_index": world_state.flow_state.month_index},
+			"priority": 44,
+			"result_code": &"character_jobs_settled",
+		})
+	for event_spec: Dictionary in _event_specs:
+		var payload: Dictionary = event_spec.get("payload", {})
+		if not payload.has("month_index"):
+			payload["month_index"] = world_state.flow_state.month_index
+		event_spec["payload"] = payload
+	return {"errors": errors}
+
+
+## 提前完成后剩下的富余时长（单位 tick=分钟）：本次可支配时长 - 把当前作业做完实际需要的时长。
+func _surplus_ticks(world_state: WorldState, job: Variant) -> int:
+	var elapsed: int = world_state.absolute_sim_tick - job.last_update_sim_tick
+	if elapsed <= 0:
+		return 0
+	var speed: int = maxi(1, int(job.effective_speed))
+	var remaining_work: int = maxi(0, job.workload - job.progress)
+	var needed_ticks: int = int(ceil(float(remaining_work) / float(speed)))
+	return maxi(0, elapsed - needed_ticks)
+
+
+## 余量结转：一件事提前做完，剩下的时间就接着做下一件（"一月多事"）。
+## 手法是把富余时长"倒流"给新作业的 last_update，再复用既有推进逻辑——
+## 这样移动插值、修炼计时、随机判定全部走同一套账，不另起一套时间口径，确定性不受影响。
+func _carry_over_surplus(
+	world_state: WorldState, character: Variant, surplus_ticks: int, counts: Dictionary, errors: Array[String]
+) -> int:
+	var decision: Variant = character.decision_state
+	var remaining: int = surplus_ticks
+	var carried := 0
+	while remaining > 0 and carried < MAX_CARRY_OVER_JOBS_PER_SETTLEMENT:
+		if decision.foreground_job_runtime_id > 0 or _has_active_organization_task_commitment(decision):
+			break
+		if _current_ready_step(decision) == null:
+			break
+		var create_result: Dictionary = _create_job_for_current_step(world_state, character)
+		errors.append_array(create_result.get("errors", []))
+		if not bool(create_result.get("created", false)):
+			break
+		var next_job: Variant = _foreground_job(decision)
+		if next_job == null or next_job.status != &"running":
+			break
+		counts["created"] += 1
+		counts["carried_over"] += 1
+		carried += 1
+		# 信息兜底（无路可走时打听消息）做完一件即终止结转链：打听一次拿到情报就够，
+		# 拿富余时间连打 3 次只是"空转刷量"，不是一月多事。真实位移类兜底
+		# （moving_to_resource_site / seeking_social_target）不受影响，它们有后续本体动作可续接。
+		var informational_fallback: bool = next_job.job_type == &"information" and next_job.is_fallback
+		next_job.last_update_sim_tick = world_state.absolute_sim_tick - remaining
+		var next_surplus: int = _surplus_ticks(world_state, next_job)
+		if _advance_running_job(world_state, character, next_job):
+			counts["progressed"] += 1
+		if next_job.progress < next_job.workload:
+			remaining = 0
+			break
+		if _complete_job(world_state, character, next_job):
+			counts["completed"] += 1
+		else:
+			counts["failed"] += 1
+		remaining = next_surplus
+		if informational_fallback:
+			remaining = 0
+	return carried
 
 
 func execute(world_state: WorldState) -> Array[String]:
@@ -117,9 +253,17 @@ func execute(world_state: WorldState) -> Array[String]:
 					counts["interrupted"] += 1
 					changed = true
 		if decision.foreground_job_runtime_id <= 0 and not _has_active_organization_task_commitment(decision):
-			var perception_result: Dictionary = _maybe_create_perception_job(world_state, character, decision)
-			errors.append_array(perception_result.get("errors", []))
-			if bool(perception_result.get("created", false)):
+			var has_pending_plan_step: bool = _has_active_plan_step(decision)
+			# 机会型行为优先（仅当无计划步骤待执行时）：脚下有无主之物先顺手取走（战场遗物的回收端，否则掉落物永久沉淀为世界垃圾）。
+			var pickup_result: Dictionary = {}
+			if not has_pending_plan_step:
+				pickup_result = _maybe_create_pickup_job(world_state, character, decision)
+				errors.append_array(pickup_result.get("errors", []))
+			var perception_result: Dictionary = {}
+			if not has_pending_plan_step and not bool(pickup_result.get("created", false)):
+				perception_result = _maybe_create_perception_job(world_state, character, decision)
+				errors.append_array(perception_result.get("errors", []))
+			if bool(pickup_result.get("created", false)) or bool(perception_result.get("created", false)):
 				counts["created"] += 1
 				changed = true
 			else:
@@ -176,6 +320,83 @@ func _investigate_local_rumors(world_state: WorldState, character: Variant) -> v
 	var rumors: Array[Dictionary] = field.get_recent_rumors(3)
 	for rumor: Dictionary in rumors:
 		character.decision_state.cognition.hear_rumor(world_state, character.runtime_id, rumor)
+
+
+# 战利品回收端：所在地存在无主之物 -> 拾取（1 天）。
+# 缺此环节时，战死者遗物与战场散落物会永久沉淀为无人认领的世界垃圾，物品循环有出无进。
+# 确定性：候选按 runtime_id 升序取第一件；取物瞬间登记作业预留，避免同地多人重复立项抢同一件。
+func _maybe_create_pickup_job(world_state: WorldState, character: Variant, decision: Variant) -> Dictionary:
+	if world_state == null or world_state.items == null or character == null or decision == null:
+		return {"created": false, "errors": [] as Array[String]}
+	if character.life_state != &"alive" or character.location_runtime_id <= 0:
+		return {"created": false, "errors": [] as Array[String]}
+	var candidate_ids: Array[int] = []
+	for item: Variant in world_state.items.get_items_at_location(character.location_runtime_id):
+		if item.claimant_kind != &"unowned":
+			continue
+		if item.reserved_trade_runtime_id > 0 or item.reserved_job_runtime_id > 0:
+			continue
+		if item.container_item_runtime_id > 0:
+			continue
+		candidate_ids.append(int(item.runtime_id))
+	if candidate_ids.is_empty():
+		return {"created": false, "errors": [] as Array[String]}
+	candidate_ids.sort()
+	var target_item: Variant = world_state.items.get_item(candidate_ids[0])
+	if target_item == null:
+		return {"created": false, "errors": [] as Array[String]}
+	var job := JOB_STATE_SCRIPT.new()
+	job.runtime_id = world_state.allocate_runtime_id()
+	job.job_type = &"pickup_item"
+	job.source_strategy_runtime_id = 0
+	job.source_plan_step_runtime_id = 0
+	job.target_item_runtime_id = int(target_item.runtime_id)
+	job.status = &"running"
+	job.workload = PICKUP_WORKLOAD
+	job.created_sim_tick = world_state.absolute_sim_tick
+	job.started_sim_tick = world_state.absolute_sim_tick
+	job.last_update_sim_tick = world_state.absolute_sim_tick
+	job.expected_completion_sim_tick = world_state.absolute_sim_tick + job.workload
+	job.interrupt_policy = &"checkpoint"
+	job.origin_location_runtime_id = character.location_runtime_id
+	job.revision = 1
+	target_item.reserved_job_runtime_id = job.runtime_id
+	decision.jobs.append(job)
+	decision.foreground_job_runtime_id = job.runtime_id
+	decision.decision_state_version += 1
+	return {"created": true, "errors": [] as Array[String]}
+
+
+## 拾取结算：保管转移统一走 AssetTransferService；成功后发事件让"谁捡到了什么"进入传播场。
+func _complete_pickup_item(world_state: WorldState, character: Variant, job: Variant) -> bool:
+	var item: Variant = world_state.items.get_item(job.target_item_runtime_id)
+	if item == null:
+		return false
+	if item.reserved_job_runtime_id == job.runtime_id:
+		item.reserved_job_runtime_id = 0
+	if item.claimant_kind != &"unowned" or item.location_runtime_id != character.location_runtime_id:
+		return false  # 期间被他人先取走或已易主：不伪造结果，交由下一轮重新择物
+	if _assets == null:
+		return false
+	var result: Dictionary = _assets.transfer_custody(world_state, item.runtime_id, &"character", character.runtime_id, &"character", character.runtime_id)
+	if not bool(result.get("accepted", false)):
+		return false
+	if character.decision_state != null and character.decision_state.cognition != null:
+		character.decision_state.cognition.add_info_item(
+			character.runtime_id, &"intel", character.runtime_id, int(item.runtime_id), &"item_acquired", &"medium", &"identified",
+			"拾得无主之物", &"pickup_item", world_state.absolute_sim_tick, world_state.allocate_runtime_id())
+	_event_specs.append({
+		"actor_ids": [character.runtime_id],
+		"event_type": &"character_picked_up_item",
+		"payload": {
+			"character_runtime_id": character.runtime_id,
+			"item_runtime_id": int(item.runtime_id),
+			"location_runtime_id": character.location_runtime_id,
+		},
+		"priority": 45,
+		"result_code": &"item_picked_up",
+	})
+	return true
 
 
 # 批次5 / 5F：认知行为空闲钩子——角色所在地有未调查痕迹且疑心重 -> 调查痕迹（3 天）。
@@ -408,20 +629,40 @@ func _complete_job(world_state: WorldState, character: Variant, job: Variant) ->
 			_resolve_injury_issues(decision)
 			job.result_code = &"recovery_completed"
 		&"gather_resource":
-			# 采集资源点：获得仙稻（基础资源已并入仙稻）
-			character.cultivation_state.immortal_rice_units += GATHER_RICE_PER_ACTION
-			character.livelihood_state.total_resource_units_gathered += GATHER_RICE_PER_ACTION
-			character.livelihood_state.last_result_code = &"basic_resource_gathered"
-			character.livelihood_state.version += 1
-			_resolve_resource_issues(decision)
-			job.result_code = &"basic_resource_gathered"
+			# 采集资源点：成功判定通过 → 掉落池 roll + 消耗节点次数；失败 = 被打断（无产出、不扣次数、轻伤）。
+			var node_location: Variant = world_state.map_state.get_location(character.location_runtime_id)
+			if node_location == null or node_location.remaining_uses <= 0:
+				job.result_code = &"gather_resource_depleted"
+			elif _roll_gather_success(world_state, character, node_location):
+				var drop_result: Dictionary = _node_drop.roll(world_state, node_location, character)
+				var drop_rice: int = int(drop_result.get("rice", 0))
+				# roll 内部已把仙稻直接计入 immortal_rice_units；此处仅累计权威统计。
+				character.livelihood_state.total_resource_units_gathered += drop_rice
+				character.livelihood_state.last_result_code = &"node_drop_gathered"
+				character.livelihood_state.version += 1
+				var group: Dictionary = _node_drop.get_group(node_location)
+				_node_drop.consume_use(world_state, node_location, group)
+				_resolve_resource_issues(decision)
+				job.result_code = &"node_drop_gathered"
+			else:
+				# 采集被打断：无产出、不消耗次数、受轻伤。
+				character.vital_state.health = maxi(1, character.vital_state.health - 10)
+				character.vital_state.injury_severity = mini(100, character.vital_state.injury_severity + 15)
+				character.vital_state.state_version += 1
+				_resolve_resource_issues(decision)
+				job.result_code = &"gather_interrupted"
 		&"socialize":
 			_apply_social_result(world_state, character, job.target_character_runtime_id)
 			job.result_code = &"social_interaction_completed"
 		&"information":
 			# 打听消息：几率获得世界流言/情报（真实信息产出，见 _apply_information_result）
-			succeeded = _apply_information_result(world_state, character, job.target_character_runtime_id)
-			job.result_code = &"information_action_completed"
+			# 口径对齐 gather_resource：作业执行完毕即 succeeded，"有没有收获"由 result_code 表达。
+			# 曾把"没打听到"判成作业失败，导致步骤被误置 blocked、触发无谓重规划（占失败作业 97%）。
+			var information_gained: bool = _apply_information_result(world_state, character, job.target_character_runtime_id)
+			job.result_code = &"information_action_completed" if information_gained else &"information_nothing_new"
+		&"pickup_item":
+			succeeded = _complete_pickup_item(world_state, character, job)
+			job.result_code = &"item_picked_up" if succeeded else &"item_pickup_unavailable"
 		&"investigate_trace":
 			if _perception != null:
 				var invest_result: Dictionary = _perception.investigate_trace(world_state, character, int(job.target_item_runtime_id))
@@ -480,15 +721,52 @@ func _complete_job(world_state: WorldState, character: Variant, job: Variant) ->
 	job.revision += 1
 	decision.foreground_job_runtime_id = 0
 	var step: Variant = _find_step(decision, job.source_plan_step_runtime_id)
+	var chained := false
 	if step != null:
-		step.status = &"ready" if job.is_fallback and succeeded else (&"completed" if succeeded else &"blocked")
+		chained = _try_chain_relocation_step(world_state, character, step, job, succeeded)
+		if chained:
+			step.status = &"ready"
+		else:
+			step.status = &"ready" if job.is_fallback and succeeded else (&"completed" if succeeded else &"blocked")
 		step.revision += 1
 	for commitment: Variant in decision.commitments:
 		if commitment.status == &"active" and commitment.plan_step_runtime_id == job.source_plan_step_runtime_id:
-			if not job.is_fallback:
+			# 链式续做时目标还没达成，承诺不能提前结清，否则下一段动作会失去时间预算。
+			if not job.is_fallback and not chained:
 				commitment.status = &"fulfilled" if succeeded else &"released"
 			commitment.revision += 1
 	return succeeded
+
+
+## DEC-002 吞吐修复（前置位移链）：抵达目的地不等于步骤完成。
+## "去资源点采集""去秘境挑战"本来就是位移 + 本体动作两段；
+## 原先移动一完成整个步骤就判 completed，本体动作要等下个月重新规划才排得上，
+## 白白多烧一个月。这里在抵达且现场确实可作业时把步骤放回 ready，
+## 由余量结转在同一次结算里接着把本体动作做掉。
+## 返回 true = 步骤已续接，调用方须保持 ready 且不结清承诺。
+func _try_chain_relocation_step(
+	world_state: WorldState, character: Variant, step: Variant, job: Variant, succeeded: bool
+) -> bool:
+	if not succeeded or job.job_type != &"move" or job.is_fallback:
+		return false
+	if job.source_organization_task_runtime_id > 0:
+		return false
+	if not RELOCATION_PRECURSOR_STEP_KINDS.has(step.step_kind):
+		return false
+	var location: Variant = world_state.map_state.get_location(character.location_runtime_id)
+	if location == null or location.remaining_uses <= 0:
+		return false
+	# 关键：绝不原地改写 step.step_kind。滚动规划器 _get_or_create_step 按 step_kind
+	# 认领步骤的 identity，一旦改写，次月规划器找不到原 kind → 整表 cancel + 新建，
+	# 而新建的 move_resource 在"人已站在矿上"时选点返回空 → 掉进 information 兜底空转。
+	# 正确做法：保持 step 原 kind + ready，由余量结转再次派工；派工侧已能识别
+	# "站在资源点/挑战点上"就地开工（见 _create_job_for_current_step 的就地采集分支）。
+	match step.step_kind:
+		&"attempt_challenge":
+			return not _challenge_template_for_location(location).is_empty()
+		&"move_resource":
+			return location.location_type == &"resource_site"
+	return false
 
 
 func _interrupt_job(decision: Variant, job: Variant, reason_code: StringName) -> void:
@@ -522,36 +800,56 @@ func _create_job_for_current_step(world_state: WorldState, character: Variant) -
 			job_type = &"move"
 			target_location_runtime_id = int(movement["target_location_runtime_id"])
 			route_runtime_id = int(movement["route_runtime_id"])
-			workload = maxi(1, ceili(
-				float(movement["distance"]) * MOVEMENT_WORKLOAD_PER_DISTANCE_UNIT / MOVEMENT_DISTANCE_UNIT
-			))
+			workload = MOVEMENT_FALLBACK_WORKLOAD
 		&"move_resource":
-			var resource_movement: Dictionary = _select_resource_movement(world_state, character)
-			if resource_movement.is_empty():
-				# 无已知资源路径：改为打听消息（真实信息产出），而非空转
-				job_type = &"information"
-				workload = INFORMATION_WORKLOAD
-				is_fallback = true
-				fallback_reason_code = &"no_known_resource_path"
+			# 人已经站在可用资源点上时，_select_resource_movement 按设计返回空（无处可去）。
+			# 原先这会掉进"打听消息"兜底——站在矿上却去唠嗑，把世界产出点的供给白白吃掉。
+			# 位移只是手段，目的是采集：现场可采就地开采，这才是这一步的本意。
+			var standing_site: Variant = world_state.map_state.get_location(character.location_runtime_id)
+			if standing_site != null and standing_site.location_type == &"resource_site" and standing_site.remaining_uses > 0:
+				job_type = &"gather_resource"
+				workload = RESOURCE_WORKLOAD
 			else:
-				job_type = &"move"
-				target_location_runtime_id = int(resource_movement["target_location_runtime_id"])
-				route_runtime_id = int(resource_movement["route_runtime_id"])
-				workload = maxi(1, ceili(float(resource_movement["distance"]) * MOVEMENT_WORKLOAD_PER_DISTANCE_UNIT / MOVEMENT_DISTANCE_UNIT))
+				var resource_movement: Dictionary = _select_resource_movement(world_state, character)
+				if resource_movement.is_empty():
+					# 无已知资源路径：改为打听消息（真实信息产出），而非空转
+					job_type = &"information"
+					workload = INFORMATION_WORKLOAD
+					is_fallback = true
+					fallback_reason_code = &"no_known_resource_path"
+				else:
+					job_type = &"move"
+					target_location_runtime_id = int(resource_movement["target_location_runtime_id"])
+					route_runtime_id = int(resource_movement["route_runtime_id"])
+					workload = MOVEMENT_FALLBACK_WORKLOAD
 		&"recover":
 			job_type = &"recover"
 			workload = maxi(MINUTES_PER_STANDARD_DAY, character.vital_state.injury_severity * MINUTES_PER_STANDARD_DAY)
 		&"gather_resource":
 			var current_location: Variant = world_state.map_state.get_location(character.location_runtime_id)
-			if current_location == null or current_location.location_type != &"resource_site":
-				# 不在资源点：改为打听消息（真实信息产出）
-				job_type = &"information"
-				workload = INFORMATION_WORKLOAD
-				is_fallback = true
-				fallback_reason_code = &"resource_site_unavailable"
-			else:
+			if current_location != null and current_location.location_type == &"resource_site" and current_location.remaining_uses > 0:
 				job_type = &"gather_resource"
 				workload = RESOURCE_WORKLOAD
+			else:
+				# 采集步骤天生带位移前置：不在资源点就先走过去，这才是这一步的本意。
+				# 原先直接掉"打听消息"兜底 —— 想采矿却站着唠嗑，占全部作业的 47.4%，
+				# 是吃掉世界产出点供给（DEC-002 主线）的最大空转源。
+				var to_site: Dictionary = _select_resource_movement(world_state, character)
+				if to_site.is_empty():
+					# 认知里确实没有任何可用资源点（或无已知路径）：打听消息换情报是合理的下一手。
+					job_type = &"information"
+					workload = INFORMATION_WORKLOAD
+					is_fallback = true
+					fallback_reason_code = &"no_known_resource_path"
+				else:
+					# 位移段标记为 fallback：步骤本体（采集）尚未完成，
+					# _complete_job 会把步骤保持 ready，由余量结转在同月接着开采。
+					job_type = &"move"
+					target_location_runtime_id = int(to_site["target_location_runtime_id"])
+					route_runtime_id = int(to_site["route_runtime_id"])
+					workload = MOVEMENT_FALLBACK_WORKLOAD
+					is_fallback = true
+					fallback_reason_code = &"moving_to_resource_site"
 		&"mentor":
 			target_character_runtime_id = _select_colocated_character(character, world_state)
 			if target_character_runtime_id <= 0:
@@ -561,7 +859,7 @@ func _create_job_for_current_step(world_state: WorldState, character: Variant) -
 					job_type = &"move"
 					target_location_runtime_id = int(social_movement["target_location_runtime_id"])
 					route_runtime_id = int(social_movement["route_runtime_id"])
-					workload = maxi(1, ceili(float(social_movement["distance"]) * MOVEMENT_WORKLOAD_PER_DISTANCE_UNIT / MOVEMENT_DISTANCE_UNIT))
+					workload = MOVEMENT_FALLBACK_WORKLOAD
 					is_fallback = true
 					fallback_reason_code = &"seeking_social_target"
 				else:
@@ -600,12 +898,58 @@ func _create_job_for_current_step(world_state: WorldState, character: Variant) -
 			fallback_reason_code = &"organization_job_not_implemented"
 		&"attempt_challenge":
 			var location: Variant = world_state.map_state.get_location(character.location_runtime_id)
-			var challenge: Dictionary = {} if location == null else _challenge_by_location_id.get(location.definition_id, {})
+			var challenge: Dictionary = {} if location == null else _challenge_template_for_location(location)
 			if challenge.is_empty():
-				job_type = &"information"
-				workload = INFORMATION_WORKLOAD
-				is_fallback = true
-				fallback_reason_code = &"challenge_no_longer_available"
+				# 秘境 move_challenge（#95/#96）：不在挑战点 → 移动至挑战点。
+				# 段位匹配优先（2026-08-09 用户拍板）：先找与自身段位匹配的挑战点（有胜算），
+				# 找不到再放宽到最近可达点——避免低段位角色去送死、也避免 b/a 级挑战点长期空置。
+				var my_rank: int = int(_realm_rank.get(character.realm_definition_id, 1))
+				var best: Dictionary = {}
+				var best_cost: int = -1
+				var second: Dictionary = {}
+				var second_cost: int = -1
+				var fallback: Dictionary = {}
+				var fallback_cost: int = -1
+				for loc_id: int in world_state.map_state.get_all_location_runtime_ids():
+					var cloc: Variant = world_state.map_state.get_location(loc_id)
+					if cloc == null or cloc.remaining_uses <= 0:
+						continue
+					var tpl: Dictionary = _challenge_template_for_location(cloc)
+					if tpl.is_empty():
+						continue
+					var path := SGS.find_path_cached(Vector2i(character.subgrid_x, character.subgrid_y), Vector2i(cloc.subgrid_x, cloc.subgrid_y))
+					if path.is_empty():
+						continue
+					var cost: int = SGS.travel_workload_minutes(Vector2i(character.subgrid_x, character.subgrid_y), Vector2i(cloc.subgrid_x, cloc.subgrid_y))
+					# 挑战点难度档（tier 由模板 difficulty 推断）：<45=c(胎息级)、45-59=b(练气级)、>=60=a(筑基级)
+					var tpl_difficulty: int = int(tpl.get("difficulty", 0))
+					var tpl_rank := 2
+					if tpl_difficulty >= 60:
+						tpl_rank = 3
+					elif tpl_difficulty < 45:
+						tpl_rank = 1
+					var rank_gap: int = absi(my_rank - tpl_rank)
+					if rank_gap == 0:
+						if best_cost < 0 or cost < best_cost:
+							best_cost = cost
+							best = {"target_location_runtime_id": cloc.runtime_id}
+					elif rank_gap == 1:
+						if second_cost < 0 or cost < second_cost:
+							second_cost = cost
+							second = {"target_location_runtime_id": cloc.runtime_id}
+					if fallback_cost < 0 or cost < fallback_cost:
+						fallback_cost = cost
+						fallback = {"target_location_runtime_id": cloc.runtime_id}
+				var chosen: Dictionary = best if not best.is_empty() else (second if not second.is_empty() else fallback)
+				if chosen.is_empty():
+					job_type = &"information"
+					workload = INFORMATION_WORKLOAD
+					is_fallback = true
+					fallback_reason_code = &"challenge_no_longer_available"
+				else:
+					job_type = &"move"
+					target_location_runtime_id = int(chosen["target_location_runtime_id"])
+					workload = maxi(1, best_cost if not best.is_empty() else (second_cost if not second.is_empty() else fallback_cost))
 			else:
 				job_type = &"wilderness_challenge"
 				workload = int(challenge["workload_days"]) * MINUTES_PER_STANDARD_DAY
@@ -645,7 +989,7 @@ func _create_job_for_current_step(world_state: WorldState, character: Variant) -
 			job_type = &"move"
 			target_location_runtime_id = int(base_movement["target_location_runtime_id"])
 			route_runtime_id = int(base_movement["route_runtime_id"])
-			workload = maxi(1, ceili(float(base_movement["distance"]) * MOVEMENT_WORKLOAD_PER_DISTANCE_UNIT / MOVEMENT_DISTANCE_UNIT))
+			workload = MOVEMENT_FALLBACK_WORKLOAD
 		&"move_hunt":
 			var hunt_movement: Dictionary = _select_hunt_movement(world_state, character)
 			if hunt_movement.is_empty():
@@ -653,7 +997,7 @@ func _create_job_for_current_step(world_state: WorldState, character: Variant) -
 			job_type = &"move"
 			target_location_runtime_id = int(hunt_movement["target_location_runtime_id"])
 			route_runtime_id = int(hunt_movement["route_runtime_id"])
-			workload = maxi(1, ceili(float(hunt_movement["distance"]) * MOVEMENT_WORKLOAD_PER_DISTANCE_UNIT / MOVEMENT_DISTANCE_UNIT))
+			workload = MOVEMENT_FALLBACK_WORKLOAD
 		_:
 			return {"created": false, "errors": []}
 	# 6B.4：移动 Job 的工作量改用亚格路径耗时（6 日/亚格基准，对角 √2），与"距离=时间"不变量一致。
@@ -692,8 +1036,9 @@ func _create_job_for_current_step(world_state: WorldState, character: Variant) -
 	job.is_fallback = is_fallback
 	job.fallback_reason_code = fallback_reason_code
 	if job_type == &"wilderness_challenge":
-		var challenge: Dictionary = _challenge_by_location_id.get(world_state.map_state.get_location(character.location_runtime_id).definition_id, {})
-		job.challenge_definition_id = StringName(challenge.get("challenge_id", ""))
+		var cloc: Variant = world_state.map_state.get_location(character.location_runtime_id)
+		var challenge: Dictionary = _challenge_template_for_location(cloc)
+		job.challenge_definition_id = StringName(challenge.get("template_id", ""))
 	decision.jobs.append(job)
 	decision.foreground_job_runtime_id = job.runtime_id
 	step.status = &"in_progress"
@@ -708,6 +1053,7 @@ func _select_movement_target(world_state: WorldState, character: Variant) -> Dic
 		return {}
 	var route_ids: Array[int] = location.route_runtime_ids.duplicate()
 	route_ids.sort()
+	var here := Vector2i(int(character.subgrid_x), int(character.subgrid_y))
 	var candidates: Array[Dictionary] = []
 	for route_runtime_id: int in route_ids:
 		if not character.decision_state.cognition.known_route_runtime_ids.has(route_runtime_id):
@@ -715,9 +1061,25 @@ func _select_movement_target(world_state: WorldState, character: Variant) -> Dic
 		var route: Variant = world_state.map_state.get_route(route_runtime_id)
 		var target_id: int = route.to_location_runtime_id if route.from_location_runtime_id == character.location_runtime_id else route.from_location_runtime_id
 		if character.decision_state.cognition.known_location_runtime_ids.has(target_id):
-			candidates.append({"distance": route.distance, "route_runtime_id": route.runtime_id, "target_location_runtime_id": target_id})
+			var target_loc: Variant = world_state.map_state.get_location(target_id)
+			var cost: int = 0 if target_loc == null else SGS.travel_workload_minutes(
+				here, Vector2i(int(target_loc.subgrid_x), int(target_loc.subgrid_y))
+			)
+			candidates.append({
+				"distance": route.distance,
+				"route_runtime_id": route.runtime_id,
+				"target_location_runtime_id": target_id,
+				"travel_cost": cost,
+			})
 	if candidates.is_empty():
 		return {}
+	# 2026-08-09 移动口径统一：候选按权威亚格赶路耗时升序（近的优先），
+	# 避免探索时舍近求远选到横跨半张图的地点。同耗时按目标 id 兜底保证确定性。
+	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if int(a["travel_cost"]) != int(b["travel_cost"]):
+			return int(a["travel_cost"]) < int(b["travel_cost"])
+		return int(a["target_location_runtime_id"]) < int(b["target_location_runtime_id"])
+	)
 	var visited_locations: Dictionary = {character.location_runtime_id: true}
 	var previous_location_runtime_id := 0
 	for previous_job: Variant in character.decision_state.jobs:
@@ -735,28 +1097,50 @@ func _select_movement_target(world_state: WorldState, character: Variant) -> Dic
 	return candidates[0]
 
 
+## 到访学习：习得所在地点周边 CognitionSeedingService.DEFAULT_RADIUS 跳以内的见闻。
+## 2026-08-09（DEC-002 批D′-1）：半径由 1 提到 2，并抽出到共享服务，与新人入世口径统一。
+## 原因见 CognitionSeedingService 头注释——星形挂载拓扑下 1 跳学不到挂在邻锚点上的产出节点。
 func _learn_arrival_surroundings(world_state: WorldState, character: Variant) -> void:
-	var cognition: Variant = character.decision_state.cognition
 	var location: Variant = world_state.map_state.get_location(character.location_runtime_id)
 	if location == null:
 		return
-	var before: String = JSON.stringify(cognition.to_canonical_dict())
-	cognition.add_known_location(location.runtime_id)
-	cognition.add_known_cell(location.cell_runtime_id)
-	for colocated_id: int in world_state.characters.get_runtime_ids_at_location(location.runtime_id):
-		cognition.add_known_character(colocated_id)
-	for route_runtime_id: int in location.route_runtime_ids:
-		var route: Variant = world_state.map_state.get_route(route_runtime_id)
-		if route == null:
-			continue
-		cognition.add_known_route(route.runtime_id)
-		var other_location_id: int = route.to_location_runtime_id if route.from_location_runtime_id == location.runtime_id else route.from_location_runtime_id
-		cognition.add_known_location(other_location_id)
-		var other_location: Variant = world_state.map_state.get_location(other_location_id)
-		if other_location != null:
-			cognition.add_known_cell(other_location.cell_runtime_id)
-	if JSON.stringify(cognition.to_canonical_dict()) != before:
-		cognition.version += 1
+	if COGNITION_SEEDING.seed_surroundings(world_state, character, location):
+		character.decision_state.cognition.version += 1
+
+
+## 采集成功判定（掉落池经济 §9.3）：境界 rank vs 节点 tier 难度。
+## rank < tier → 低成功率（胎息闯 A 级基本白跑）；rank ≥ tier+1 → 高成功率。
+## 2026-08-09 上调（DEC-002 批B）：0.85/0.65/0.25 → 0.90/0.75/0.40。
+## 动机：实测采集 224 次中断 87 次（成功率 60.7%），叠加认知/抵达两道闸后年成功执行仅 17.7 次；
+## 越阶采集 0.25 过苛，使"跨级搏一把"永远是负期望，压制了远端高阶点的利用。
+func _roll_gather_success(world_state: WorldState, character: Variant, location: Variant) -> bool:
+	var rank: int = int(_realm_rank.get(character.realm_definition_id, 1))
+	var tier: int = _node_tier_value(location)
+	var success_chance: float = 0.90 if rank > tier else (0.75 if rank == tier else 0.40)
+	var roll_value: float = float(world_state.random_streams.next_u32(&"node_drop") % 1000) / 1000.0
+	return roll_value < success_chance
+
+
+func _node_tier_value(location: Variant) -> int:
+	var group: Dictionary = _node_group_by_id.get(StringName(location.node_group_id), {})
+	match String(group.get("tier", "")):
+		"c":
+			return 1
+		"b":
+			return 2
+		"a":
+			return 3
+	return 1
+
+
+## 按地点解析挑战模板：地点 → 群组 → 模板（掉落池经济模板化）。
+func _challenge_template_for_location(location: Variant) -> Dictionary:
+	if location == null or location.node_group_id == &"":
+		return {}
+	var template_id: StringName = _group_challenge_template.get(StringName(location.node_group_id), &"")
+	if template_id == &"":
+		return {}
+	return _challenge_template_by_id.get(template_id, {})
 
 
 func _select_resource_movement(world_state: WorldState, character: Variant) -> Dictionary:
@@ -764,10 +1148,16 @@ func _select_resource_movement(world_state: WorldState, character: Variant) -> D
 	var resource_targets: Dictionary = {}
 	for location_runtime_id: int in cognition.known_location_runtime_ids:
 		var location: Variant = world_state.map_state.get_location(location_runtime_id)
-		if location != null and location.location_type == &"resource_site":
+		if location != null and location.location_type == &"resource_site" and location.remaining_uses > 0:
 			resource_targets[location_runtime_id] = true
 	if resource_targets.has(character.location_runtime_id):
 		return {}
+	# 2026-08-09 移动口径统一：BFS 原先"首个命中即返回"= 按**路线跳数**最短。
+	# 但在 40×40 亚格世界里跳数少 ≠ 赶路时间短（一跳可能横跨 15 亚格 ≈ 90 天），
+	# 会造成舍近求远。改为遍历完所有可达资源点后，按权威亚格耗时（SGS）择最近者。
+	var here := Vector2i(int(character.subgrid_x), int(character.subgrid_y))
+	var best: Dictionary = {}
+	var best_cost: int = -1
 	var pending: Array[Dictionary] = [{"first_route": 0, "location": character.location_runtime_id}]
 	var visited: Dictionary = {character.location_runtime_id: true}
 	while not pending.is_empty():
@@ -787,11 +1177,24 @@ func _select_resource_movement(world_state: WorldState, character: Variant) -> D
 			visited[neighbor] = true
 			var first_route: int = route_runtime_id if int(entry["first_route"]) == 0 else int(entry["first_route"])
 			if resource_targets.has(neighbor):
-				var first: Variant = world_state.map_state.get_route(first_route)
-				var next_location: int = first.to_location_runtime_id if first.from_location_runtime_id == character.location_runtime_id else first.from_location_runtime_id
-				return {"distance": first.distance, "route_runtime_id": first.runtime_id, "target_location_runtime_id": next_location}
+				var target_loc: Variant = world_state.map_state.get_location(neighbor)
+				if target_loc != null:
+					var cost: int = SGS.travel_workload_minutes(
+						here, Vector2i(int(target_loc.subgrid_x), int(target_loc.subgrid_y))
+					)
+					# tie-breaker 用 runtime_id 保证确定性（避免同耗时时依赖遍历顺序）
+					if best_cost < 0 or cost < best_cost or (cost == best_cost and neighbor < int(best.get("resource_location_runtime_id", 0))):
+						var first: Variant = world_state.map_state.get_route(first_route)
+						var next_location: int = first.to_location_runtime_id if first.from_location_runtime_id == character.location_runtime_id else first.from_location_runtime_id
+						best_cost = cost
+						best = {
+							"distance": first.distance,
+							"route_runtime_id": first.runtime_id,
+							"target_location_runtime_id": next_location,
+							"resource_location_runtime_id": neighbor,
+						}
 			pending.append({"first_route": first_route, "location": neighbor})
-	return {}
+	return best
 
 
 func _select_hunt_movement(world_state: WorldState, character: Variant) -> Dictionary:
@@ -818,16 +1221,16 @@ func _select_hunt_movement(world_state: WorldState, character: Variant) -> Dicti
 			var other_id: int = route.to_location_runtime_id if route.from_location_runtime_id == character.location_runtime_id else route.from_location_runtime_id
 			if other_id == target_location_id:
 				return {"distance": route.distance, "route_runtime_id": route.runtime_id, "target_location_runtime_id": target_location_id}
-		# 2) 启发式：朝目标方向最近的已知路线（需要目标格子坐标）
+		# 2) 启发式：朝目标方向最近的已知路线。
+		# 2026-08-09 移动口径统一：接近度评分改用**亚格坐标**（40×40 权威网格）而非宏格 cell 坐标。
+		# 旧实现用宏格曼哈顿距离，而 1 宏格 = 5 亚格，相邻地点大概率落在同一宏格 → score 恒为 0
+		# → `score > best_score`(初始 0) 永不成立 → 启发式整体失效、追猎移动返回空。
 		var target_location: Variant = world_state.map_state.get_location(target_location_id)
 		if target_location == null:
 			return {}
-		var target_cell: Variant = world_state.map_state.get_cell(target_location.cell_runtime_id)
-		if target_cell == null:
-			return {}
-		var current_cell: Variant = world_state.map_state.get_cell(location.cell_runtime_id)
-		if current_cell == null:
-			return {}
+		var target_pos := Vector2i(int(target_location.subgrid_x), int(target_location.subgrid_y))
+		var current_pos := Vector2i(int(character.subgrid_x), int(character.subgrid_y))
+		var before_cost: int = SGS.travel_workload_minutes(current_pos, target_pos)
 		var best: Dictionary = {}
 		var best_score := 0
 		for route_runtime_id: int in route_ids:
@@ -840,12 +1243,9 @@ func _select_hunt_movement(world_state: WorldState, character: Variant) -> Dicti
 			var other_location: Variant = world_state.map_state.get_location(other_id)
 			if other_location == null:
 				continue
-			var other_cell: Variant = world_state.map_state.get_cell(other_location.cell_runtime_id)
-			if other_cell == null:
-				continue
-			var before_distance: int = absi(int(target_cell.x) - int(current_cell.x)) + absi(int(target_cell.y) - int(current_cell.y))
-			var after_distance: int = absi(int(target_cell.x) - int(other_cell.x)) + absi(int(target_cell.y) - int(other_cell.y))
-			var score := before_distance - after_distance
+			var other_pos := Vector2i(int(other_location.subgrid_x), int(other_location.subgrid_y))
+			# 走这一步后离目标少花多少赶路时间（正数=更近），用权威亚格耗时口径。
+			var score: int = before_cost - SGS.travel_workload_minutes(other_pos, target_pos)
 			if score > best_score:
 				best_score = score
 				best = {"distance": route.distance, "route_runtime_id": route.runtime_id, "target_location_runtime_id": other_id}
@@ -958,6 +1358,11 @@ func _select_social_movement(world_state: WorldState, character: Variant) -> Dic
 		return {}
 	var route_ids: Array[int] = current_location.route_runtime_ids.duplicate()
 	route_ids.sort()
+	# 2026-08-09 移动口径统一：从"按路线 id 取首个有人处"改为"按权威亚格耗时择最近有人处"，
+	# 避免为社交横跨半张图（40×40 世界里 1 跳可能 ≈ 90 天）。
+	var here := Vector2i(int(character.subgrid_x), int(character.subgrid_y))
+	var best: Dictionary = {}
+	var best_cost: int = -1
 	for route_runtime_id: int in route_ids:
 		if not character.decision_state.cognition.known_route_runtime_ids.has(route_runtime_id):
 			continue
@@ -972,9 +1377,18 @@ func _select_social_movement(world_state: WorldState, character: Variant) -> Dic
 			if other_id != character.runtime_id:
 				has_people = true
 				break
-		if has_people:
-			return {"distance": route.distance, "route_runtime_id": route.runtime_id, "target_location_runtime_id": target_id}
-	return {}
+		if not has_people:
+			continue
+		var target_loc: Variant = world_state.map_state.get_location(target_id)
+		if target_loc == null:
+			continue
+		var cost: int = SGS.travel_workload_minutes(
+			here, Vector2i(int(target_loc.subgrid_x), int(target_loc.subgrid_y))
+		)
+		if best_cost < 0 or cost < best_cost or (cost == best_cost and target_id < int(best.get("target_location_runtime_id", 0))):
+			best_cost = cost
+			best = {"distance": route.distance, "route_runtime_id": route.runtime_id, "target_location_runtime_id": target_id}
+	return best
 
 
 func _apply_social_result(world_state: WorldState, character: Variant, target_runtime_id: int) -> void:
@@ -1041,7 +1455,7 @@ func _resolve_resource_issues(decision: Variant) -> void:
 
 
 func _resolve_wilderness_challenge(world_state: WorldState, character: Variant, job: Variant) -> Dictionary:
-	var challenge: Dictionary = _challenge_by_id.get(job.challenge_definition_id, {})
+	var challenge: Dictionary = _challenge_template_by_id.get(job.challenge_definition_id, {})
 	if challenge.is_empty():
 		job.resolution_audit = {"error": "challenge_definition_missing"}
 		return {"job_succeeded": false, "result_code": &"challenge_definition_missing"}
@@ -1069,23 +1483,7 @@ func _resolve_wilderness_challenge(world_state: WorldState, character: Variant, 
 			var fatal_ids: Array = result.get("fatal_runtime_ids", [])
 			if winner_id == character.runtime_id:
 				result_code = &"challenge_victory"
-				var item := ITEM_STATE_SCRIPT.new()
-				item.runtime_id = world_state.allocate_runtime_id()
-				item.definition_id = StringName(challenge["reward_item_id"])
-				item.quantity = int(challenge["reward_quantity"])
-				item.owner_character_runtime_id = character.runtime_id
-				item.claimant_kind = &"character"
-				item.claimant_runtime_id = character.runtime_id
-				var item_definition: Dictionary = _item_definitions.get(item.definition_id, {})
-				item.is_stackable = bool(item_definition.get("is_stackable", false))
-				item.max_stack = int(item_definition.get("max_stack", 1))
-				item.container_capacity = int(item_definition.get("container_capacity", 0))
-				for raw_chapter: Variant in item_definition.get("content_chapter_ids", []):
-					item.content_chapter_ids.append(StringName(raw_chapter))
-				item.source_challenge_definition_id = job.challenge_definition_id
-				item.created_sim_tick = world_state.absolute_sim_tick
-				world_state.items.add(item)
-				created_item_ids.append(item.runtime_id)
+				_deliver_challenge_drop(world_state, character, created_item_ids)
 			elif fatal_ids.has(character.runtime_id):
 				result_code = &"challenge_failed_dead"
 				var death_result: Dictionary = _death.settle_death(world_state, character.runtime_id, &"wilderness_challenge_fatal", job.runtime_id)
@@ -1094,16 +1492,25 @@ func _resolve_wilderness_challenge(world_state: WorldState, character: Variant, 
 			elif _combat_log_retreated(result.get("log", []), character.runtime_id):
 				result_code = &"challenge_retreated"
 			else:
-				result_code = &"challenge_failed_injured"
-				# 战斗结算已回写伤势（_finish 减 health 30 / injury+40），此处按挑战表再补一档伤
-				var severity: int = int(challenge["injury_severity"])
-				character.vital_state.health = maxi(1, character.vital_state.health - maxi(0, severity - 30))
-				character.vital_state.injury_severity = mini(100, maxi(character.vital_state.injury_severity, severity))
-				character.vital_state.state_version += 1
+				# 秘境险死：战斗落败但未撤退、非即死，按挑战表致命阈值掷骰——失败可致命（丰富死亡多样性，#95）
+				var fatal_roll := int(world_state.draw_random_u32(&"wilderness_challenge") % 100)
+				if fatal_roll < int(challenge["min_fatal_roll"]):
+					result_code = &"challenge_failed_dead"
+					var death_result: Dictionary = _death.settle_death(world_state, character.runtime_id, &"wilderness_challenge_fatal", job.runtime_id)
+					dropped_item_ids.assign(death_result.get("dropped_item_runtime_ids", []))
+					_event_specs.append_array(death_result.get("event_specs", []))
+				else:
+					result_code = &"challenge_failed_injured"
+					# 战斗结算已回写伤势（_finish 减 health 30 / injury+40），此处按挑战表再补一档伤
+					var severity: int = int(challenge["injury_severity"])
+					character.vital_state.health = maxi(1, character.vital_state.health - maxi(0, severity - 30))
+					character.vital_state.injury_severity = mini(100, maxi(character.vital_state.injury_severity, severity))
+					character.vital_state.state_version += 1
 		else:
 			# 兜底（正常流程不会走到）：防御 NPC 缺失时退回原骰子结算
 			if power + int(raw_roll / 2) >= difficulty + 25:
 				result_code = &"challenge_victory"
+				_deliver_challenge_drop(world_state, character, created_item_ids)
 			elif raw_roll < int(challenge["min_fatal_roll"]):
 				result_code = &"challenge_failed_dead"
 				var death_result: Dictionary = _death.settle_death(world_state, character.runtime_id, &"wilderness_challenge_fatal", job.runtime_id)
@@ -1146,6 +1553,19 @@ func _resolve_wilderness_challenge(world_state: WorldState, character: Variant, 
 	return {"job_succeeded": result_code in [&"challenge_victory", &"challenge_retreated"], "result_code": result_code}
 
 
+## 挑战胜利交付：掉落池 roll + 消耗节点次数（掉落池经济 2026-08-08）。
+func _deliver_challenge_drop(world_state: WorldState, character: Variant, created_item_ids: Array[int]) -> void:
+	var node_location: Variant = world_state.map_state.get_location(character.location_runtime_id)
+	if node_location == null or node_location.remaining_uses <= 0:
+		return
+	var drop_result: Dictionary = _node_drop.roll(world_state, node_location, character)
+	created_item_ids.assign(drop_result.get("items", []).map(func(item: Variant) -> int: return int(item.runtime_id)))
+	var group: Dictionary = _node_drop.get_group(node_location)
+	_node_drop.consume_use(world_state, node_location, group)
+	character.livelihood_state.total_resource_units_gathered += int(drop_result.get("rice", 0))
+	character.livelihood_state.version += 1
+
+
 ## 构造挑战 NPC：按挑战表 npc_realm_id 从战斗定义读属性 + 境界内置技能。
 func _build_challenge_npc(world_state: WorldState, challenge: Dictionary) -> Dictionary:
 	if world_state == null or world_state.combat_service == null or world_state.combat_service.get_definitions() == null:
@@ -1153,20 +1573,29 @@ func _build_challenge_npc(world_state: WorldState, challenge: Dictionary) -> Dic
 	var defs: RefCounted = world_state.combat_service.get_definitions()
 	var npc_realm: StringName = StringName(challenge.get("npc_realm_id", "realm_fetal_breath"))
 	var attrs: Dictionary = defs.base_attributes(npc_realm)
+	# 挑战点属性波动（2026-08-09 难度精算定稿）：守卫守护宝藏、不死不休（不装撤退技能）。
+	# 波动 0.88~1.08：守卫略弱于同境界修士为主（修士带功法技能有合理优势），偶有略强。
+	# 实测（种子 271828）：同境界胜率 练气打b 83% / 筑基打a 53%，死亡率 0%；
+	# 再调强守卫（≥0.92）则同境界胜率跌破 30%——确定性战斗对属性悬崖敏感，0.88~1.08 为平衡点。
+	var wave: int = world_state.draw_random_u32(&"wilderness_challenge") % 201  # 0~200
+	var discount := (880 + wave) / 1000.0  # 0.88 ~ 1.08
 	var skills: Array[Dictionary] = []
 	for skill: Dictionary in defs.realm_skills(npc_realm):
+		# 挑战守卫守护宝藏、不死不休（2026-08-09 用户指令）：不装备撤退技能。
+		if StringName(skill["effect_type"]) == &"retreat":
+			continue
 		skills.append({"skill_id": StringName(skill["skill_id"]), "cooldown_remaining": 0})
 	return {
 		"runtime_id": -1000 - int(challenge.get("difficulty", 0)),
 		"name": "挑战守卫·%s" % String(challenge.get("display_name", "试炼")),
 		"realm_id": String(npc_realm),
-		"max_hp": int(attrs["max_hp"]),
-		"current_hp": int(attrs["max_hp"]),
-		"attack": int(attrs["attack"]),
-		"defense": int(attrs["defense"]),
+		"max_hp": int(float(attrs["max_hp"]) * discount),
+		"current_hp": int(float(attrs["max_hp"]) * discount),
+		"attack": int(float(attrs["attack"]) * discount),
+		"defense": int(float(attrs["defense"]) * discount),
 		"speed": int(attrs["speed"]),
-		"max_mana": int(attrs["max_mana"]),
-		"current_mana": int(attrs["max_mana"]),
+		"max_mana": int(float(attrs["max_mana"]) * discount),
+		"current_mana": int(float(attrs["max_mana"]) * discount),
 		"mana_regen_per_tick": int(attrs["mana_regen_per_tick"]),
 		"skills": skills,
 		"is_incapacitated": false,
@@ -1176,7 +1605,7 @@ func _build_challenge_npc(world_state: WorldState, challenge: Dictionary) -> Dic
 
 func _combat_log_retreated(log: Array, character_runtime_id: int) -> bool:
 	for entry: Dictionary in log:
-		if int(entry.get("actor_id", 0)) == character_runtime_id and String(entry.get("msg", "")).contains("成功撤退"):
+		if int(entry.get("actor_id", 0)) == character_runtime_id and String(entry.get("msg", "")).contains("遁出战场"):
 			return true
 	return false
 
@@ -1215,6 +1644,13 @@ func _current_ready_step(decision: Variant) -> Variant:
 		if step.status == &"ready":
 			return step
 	return null
+
+
+func _has_active_plan_step(decision: Variant) -> bool:
+	for step: Variant in decision.rolling_plan_steps:
+		if step.status in [&"planned", &"ready", &"in_progress"]:
+			return true
+	return false
 
 
 func _is_job_for_current_plan(decision: Variant, job: Variant) -> bool:

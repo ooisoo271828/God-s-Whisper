@@ -63,6 +63,9 @@ func provide(world_state: WorldState, character: Variant, selected_issue: Varian
 			if configured_issue_type == &"issue_resource_bottleneck" and not _resource_candidate_applies(world_state, character, StringName(row["plan_step_kind"])):
 				continue
 			var special_cand: Dictionary = row.duplicate(true)
+			# 特殊议题策略是"对选中议题的直接回应"，必须获得议题聚焦加成（2=直接响应，评分器给专属加成），
+			# 否则会与常备策略同分竞技而被修炼/组织/社交策略碾压（挑战链断裂根因，2026-08-08）。
+			special_cand["issue_relevance"] = 2
 			special_cand["related_goal_runtime_id"] = selected_goal.runtime_id if selected_goal != null else 0
 			special_cand["source_issue_runtime_id"] = selected_issue.runtime_id
 			candidates.append(special_cand)

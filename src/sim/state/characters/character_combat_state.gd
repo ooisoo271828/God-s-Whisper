@@ -1,6 +1,8 @@
 class_name CharacterCombatState
 extends RefCounted
 
+const DETERMINISTIC_SORT := preload("res://src/sim/ordering/deterministic_sort.gd")
+
 ## 批次 7：角色战斗状态（技能解锁集 + 装备槽）
 ## 设计：装备格不分主动/被动，只有一个槽位上限（境界越高槽位越多，用户确认）；
 ##       槽位内装什么由 AI 自动装配（按技能 priority 取已解锁的前 N 个），手动配装留玩家循环。
@@ -21,7 +23,9 @@ func unlock_skill(skill_id: StringName) -> bool:
 	if unlocked_skill_ids.has(skill_id):
 		return false
 	unlocked_skill_ids.append(skill_id)
-	unlocked_skill_ids.sort()
+	# 必须用字典序排序：Godot 对 StringName 的 `<` 比的是驻留指针地址，
+	# 直接 .sort() 会让顺序随进程历史漂移，破坏存读档等价性。
+	DETERMINISTIC_SORT.string_names_in_place(unlocked_skill_ids)
 	version += 1
 	return true
 
@@ -32,18 +36,28 @@ func is_unlocked(skill_id: StringName) -> bool:
 
 ## 自动装配：按给定已排序的候选（priority 降序）重新装备到槽位上限。
 ## 传入的 candidates 必须已按优先装配顺序排好（由调用方从配置表按 priority 降序生成）。
-func reconfigure_slots(candidates: Array[StringName], limit: int) -> void:
+## 2026-08-09 战斗重构指令4：技能栏动态调整——调用方传入 keep_ids（本次要保留的旧技能集合，
+## 由调用方用随机流决定保留哪些），其余槽位从候选（新技能 priority 高）补齐，实现技能组合演化。
+func reconfigure_slots(candidates: Array[StringName], limit: int, keep_ids: Array[StringName] = []) -> void:
 	var new_limit: int = maxi(1, limit)
 	var changed: bool = new_limit != skill_slot_limit
 	skill_slot_limit = new_limit
 	var equipped: Array[StringName] = []
+	# 保留调用方指定的旧技能（必须在已解锁集合内）
+	for skill_id: StringName in keep_ids:
+		if equipped.size() >= skill_slot_limit:
+			break
+		if not unlocked_skill_ids.has(skill_id) or equipped.has(skill_id):
+			continue
+		equipped.append(skill_id)
+	# 补齐：从候选（新优先）中取未装备的，直至槽位满
 	for candidate: StringName in candidates:
 		if equipped.size() >= skill_slot_limit:
 			break
-		if not unlocked_skill_ids.has(candidate):
+		if equipped.has(candidate) or not unlocked_skill_ids.has(candidate):
 			continue
 		equipped.append(candidate)
-	equipped.sort()
+	DETERMINISTIC_SORT.string_names_in_place(equipped)
 	if equipped != equipped_skill_ids:
 		changed = true
 	equipped_skill_ids = equipped

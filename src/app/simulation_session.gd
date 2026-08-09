@@ -6,6 +6,7 @@ const SIMULATION_ORCHESTRATOR_SCRIPT := preload("res://src/sim/orchestration/sim
 const WORLD_SAVE_SERVICE_SCRIPT := preload("res://src/sim/persistence/world_save_service.gd")
 const SIMULATION_HEALTH_AUDIT_SERVICE_SCRIPT := preload("res://src/sim/diagnostics/simulation_health_audit_service.gd")
 const COMBAT_DEFINITION_SCRIPT := preload("res://src/sim/combat/combat_definition_service.gd")
+const ASSET_TRANSFER_SCRIPT := preload("res://src/sim/economy/asset_transfer_service.gd")
 const SGS := preload("res://src/sim/state/map/spatial_grid_service.gd")
 const DC := preload("res://src/sim/divine/divine_command.gd")
 const DIVINE_INTERVENTION_SERVICE_SCRIPT := preload("res://src/sim/divine/divine_intervention_service.gd")
@@ -41,6 +42,7 @@ func initialize(world_seed: int = 0) -> Array[String]:
 		_world_state.initialize(world_seed, _config_catalog.data_version, _config_catalog.manifest_hash)
 		_world_state.combat_enabled = true  # 真实模拟开启自动战斗（固定场景测试直接用 WorldState 则保持关闭）
 		_world_state.combat_service.set_definitions(COMBAT_DEFINITION_SCRIPT.new(_config_catalog))
+		_world_state.combat_service.set_assets(ASSET_TRANSFER_SCRIPT.new(_config_catalog))
 		errors.append_array(WORLD_BOOTSTRAP_SERVICE_SCRIPT.new().bootstrap(_world_state, _config_catalog))
 	if errors.is_empty():
 		_command_processor = CommandProcessor.new(_world_state)
@@ -88,6 +90,7 @@ func load_game(path: String) -> Array[String]:
 	_world_state = restored_world
 	_world_state.combat_enabled = true  # 真实模拟读档后保持自动战斗开启
 	_world_state.combat_service.set_definitions(COMBAT_DEFINITION_SCRIPT.new(catalog))
+	_world_state.combat_service.set_assets(ASSET_TRANSFER_SCRIPT.new(catalog))
 	_command_processor = CommandProcessor.new(_world_state)
 	_orchestrator = SIMULATION_ORCHESTRATOR_SCRIPT.new(_world_state, _calendar_service, _config_catalog)
 	_query_service = QueryService.new(_world_state, _calendar_service, _config_catalog)
@@ -317,6 +320,10 @@ func get_location_detail(location_runtime_id: int) -> RefCounted:
 
 func get_character_summaries() -> Array[RefCounted]:
 	return _query_service.get_character_summaries()
+
+
+func get_alive_character_count() -> int:
+	return _query_service.get_alive_character_count()
 
 
 func get_character_detail(character_runtime_id: int) -> RefCounted:

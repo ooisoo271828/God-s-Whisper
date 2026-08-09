@@ -57,7 +57,26 @@ func run() -> Array[String]:
 
 	var session_world: WorldState = session.get_world_state_reference()
 	var loaded_world: WorldState = loaded.get_world_state_reference()
-	_expect_true(failures, session_world.combat_service.to_canonical_array().size() > 0, "生命周期回归样本必须实际包含战斗实例。")
+	# 战斗真实发生（含挑战战斗）的代理指标：挑战战斗 resolve_challenge_combat 是一次性快进结算、
+	# 设计上不落常驻 _instances（combat_service 注释明说），因此不能再用 to_canonical_array()
+	# 判"是否发生过战斗"——否则结算前置把行为从"遭遇战"推向"定点挑战"后该断言会假阴性。
+	# 改用挑战作业结果码：victory / failed_* 必经战斗结算；retreated / definition_missing 不算。
+	var combat_happened: bool = session_world.combat_service.to_canonical_array().size() > 0
+	if not combat_happened:
+		for runtime_id: int in session_world.characters.get_runtime_ids():
+			var character: Variant = session_world.characters.get_character(runtime_id)
+			if character == null:
+				continue
+			for job: Variant in character.decision_state.jobs:
+				if job.job_type != &"wilderness_challenge":
+					continue
+				var result_code := String(job.result_code)
+				if result_code.begins_with("challenge_victory") or result_code.begins_with("challenge_failed"):
+					combat_happened = true
+					break
+			if combat_happened:
+				break
+	_expect_true(failures, combat_happened, "生命周期回归样本必须实际包含战斗实例。")
 	var session_world_weak: WeakRef = weakref(session_world)
 	var loaded_world_weak: WeakRef = weakref(loaded_world)
 	session_world = null

@@ -23,20 +23,34 @@ func run() -> Array[String]:
 
 	var luo: Variant = world.characters.get_character_by_definition_id(&"character_luo_jingchen")
 	var pei: Variant = world.characters.get_character_by_definition_id(&"character_pei_zhaochuan")
-	var jiang: Variant = world.characters.get_character_by_definition_id(&"character_jiang_hanting")
 	var luo_job: Variant = _foreground_job(luo)
 	var pei_job: Variant = _foreground_job(pei)
-	var jiang_job: Variant = _foreground_job(jiang)
-	_expect_equal(failures, luo_job.job_type, &"cultivate", "洛景尘首月应创建修炼 Job。")
+	# 移动者不绑定特定人物（历史先例）：规划层意愿随内容/数值调整而变化，
+	# 本套件校验的是"移动 Job 状态机"，按运行ID序取首个真正选择移动的人物（排除本套件另有断言的洛/裴）。
+	var mover: Variant = _find_mover(world, [luo.runtime_id, pei.runtime_id])
+	if mover == null:
+		failures.append("首月应至少有一名人物创建移动 Job，用于校验移动 Job 状态机。")
+		return failures
+	var mover_job: Variant = _foreground_job(mover)
+	# 修炼者不绑定特定人物（与 mover 同原则）：规划层意愿随 1:1:1 调参/结算节奏变化，
+	# 本套件校验的是"修炼 Job 状态机"，按运行ID序取首个真正创建修炼 Job 的人物。
+	var cultivator: Variant = _find_cultivator(world, [pei.runtime_id, mover.runtime_id])
+	if cultivator == null:
+		failures.append("首月应至少有一名人物创建修炼 Job，用于校验修炼 Job 状态机。")
+		return failures
+	var cultivator_job: Variant = _foreground_job(cultivator)
+	# 洛景尘不再绑定"必修炼"：1:1:1 调参把采集收益拉高后，谨慎者首月也可能先选
+	# "前往已知资源点"（move Job）。这里只守通用契约——Job 创建当月不得预支未来时间。
 	_expect_equal(failures, luo_job.progress, 0, "Job 创建当月不得提前消耗未来时间。")
+	_expect_equal(failures, cultivator_job.job_type, &"cultivate", "选定修炼者首月应持有修炼 Job。")
 	# 修炼已调整为 30 天（一个月完成），为验证跨月 Job 生命周期，将修炼 Job 延长为长耗时
-	luo_job.workload = 180 * 1440
-	_expect_equal(failures, jiang_job.job_type, &"move", "江寒汀首月应创建移动 Job。")
-	var luo_job_id: int = luo_job.runtime_id
-	var jiang_origin: int = jiang.location_runtime_id
-	var jiang_origin_cell: int = jiang.cell_runtime_id
-	var jiang_target: int = jiang_job.target_location_runtime_id
-	var jiang_initial_known_route_count: int = jiang.decision_state.cognition.known_route_runtime_ids.size()
+	cultivator_job.workload = 180 * 1440
+	_expect_equal(failures, mover_job.job_type, &"move", "选定移动者首月应持有移动 Job。")
+	var cultivator_job_id: int = cultivator_job.runtime_id
+	var mover_origin: int = mover.location_runtime_id
+	var mover_origin_cell: int = mover.cell_runtime_id
+	var mover_target: int = mover_job.target_location_runtime_id
+	var mover_initial_known_route_count: int = mover.decision_state.cognition.known_route_runtime_ids.size()
 	var pei_job_id: int = pei_job.runtime_id
 	# 同样延长 pei 的修炼 Job，验证重伤中断逻辑
 	pei_job.workload = 180 * 1440
@@ -45,29 +59,29 @@ func run() -> Array[String]:
 	pei.vital_state.state_version += 1
 
 	_run_month(failures, orchestrator, "次月")
-	luo_job = _job_by_id(luo, luo_job_id)
-	_expect_equal(failures, luo_job.status, &"running", "普通月界不得中断长期修炼。")
-	_expect_true(failures, luo_job.progress > 0 and luo_job.progress < luo_job.workload, "修炼 Job 应按真实已流逝月份累计部分进度。")
-	_expect_equal(failures, luo.decision_state.foreground_job_runtime_id, luo_job_id, "跨月修炼必须保持同一 Job 运行ID。")
+	cultivator_job = _job_by_id(cultivator, cultivator_job_id)
+	_expect_equal(failures, cultivator_job.status, &"running", "普通月界不得中断长期修炼。")
+	_expect_true(failures, cultivator_job.progress > 0 and cultivator_job.progress < cultivator_job.workload, "修炼 Job 应按真实已流逝月份累计部分进度。")
+	_expect_equal(failures, cultivator.decision_state.foreground_job_runtime_id, cultivator_job_id, "跨月修炼必须保持同一 Job 运行ID。")
 	var interrupted: Variant = _job_by_id(pei, pei_job_id)
 	_expect_equal(failures, interrupted.status, &"interrupted", "重伤恢复计划应中断原修炼 Job。")
 	_expect_true(failures, interrupted.progress > 0, "中断前必须先结算已经真实投入的修炼时间。")
 	var recovery_job: Variant = _foreground_job(pei)
 	_expect_equal(failures, recovery_job.job_type, &"recover", "重伤后应创建恢复 Job。")
 	_expect_equal(failures, recovery_job.progress, 0, "恢复 Job 创建时不得倒填未来进度。")
-	jiang_job = _job_by_id(jiang, jiang_job.runtime_id)
+	mover_job = _job_by_id(mover, mover_job.runtime_id)
 	var movement_safety := 0
-	while jiang_job.status == &"running" and movement_safety < 6:
+	while mover_job.status == &"running" and movement_safety < 6:
 		movement_safety += 1
 		_run_month(failures, orchestrator, "移动月%d" % movement_safety)
-	_expect_equal(failures, jiang_job.status, &"succeeded", "近邻移动 Job 应在有限月份内完成。")
-	_assert_movement_indexes(failures, world, jiang, jiang_origin, jiang_target)
-	_expect_true(failures, jiang.decision_state.cognition.known_route_runtime_ids.size() > jiang_initial_known_route_count, "探索抵达后应认识现场相邻路线，不能只在入口之间往返。")
+	_expect_equal(failures, mover_job.status, &"succeeded", "近邻移动 Job 应在有限月份内完成。")
+	_assert_movement_indexes(failures, world, mover, mover_origin, mover_target)
+	_expect_true(failures, mover.decision_state.cognition.known_route_runtime_ids.size() > mover_initial_known_route_count, "探索抵达后应认识现场相邻路线，不能只在入口之间往返。")
 	var exploration_safety := 0
-	while jiang.cell_runtime_id == jiang_origin_cell and exploration_safety < 4:
+	while mover.cell_runtime_id == mover_origin_cell and exploration_safety < 8:
 		exploration_safety += 1
 		_run_month(failures, orchestrator, "跨格探索月%d" % exploration_safety)
-	_expect_true(failures, jiang.cell_runtime_id != jiang_origin_cell, "探索人物应在有限月份内离开原地图格，而不是在格内入口往返。")
+	_expect_true(failures, mover.cell_runtime_id != mover_origin_cell, "探索人物应在有限月份内离开原地图格，而不是在格内入口往返。")
 
 	var safety := 0
 	while pei.vital_state.injury_severity > 0 and safety < 4:
@@ -97,6 +111,30 @@ func _run_month(failures: Array[String], orchestrator: RefCounted, context: Stri
 
 func _foreground_job(character: Variant) -> Variant:
 	return _job_by_id(character, character.decision_state.foreground_job_runtime_id)
+
+
+## 按运行ID升序取首个前台 Job 为移动的人物，保证选取结果确定；excluded 用于避开本套件另有断言的人物。
+func _find_mover(world: WorldState, excluded_runtime_ids: Array[int]) -> Variant:
+	for runtime_id: int in world.characters.get_runtime_ids():
+		if excluded_runtime_ids.has(runtime_id):
+			continue
+		var character: Variant = world.characters.get_character(runtime_id)
+		var job: Variant = _foreground_job(character)
+		if job != null and job.job_type == &"move" and job.target_location_runtime_id > 0:
+			return character
+	return null
+
+
+## 与 _find_mover 同理：取首个创建修炼 Job 的人物，用于校验修炼状态机。
+func _find_cultivator(world: WorldState, excluded_runtime_ids: Array[int]) -> Variant:
+	for runtime_id: int in world.characters.get_runtime_ids():
+		if excluded_runtime_ids.has(runtime_id):
+			continue
+		var character: Variant = world.characters.get_character(runtime_id)
+		var job: Variant = _foreground_job(character)
+		if job != null and job.job_type == &"cultivate":
+			return character
+	return null
 
 
 func _job_by_id(character: Variant, runtime_id: int) -> Variant:

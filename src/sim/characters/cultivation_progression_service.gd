@@ -1,6 +1,8 @@
 class_name CultivationProgressionService
 extends RefCounted
 
+const DETERMINISTIC_SORT := preload("res://src/sim/ordering/deterministic_sort.gd")
+
 const JOB_SCRIPT := preload("res://src/sim/state/characters/character_job_state.gd")
 const ITEM_SCRIPT := preload("res://src/sim/state/items/world_item_state.gd")
 const DEATH_SCRIPT := preload("res://src/sim/characters/character_death_service.gd")
@@ -147,7 +149,8 @@ func _complete_study(world_state: WorldState, character: Variant, job: Variant) 
 		job.resolution_audit = {"chapter_id": String(chapter_id), "roll": roll, "success_percent": 90}
 		return _result(false, &"technique_learning_failed", character.runtime_id, job.runtime_id)
 	character.cultivation_state.mastered_chapter_ids.append(chapter_id)
-	character.cultivation_state.mastered_chapter_ids.sort()
+	# StringName 默认排序比的是驻留指针地址，会随进程历史漂移；必须按字典序。
+	DETERMINISTIC_SORT.string_names_in_place(character.cultivation_state.mastered_chapter_ids)
 	character.cultivation_state.state_version += 1
 	# 批次7：掌握功法章节 → 若该功法有绑定战斗技能则解锁并重装备
 	if _combat_state != null:
@@ -231,7 +234,7 @@ func _complete_breakthrough(world_state: WorldState, character: Variant, job: Va
 	payload["progress_lost"] = lost_progress
 	payload["loss_ratio_percent"] = int(loss_ratio * 100)
 	_record_progression(character, world_state, &"breakthrough_failed", payload)
-	if job.job_type == &"realm_breakthrough" and rank >= 3 and roll >= 95:
+	if job.job_type == &"realm_breakthrough" and rank >= 2 and roll >= 95:
 		var death_result: Dictionary = _death.settle_death(world_state, character.runtime_id, &"realm_breakthrough_failed_fatal", job.runtime_id)
 		return {"succeeded": false, "result_code": &"realm_breakthrough_failed_fatal", "event_specs": death_result.get("event_specs", [])}
 	return _result(false, &"breakthrough_failed_injured", character.runtime_id, job.runtime_id, payload)

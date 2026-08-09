@@ -14,6 +14,10 @@ var is_primary: bool = false
 var content_tags: Array[StringName] = []
 var route_runtime_ids: Array[int] = []
 var character_runtime_ids: Array[int] = []
+# 节点经济（掉落池重做）：群组绑定、剩余可成功执行次数、枯竭冷却到期月。
+var node_group_id: StringName = &""
+var remaining_uses: int = 0          # 0 = 枯竭
+var depleted_until_month: int = -1   # -1 = 未枯竭
 
 
 func to_canonical_dict() -> Dictionary:
@@ -32,9 +36,12 @@ func to_canonical_dict() -> Dictionary:
 		"character_runtime_ids": characters,
 		"content_tags": tags,
 		"definition_id": String(definition_id),
+		"depleted_until_month": depleted_until_month,
 		"display_name": display_name,
 		"is_primary": is_primary,
 		"location_type": String(location_type),
+		"node_group_id": String(node_group_id),
+		"remaining_uses": remaining_uses,
 		"route_runtime_ids": routes,
 		"runtime_id": runtime_id,
 	}

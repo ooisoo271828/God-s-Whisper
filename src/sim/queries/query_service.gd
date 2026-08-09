@@ -250,6 +250,15 @@ func get_character_summaries() -> Array[RefCounted]:
 	return result
 
 
+func get_alive_character_count() -> int:
+	var result := 0
+	for runtime_id: int in _world_state.characters.get_runtime_ids():
+		var character: Variant = _world_state.characters.get_character(runtime_id)
+		if character != null and character.life_state == &"alive":
+			result += 1
+	return result
+
+
 func get_character_detail(character_runtime_id: int) -> RefCounted:
 	var character := _find_by_runtime_id(_world_state.characters.to_canonical_array(), character_runtime_id)
 	if character.is_empty():
@@ -949,7 +958,8 @@ func _job_result_display(result: StringName) -> String:
 		&"cultivation_cycle_completed": return "修炼周期完成"
 		&"basic_resource_gathered": return "资源获取完成"
 		&"social_interaction_completed": return "社交完成"
-		&"information_action_completed": return "信息整理完成"
+		&"information_action_completed": return "打听到新消息"
+		&"information_nothing_new": return "打听无所获"
 		&"routine_completed": return "日常行动完成"
 		&"fallback_routine_completed": return "保底日常完成"
 		&"owner_died": return "人物死亡而取消"

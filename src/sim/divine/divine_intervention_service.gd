@@ -1,6 +1,8 @@
 class_name DivineInterventionService
 extends RefCounted
 
+const DETERMINISTIC_SORT := preload("res://src/sim/ordering/deterministic_sort.gd")
+
 ## 神灵干预结算服务
 ## 负责：可投放物品库读取、两类干预的合法性校验、队列入队、以及下月 start_month 时应用 pending 命令。
 ## 设计原则（MVP 总纲 §6.11 / 神灵干预文档）：
@@ -31,7 +33,8 @@ func get_droppable_item_definition_ids() -> Array[StringName]:
 		var did: String = row.get("item_definition_id", "")
 		if not did.is_empty():
 			result.append(StringName(did))
-	result.sort()
+	# StringName 默认排序比的是驻留指针地址，会随进程历史漂移；必须按字典序。
+	DETERMINISTIC_SORT.string_names_in_place(result)
 	return result
 
 

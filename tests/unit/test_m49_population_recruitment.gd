@@ -16,37 +16,58 @@ func run() -> Array[String]:
 	if not calendar_errors.is_empty(): return ["M4.9历法加载失败。"]
 	var five_year_months: int = calendar.get_month_count_before_year(5)
 	_expect_equal(failures, five_year_months, 62, "首次补员边界必须来自真实历法五年，而非固定60个月。")
-	var first: Dictionary = _world(catalog, 4909)
-	var second: Dictionary = _world(catalog, 4909)
-	if not first.errors.is_empty() or not second.errors.is_empty(): return ["M4.9建局失败。"]
-	var before_count: int = first.world.characters.get_count()
-	_advance_to_year(first.world, calendar, 5)
-	_advance_to_year(second.world, calendar, 5)
-	var first_service := RECRUITMENT_SCRIPT.new(catalog, calendar)
-	var second_service := RECRUITMENT_SCRIPT.new(catalog, calendar)
-	var first_result: Dictionary = first_service.settle_due_batches(first.world)
-	var second_result: Dictionary = second_service.settle_due_batches(second.world)
-	var first_ids: Array = first_result.get("created_character_runtime_ids", [])
-	var second_ids: Array = second_result.get("created_character_runtime_ids", [])
-	_expect(failures, first_ids.size() >= 1 and first_ids.size() <= 2, "32—48人口档每五年只能缓慢生成1—2名新人。")
-	_expect_equal(failures, first.world.characters.get_count(), before_count + first_ids.size(), "补员必须进入人物权威集合。")
-	_expect_equal(failures, first.world.last_recruitment_batch_absolute_year, 5, "补员水位必须记录已结算绝对年份。")
-	_expect_equal(failures, first.world.recruitment_batch_count, 1, "五年边界只能结算一个批次。")
-	_expect_equal(failures, _newcomer_canonical(first.world, first_ids), _newcomer_canonical(second.world, second_ids), "相同种子同一五年边界必须生成完全相同的新人。")
-	var repeated: Dictionary = first_service.settle_due_batches(first.world)
-	_expect(failures, repeated.get("created_character_runtime_ids", []).is_empty() and first.world.characters.get_count() == before_count + first_ids.size(), "同一边界重复调用不得重复补员。")
-	for raw_id: Variant in first_ids:
-		var newcomer: Variant = first.world.characters.get_character(int(raw_id))
-		_expect(failures, newcomer != null and newcomer.realm_definition_id == &"realm_fetal_breath" and newcomer.cultivation_state.remaining_lifespan_sim_ticks > 0, "新人必须具有稳定身份、年龄、胎息境界和剩余寿元。")
-		_expect(failures, newcomer.organization_runtime_id == 0, "默认世界宗门无可接纳缺口时，新人必须允许以无组织身份进入。")
-	var save := SAVE_SCRIPT.new(); var restored: Dictionary = save.restore_from_envelope(save.create_envelope(first.world, catalog), catalog)
-	_expect(failures, restored.get("errors", []).is_empty(), "补员水位与动态人物必须可存档恢复：%s" % str(restored.get("errors", [])))
-	if restored.get("errors", []).is_empty():
-		_expect_equal(failures, StateHashService.new().calculate(restored.world_state, catalog), StateHashService.new().calculate(first.world, catalog), "补员后存读档必须保持权威哈希。")
+	_test_dynamic_fill(failures, catalog, calendar)
+	_test_emergency_floor(failures, catalog, calendar)
+	_test_zero_deficit(failures, catalog, calendar)
 	_test_organization_admission(failures, catalog, calendar)
 	_test_population_bands(failures, catalog, calendar)
 	_test_orchestrator_and_feed(failures, five_year_months)
 	return failures
+
+
+# 主路径：动态补齐按“目标−存活”缺口，确定性可复现。
+func _test_dynamic_fill(failures: Array[String], catalog: ConfigCatalog, calendar: CalendarService) -> void:
+	var a: Dictionary = _world(catalog, 4909)
+	var b: Dictionary = _world(catalog, 4909)
+	if not a.errors.is_empty() or not b.errors.is_empty(): failures.append("M4.9建局失败。"); return
+	_kill_n(a.world, 20); _kill_n(b.world, 20)
+	_trigger(a.world, calendar, 3); _trigger(b.world, calendar, 3)
+	var sa := RECRUITMENT_SCRIPT.new(catalog, calendar)
+	var sb := RECRUITMENT_SCRIPT.new(catalog, calendar)
+	var ra: Dictionary = sa.settle_due_batches(a.world)
+	var rb: Dictionary = sb.settle_due_batches(b.world)
+	var ca: int = ra.get("created_character_runtime_ids", []).size()
+	var cb: int = rb.get("created_character_runtime_ids", []).size()
+	# 40 - 20 = 20 存活；缺口 20；补齐 60% -> 12。
+	_expect_equal(failures, ca, 12, "动态补齐：存活20、缺口20、补齐60%应得12名新人。")
+	_expect_equal(failures, cb, 12, "相同种子必须确定性一致。")
+	_expect_equal(failures, _newcomer_canonical(a.world, ra["created_character_runtime_ids"]), _newcomer_canonical(b.world, rb["created_character_runtime_ids"]), "相同种子同一边界必须生成完全相同的新人。")
+	# 存读档权威哈希一致（关键聚合：水位+动态人物进入 canonical）。
+	var save := SAVE_SCRIPT.new()
+	var restored: Dictionary = save.restore_from_envelope(save.create_envelope(a.world, catalog), catalog)
+	_expect(failures, restored.get("errors", []).is_empty(), "补员后动态人物必须可存档恢复：%s" % str(restored.get("errors", [])))
+	if restored.get("errors", []).is_empty():
+		_expect_equal(failures, StateHashService.new().calculate(restored.world_state, catalog), StateHashService.new().calculate(a.world, catalog), "补员后存读档必须保持权威哈希。")
+
+
+# 濒危保底：存活跌破 floor 时至少补齐 emergency_min。
+func _test_emergency_floor(failures: Array[String], catalog: ConfigCatalog, calendar: CalendarService) -> void:
+	var w: Dictionary = _world(catalog, 4911)
+	if not w.errors.is_empty(): failures.append("M4.9建局失败。"); return
+	_kill_n(w.world, 32)  # 存活 8，低于 emergency_population_floor(12)
+	_trigger(w.world, calendar, 3)
+	var result: Dictionary = RECRUITMENT_SCRIPT.new(catalog, calendar).settle_due_batches(w.world)
+	# 缺口 32，补齐 60% -> 19.2 向上取整 20，单批上限 14；emergency_min 6 -> max(14,6)=14。
+	_expect_equal(failures, result.get("created_character_runtime_ids", []).size(), 14, "濒危保底：存活8时单批应补齐至14（受单批上限约束）。")
+
+
+# 零缺口：已满员则不再补员。
+func _test_zero_deficit(failures: Array[String], catalog: ConfigCatalog, calendar: CalendarService) -> void:
+	var w: Dictionary = _world(catalog, 4913)
+	if not w.errors.is_empty(): failures.append("M4.9建局失败。"); return
+	_trigger(w.world, calendar, 3)
+	var result: Dictionary = RECRUITMENT_SCRIPT.new(catalog, calendar).settle_due_batches(w.world)
+	_expect_equal(failures, result.get("created_character_runtime_ids", []).size(), 0, "零缺口（满员）时不得补员。")
 
 
 func _test_organization_admission(failures: Array[String], catalog: ConfigCatalog, calendar: CalendarService) -> void:
@@ -59,7 +80,7 @@ func _test_organization_admission(failures: Array[String], catalog: ConfigCatalo
 			removed_member = world.characters.get_character(member_id); break
 	DEATH_SCRIPT.new().settle_death(world, removed_member.runtime_id, &"acceptance_population_gap")
 	taiheng.resources["immortal_rice_units"] = 100; taiheng.resources["immortal_qi_units"] = 100
-	_advance_to_year(world, calendar, 5)
+	_trigger(world, calendar, 3)
 	var result: Dictionary = RECRUITMENT_SCRIPT.new(catalog, calendar).settle_due_batches(world)
 	var joined: Variant = null
 	for raw_id: Variant in result.get("created_character_runtime_ids", []):
@@ -82,21 +103,22 @@ func _test_population_bands(failures: Array[String], catalog: ConfigCatalog, cal
 	_expect_equal(failures, service._population_band(32), "stable", "32人必须进入稳定人口档。")
 	_expect_equal(failures, service._population_band(48), "stable", "48人仍应处于稳定人口档。")
 	_expect_equal(failures, service._population_band(49), "high", "49人以上必须进入高人口负反馈档。")
-	var rules: Array[Dictionary] = catalog.get_csv_rows(&"recruitment_rules")
-	_expect(failures, int(rules[0]["low_max_newcomers"]) < 32 and int(rules[0]["high_max_newcomers"]) == 0, "低人口档不得瞬间补满，高人口档不得继续固定大量补员。")
 
 
 func _test_orchestrator_and_feed(failures: Array[String], five_year_months: int) -> void:
 	var session := SimulationSession.new(); var errors: Array[String] = session.initialize(4929)
 	if not errors.is_empty(): failures.append("M4.9编排集成会话初始化失败。"); return
 	var controller := RUN_CONTROLLER_SCRIPT.new(session)
-	for month: int in range(five_year_months + 1):
+	var calendar := CalendarService.new(); calendar.load_default_tables()
+	var nine_year_months: int = calendar.get_month_count_before_year(9)
+	for month: int in range(nine_year_months + 1):
 		var results: Array[CommandExecutionResult] = controller.run_to_next_month_boundary()
-		if results.is_empty() or not results[-1].is_accepted(): failures.append("M4.9五年编排推进失败。"); return
-	_expect(failures, session.get_character_summaries().size() > 40, "正式六阶段编排必须在真实五年边界执行补员。")
+		if results.is_empty() or not results[-1].is_accepted(): failures.append("M4.9九年编排推进失败。"); return
+	_expect(failures, session.get_character_summaries().size() >= 40, "正式六阶段编排下人口不得崩塌（含死亡与动态补齐）。")
 	var event_types: Array[StringName] = []
-	for entry: Dictionary in session.get_world_event_feed(1000).entries: event_types.append(StringName(entry.get("event_type", "")))
-	_expect(failures, event_types.has(&"recruitment_batch_completed") and event_types.has(&"newcomer_entered_world"), "补员批次与新人进入必须进入重要世界要闻。")
+	for entry: Dictionary in session.get_world_event_feed(2000).entries: event_types.append(StringName(entry.get("event_type", "")))
+	_expect(failures, event_types.has(&"recruitment_batch_completed"), "补员批次必须接入六阶段流水线并进入重要世界要闻。")
+	_expect(failures, event_types.has(&"newcomer_entered_world"), "存在人口缺口时，补员必须经由流水线真实生成新人。")
 
 
 func _world(catalog: ConfigCatalog, seed: int) -> Dictionary:
@@ -104,8 +126,22 @@ func _world(catalog: ConfigCatalog, seed: int) -> Dictionary:
 	return {"world": world, "errors": BOOTSTRAP_SCRIPT.new().bootstrap(world, catalog)}
 
 
-func _advance_to_year(world: WorldState, calendar: CalendarService, year_index: int) -> void:
-	var target: int = calendar.sim_tick_at_lunar_date(0, year_index, 1, false, 1)
+func _kill_n(world: WorldState, n: int) -> void:
+	var managers := {}
+	for org_id: int in world.organizations.get_runtime_ids():
+		var org: Variant = world.organizations.get_organization(org_id)
+		if org != null: managers[org.manager_character_runtime_id] = true
+	var killed := 0
+	for rid: Variant in world.characters.get_runtime_ids():
+		if killed >= n: break
+		if managers.has(int(rid)): continue
+		DEATH_SCRIPT.new().settle_death(world, int(rid), &"lifespan_exhausted")
+		killed += 1
+
+
+func _trigger(world: WorldState, calendar: CalendarService, year: int) -> void:
+	world.last_recruitment_batch_absolute_year = 0
+	var target: int = calendar.sim_tick_at_lunar_date(0, year, 1, false, 1)
 	world.sim_clock.advance_by(target - world.absolute_sim_tick)
 
 

@@ -2,7 +2,7 @@ extends RefCounted
 
 const ALLOWED_ABUNDANCE: Array[String] = ["poor", "normal", "rich"]
 const ALLOWED_LOCATION_TYPES: Array[String] = [
-	"travel_anchor", "organization_base", "neutral_hub", "ruin", "resource_site", "challenge_site",
+	"travel_anchor", "organization_base", "ruin", "resource_site", "challenge_site",
 ]
 const PERSONALITY_DIMENSIONS: Array[String] = [
 	"risk_taking", "ambition", "time_preference", "promise_keeping", "harm_attitude", "suspicion",
@@ -59,7 +59,8 @@ static func validate(document: Variant, catalog: ConfigCatalog) -> Array[String]
 
 	var cells := _require_array(root, "cells", 64, errors)
 	var locations := _require_array(root, "locations", 115, errors)
-	var routes := _require_array(root, "routes", 163, errors)
+	# 171 = 原163条 + DEC-002批D2新增的8条「宗门基地直连采集/挑战点」路线。
+	var routes := _require_array(root, "routes", 171, errors)
 	var organizations := _require_array(root, "organizations", 4, errors)
 	var characters := _require_array(root, "characters", 40, errors)
 	var initial_items := _require_array(root, "initial_items", 5, errors)

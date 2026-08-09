@@ -1076,41 +1076,41 @@
     {
       "location_id": "location_four_way_post",
       "cell_id": "cell_x3_y3",
-      "location_type": "neutral_hub",
+      "location_type": "travel_anchor",
       "display_name": "四方驿",
       "is_primary": false,
       "content_tags": [
-        "neutral_hub"
+        "travel_anchor"
       ]
     },
     {
       "location_id": "location_cloudbreak_pass",
       "cell_id": "cell_x4_y2",
-      "location_type": "neutral_hub",
+      "location_type": "travel_anchor",
       "display_name": "断云关",
       "is_primary": false,
       "content_tags": [
-        "neutral_hub"
+        "travel_anchor"
       ]
     },
     {
       "location_id": "location_south_marsh_market",
       "cell_id": "cell_x3_y6",
-      "location_type": "neutral_hub",
+      "location_type": "travel_anchor",
       "display_name": "南泽集",
       "is_primary": false,
       "content_tags": [
-        "neutral_hub"
+        "travel_anchor"
       ]
     },
     {
       "location_id": "location_mirror_river_ferry",
       "cell_id": "cell_x5_y4",
-      "location_type": "neutral_hub",
+      "location_type": "travel_anchor",
       "display_name": "镜河渡",
       "is_primary": false,
       "content_tags": [
-        "neutral_hub"
+        "travel_anchor"
       ]
     },
     {
@@ -1133,7 +1133,8 @@
         "future_resource",
         "future_challenge",
         "resource_tier_a"
-      ]
+      ],
+      "node_group_id": "resource_a_eye"
     },
     {
       "location_id": "location_burning_wind_platform",
@@ -1144,7 +1145,8 @@
       "content_tags": [
         "future_challenge",
         "challenge_tier_a"
-      ]
+      ],
+      "node_group_id": "challenge_a_beast"
     },
     {
       "location_id": "location_hanyuan_pool",
@@ -1155,7 +1157,8 @@
       "content_tags": [
         "future_hanyuan_path",
         "resource_tier_a"
-      ]
+      ],
+      "node_group_id": "resource_a_meteor"
     },
     {
       "location_id": "location_challenge_a_x0_y7",
@@ -1168,7 +1171,8 @@
         "wilderness_content"
       ],
       "subgrid_x": 4,
-      "subgrid_y": 39
+      "subgrid_y": 39,
+      "node_group_id": "challenge_a_ruin"
     },
     {
       "location_id": "location_challenge_a_x6_y7",
@@ -1181,7 +1185,8 @@
         "wilderness_content"
       ],
       "subgrid_x": 34,
-      "subgrid_y": 39
+      "subgrid_y": 39,
+      "node_group_id": "challenge_a_beast"
     },
     {
       "location_id": "location_challenge_b_x0_y0",
@@ -1194,7 +1199,8 @@
         "wilderness_content"
       ],
       "subgrid_x": 4,
-      "subgrid_y": 4
+      "subgrid_y": 4,
+      "node_group_id": "challenge_b_beast"
     },
     {
       "location_id": "location_challenge_b_x0_y3",
@@ -1207,7 +1213,8 @@
         "wilderness_content"
       ],
       "subgrid_x": 4,
-      "subgrid_y": 19
+      "subgrid_y": 19,
+      "node_group_id": "challenge_b_ruin"
     },
     {
       "location_id": "location_challenge_b_x3_y3",
@@ -1220,7 +1227,8 @@
         "wilderness_content"
       ],
       "subgrid_x": 19,
-      "subgrid_y": 19
+      "subgrid_y": 19,
+      "node_group_id": "challenge_b_beast"
     },
     {
       "location_id": "location_challenge_b_x3_y6",
@@ -1233,7 +1241,8 @@
         "wilderness_content"
       ],
       "subgrid_x": 19,
-      "subgrid_y": 34
+      "subgrid_y": 34,
+      "node_group_id": "challenge_b_ruin"
     },
     {
       "location_id": "location_challenge_b_x4_y0",
@@ -1246,7 +1255,8 @@
         "wilderness_content"
       ],
       "subgrid_x": 24,
-      "subgrid_y": 4
+      "subgrid_y": 4,
+      "node_group_id": "challenge_b_beast"
     },
     {
       "location_id": "location_challenge_b_x5_y4",
@@ -1259,7 +1269,8 @@
         "wilderness_content"
       ],
       "subgrid_x": 29,
-      "subgrid_y": 24
+      "subgrid_y": 24,
+      "node_group_id": "challenge_b_ruin"
     },
     {
       "location_id": "location_challenge_c_x1_y0",
@@ -1272,7 +1283,8 @@
         "wilderness_content"
       ],
       "subgrid_x": 9,
-      "subgrid_y": 4
+      "subgrid_y": 4,
+      "node_group_id": "challenge_c_beast"
     },
     {
       "location_id": "location_challenge_c_x1_y2",
@@ -1285,7 +1297,8 @@
         "wilderness_content"
       ],
       "subgrid_x": 9,
-      "subgrid_y": 14
+      "subgrid_y": 14,
+      "node_group_id": "challenge_c_ruin"
     },
     {
       "location_id": "location_challenge_c_x1_y4",
@@ -1298,7 +1311,8 @@
         "wilderness_content"
       ],
       "subgrid_x": 9,
-      "subgrid_y": 24
+      "subgrid_y": 24,
+      "node_group_id": "challenge_c_beast"
     },
     {
       "location_id": "location_challenge_c_x2_y5",
@@ -1311,7 +1325,8 @@
         "wilderness_content"
       ],
       "subgrid_x": 14,
-      "subgrid_y": 29
+      "subgrid_y": 29,
+      "node_group_id": "challenge_c_ruin"
     },
     {
       "location_id": "location_challenge_c_x2_y7",
@@ -1324,7 +1339,8 @@
         "wilderness_content"
       ],
       "subgrid_x": 14,
-      "subgrid_y": 39
+      "subgrid_y": 39,
+      "node_group_id": "challenge_c_beast"
     },
     {
       "location_id": "location_challenge_c_x4_y5",
@@ -1337,7 +1353,8 @@
         "wilderness_content"
       ],
       "subgrid_x": 24,
-      "subgrid_y": 29
+      "subgrid_y": 29,
+      "node_group_id": "challenge_c_ruin"
     },
     {
       "location_id": "location_challenge_c_x4_y7",
@@ -1350,7 +1367,8 @@
         "wilderness_content"
       ],
       "subgrid_x": 24,
-      "subgrid_y": 39
+      "subgrid_y": 39,
+      "node_group_id": "challenge_c_beast"
     },
     {
       "location_id": "location_challenge_c_x5_y2",
@@ -1363,7 +1381,8 @@
         "wilderness_content"
       ],
       "subgrid_x": 29,
-      "subgrid_y": 14
+      "subgrid_y": 14,
+      "node_group_id": "challenge_c_ruin"
     },
     {
       "location_id": "location_challenge_c_x5_y6",
@@ -1376,7 +1395,8 @@
         "wilderness_content"
       ],
       "subgrid_x": 29,
-      "subgrid_y": 34
+      "subgrid_y": 34,
+      "node_group_id": "challenge_c_beast"
     },
     {
       "location_id": "location_challenge_c_x6_y0",
@@ -1389,7 +1409,8 @@
         "wilderness_content"
       ],
       "subgrid_x": 34,
-      "subgrid_y": 4
+      "subgrid_y": 4,
+      "node_group_id": "challenge_c_ruin"
     },
     {
       "location_id": "location_challenge_c_x7_y3",
@@ -1402,7 +1423,8 @@
         "wilderness_content"
       ],
       "subgrid_x": 39,
-      "subgrid_y": 19
+      "subgrid_y": 19,
+      "node_group_id": "challenge_c_beast"
     },
     {
       "location_id": "location_challenge_c_x7_y5",
@@ -1415,7 +1437,8 @@
         "wilderness_content"
       ],
       "subgrid_x": 39,
-      "subgrid_y": 29
+      "subgrid_y": 29,
+      "node_group_id": "challenge_c_ruin"
     },
     {
       "location_id": "location_resource_a_x5_y2",
@@ -1428,7 +1451,8 @@
         "wilderness_content"
       ],
       "subgrid_x": 27,
-      "subgrid_y": 12
+      "subgrid_y": 12,
+      "node_group_id": "resource_a_eye"
     },
     {
       "location_id": "location_resource_b_x0_y0",
@@ -1441,7 +1465,8 @@
         "wilderness_content"
       ],
       "subgrid_x": 2,
-      "subgrid_y": 2
+      "subgrid_y": 2,
+      "node_group_id": "resource_b_lair"
     },
     {
       "location_id": "location_resource_b_x3_y0",
@@ -1454,7 +1479,8 @@
         "wilderness_content"
       ],
       "subgrid_x": 17,
-      "subgrid_y": 2
+      "subgrid_y": 2,
+      "node_group_id": "resource_b_vault"
     },
     {
       "location_id": "location_resource_b_x3_y4",
@@ -1467,7 +1493,8 @@
         "wilderness_content"
       ],
       "subgrid_x": 17,
-      "subgrid_y": 22
+      "subgrid_y": 22,
+      "node_group_id": "resource_b_lair"
     },
     {
       "location_id": "location_resource_b_x5_y6",
@@ -1480,7 +1507,8 @@
         "wilderness_content"
       ],
       "subgrid_x": 27,
-      "subgrid_y": 32
+      "subgrid_y": 32,
+      "node_group_id": "resource_b_vault"
     },
     {
       "location_id": "location_resource_b_x7_y0",
@@ -1493,7 +1521,8 @@
         "wilderness_content"
       ],
       "subgrid_x": 37,
-      "subgrid_y": 2
+      "subgrid_y": 2,
+      "node_group_id": "resource_b_lair"
     },
     {
       "location_id": "location_resource_b_x7_y7",
@@ -1506,7 +1535,8 @@
         "wilderness_content"
       ],
       "subgrid_x": 37,
-      "subgrid_y": 37
+      "subgrid_y": 37,
+      "node_group_id": "resource_b_vault"
     },
     {
       "location_id": "location_resource_c_x0_y4",
@@ -1519,7 +1549,8 @@
         "wilderness_content"
       ],
       "subgrid_x": 2,
-      "subgrid_y": 22
+      "subgrid_y": 22,
+      "node_group_id": "resource_c_vein"
     },
     {
       "location_id": "location_resource_c_x0_y6",
@@ -1532,7 +1563,8 @@
         "wilderness_content"
       ],
       "subgrid_x": 2,
-      "subgrid_y": 32
+      "subgrid_y": 32,
+      "node_group_id": "resource_c_herb"
     },
     {
       "location_id": "location_resource_c_x1_y3",
@@ -1545,7 +1577,8 @@
         "wilderness_content"
       ],
       "subgrid_x": 7,
-      "subgrid_y": 17
+      "subgrid_y": 17,
+      "node_group_id": "resource_c_vein"
     },
     {
       "location_id": "location_resource_c_x2_y5",
@@ -1558,7 +1591,8 @@
         "wilderness_content"
       ],
       "subgrid_x": 12,
-      "subgrid_y": 27
+      "subgrid_y": 27,
+      "node_group_id": "resource_c_herb"
     },
     {
       "location_id": "location_resource_c_x3_y2",
@@ -1571,7 +1605,8 @@
         "wilderness_content"
       ],
       "subgrid_x": 17,
-      "subgrid_y": 12
+      "subgrid_y": 12,
+      "node_group_id": "resource_c_vein"
     },
     {
       "location_id": "location_resource_c_x4_y1",
@@ -1584,7 +1619,8 @@
         "wilderness_content"
       ],
       "subgrid_x": 22,
-      "subgrid_y": 7
+      "subgrid_y": 7,
+      "node_group_id": "resource_c_herb"
     },
     {
       "location_id": "location_resource_c_x4_y3",
@@ -1597,7 +1633,8 @@
         "wilderness_content"
       ],
       "subgrid_x": 22,
-      "subgrid_y": 17
+      "subgrid_y": 17,
+      "node_group_id": "resource_c_vein"
     },
     {
       "location_id": "location_resource_c_x5_y0",
@@ -1610,7 +1647,8 @@
         "wilderness_content"
       ],
       "subgrid_x": 27,
-      "subgrid_y": 2
+      "subgrid_y": 2,
+      "node_group_id": "resource_c_herb"
     },
     {
       "location_id": "location_resource_c_x5_y4",
@@ -1623,7 +1661,8 @@
         "wilderness_content"
       ],
       "subgrid_x": 27,
-      "subgrid_y": 22
+      "subgrid_y": 22,
+      "node_group_id": "resource_c_vein"
     },
     {
       "location_id": "location_resource_c_x6_y1",
@@ -1636,7 +1675,8 @@
         "wilderness_content"
       ],
       "subgrid_x": 32,
-      "subgrid_y": 7
+      "subgrid_y": 7,
+      "node_group_id": "resource_c_herb"
     },
     {
       "location_id": "location_resource_c_x7_y3",
@@ -1649,7 +1689,8 @@
         "wilderness_content"
       ],
       "subgrid_x": 37,
-      "subgrid_y": 17
+      "subgrid_y": 17,
+      "node_group_id": "resource_c_vein"
     },
     {
       "location_id": "location_resource_c_x7_y5",
@@ -1662,7 +1703,8 @@
         "wilderness_content"
       ],
       "subgrid_x": 37,
-      "subgrid_y": 27
+      "subgrid_y": 27,
+      "node_group_id": "resource_c_herb"
     }
   ],
   "routes": [
@@ -2805,6 +2847,62 @@
       "from_location_id": "location_cell_x7_y5_anchor",
       "to_location_id": "location_resource_c_x7_y5",
       "distance_units": 100,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_taiheng_gate_to_resource_c_x3_y2",
+      "from_location_id": "location_taiheng_gate",
+      "to_location_id": "location_resource_c_x3_y2",
+      "distance_units": 1414,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_taiheng_gate_to_challenge_c_x1_y0",
+      "from_location_id": "location_taiheng_gate",
+      "to_location_id": "location_challenge_c_x1_y0",
+      "distance_units": 1414,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_qinglan_valley_to_resource_c_x0_y4",
+      "from_location_id": "location_qinglan_valley",
+      "to_location_id": "location_resource_c_x0_y4",
+      "distance_units": 1414,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_qinglan_valley_to_challenge_c_x1_y4",
+      "from_location_id": "location_qinglan_valley",
+      "to_location_id": "location_challenge_c_x1_y4",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_chixiao_fort_to_resource_c_x5_y4",
+      "from_location_id": "location_chixiao_fort",
+      "to_location_id": "location_resource_c_x5_y4",
+      "distance_units": 1000,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_chixiao_fort_to_challenge_c_x7_y3",
+      "from_location_id": "location_chixiao_fort",
+      "to_location_id": "location_challenge_c_x7_y3",
+      "distance_units": 1414,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_liuyun_temple_to_resource_c_x2_y5",
+      "from_location_id": "location_liuyun_temple",
+      "to_location_id": "location_resource_c_x2_y5",
+      "distance_units": 2414,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_liuyun_temple_to_challenge_c_x4_y5",
+      "from_location_id": "location_liuyun_temple",
+      "to_location_id": "location_challenge_c_x4_y5",
+      "distance_units": 1000,
       "bidirectional": true
     }
   ],

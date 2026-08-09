@@ -223,7 +223,7 @@ func _attempt_motivated_plunder(world_state: WorldState, chars: Array) -> void:
 		var roll: int = world_state.draw_random_u32(&"combat_initiation") % 100
 		if roll >= base_chance:
 			continue
-		var combat_id: int = world_state.combat_service.initiate_combat(attacker.runtime_id, target.runtime_id, world_state)
+		var combat_id: int = world_state.combat_service.initiate_combat(attacker.runtime_id, target.runtime_id, world_state, needed_definition)
 		if combat_id > 0:
 			world_state.event_store.append(_combat_event(combat_id, attacker.runtime_id, target.runtime_id, world_state, &"plunder"))
 			already_combat[attacker.runtime_id] = true

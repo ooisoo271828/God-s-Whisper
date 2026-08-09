@@ -37,6 +37,7 @@ func _init(catalog: ConfigCatalog) -> void:
 			"buff_ticks": int(row.get("buff_ticks", 0)),
 			"unlock_realm_id": StringName(row.get("unlock_realm_id", "")),
 			"source_technique_id": StringName(row.get("source_technique_id", "")),
+			"retreat_success_percent": int(row.get("retreat_success_percent", 0)),
 		}
 	for row: Dictionary in catalog.get_csv_rows(REALM_ATTR_FILE_ID):
 		var realm_id := StringName(row["realm_id"])

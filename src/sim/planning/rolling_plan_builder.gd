@@ -92,8 +92,11 @@ func _get_or_create_step(
 	world_state: WorldState, decision: Variant, candidate: Dictionary, strategy: Variant, created_ids: Array[int]
 ) -> Variant:
 	var step_kind := StringName(candidate["plan_step_kind"])
+	# 复用集合刻意不含 blocked：失败过的步骤直接还给调用方，它的状态仍是 blocked，
+	# 派工只认 ready，于是重规划表面成功、实际永远派不出工。让它走下面的新建分支，
+	# 由 cancel + 新建换来一个真正可执行的步骤。
 	for existing: Variant in decision.rolling_plan_steps:
-		if existing.strategy_runtime_id == strategy.runtime_id and existing.step_kind == step_kind and existing.status in [&"planned", &"ready", &"in_progress", &"blocked"]:
+		if existing.strategy_runtime_id == strategy.runtime_id and existing.step_kind == step_kind and existing.status in [&"planned", &"ready", &"in_progress"]:
 			return existing
 	for existing: Variant in decision.rolling_plan_steps:
 		if existing.status in [&"planned", &"ready", &"in_progress", &"blocked"]:

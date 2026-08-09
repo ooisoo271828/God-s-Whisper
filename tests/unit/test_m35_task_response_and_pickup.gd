@@ -22,7 +22,20 @@ func run() -> Array[String]:
 	var slot: Variant = organization.task_participant_slots[0]
 	var character: Variant = world.characters.get_character(slot.assigned_character_runtime_id)
 	var source_item: Variant = world.items.get_item(task.target_item_runtime_id)
-	var response_result: CommandExecutionResult = orchestrator.run_next_phase()
+	# 回应时序随结算节奏变化：DEC-002 结算前置让任务链整体提前一拍，
+	# 回应可能已在本月早期相位（character_planning）发生，不再绑定固定相位，
+	# 扫描后续相位直到拿到回应事件。
+	var response_result: Variant = null
+	var phases_consumed := 0
+	for phase_index: int in range(6):
+		var phase_result: Variant = orchestrator.run_next_phase()
+		phases_consumed += 1
+		if _count_event_type(phase_result.events, &"organization_task_response_recorded") > 0:
+			response_result = phase_result
+			break
+	if response_result == null:
+		failures.append("任务发布后应出现人物回应相位。")
+		return failures
 	_expect_equal(failures, task.status, &"in_progress", "人物回应后任务应进入执行中。")
 	_expect_equal(failures, character.decision_state.organization_task_commitments.size(), 1, "接受任务必须建立独立任务承诺。")
 	var commitment: Variant = character.decision_state.organization_task_commitments[0]
@@ -40,7 +53,7 @@ func run() -> Array[String]:
 	var invalid_pickup: Dictionary = EXECUTION_SCRIPT.new(context["catalog"]).complete_task_job(world, character, invalid_pickup_job)
 	_expect_equal(failures, invalid_pickup.get("result_code"), &"pickup_time_space_invalid", "人物未到领取地点时必须拒绝领取。")
 
-	_finish_current_month(orchestrator, 4)
+	_finish_current_month(orchestrator, 6 - phases_consumed)
 	var month_guard := 0
 	while commitment.stage != &"return_to_target" and month_guard < 36:
 		_run_month(orchestrator)
@@ -84,7 +97,8 @@ func _new_context(failures: Array[String], seed: int) -> Dictionary:
 
 
 func _advance_to_active_decision(orchestrator: RefCounted) -> void:
-	_run_month(orchestrator)
+	# 结算前置（DEC-002）让组织任务链整体提前一拍：决策起草月 → 次月即激活并发布任务。
+	# 因此只跑 1 个月 + start_month 即进入"发布/回应"相位窗；跑 2 个月会错过回应（任务已 in_progress）。
 	_run_month(orchestrator)
 	orchestrator.start_month()
 

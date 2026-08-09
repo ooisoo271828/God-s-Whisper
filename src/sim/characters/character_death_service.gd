@@ -2,6 +2,7 @@ class_name CharacterDeathService
 extends RefCounted
 
 const TRACE_SCRIPT := preload("res://src/sim/state/world/perceptible_trace_state.gd")
+const HATRED_SCRIPT := preload("res://src/sim/characters/hatred_service.gd")
 
 
 func settle_death(world_state: WorldState, character_runtime_id: int, cause_code: StringName, source_event_id: int = 0, murderer_runtime_id: int = 0) -> Dictionary:
@@ -18,9 +19,11 @@ func settle_death(world_state: WorldState, character_runtime_id: int, cause_code
 	character.vital_state.health = 0
 	character.vital_state.injury_severity = 100
 	character.vital_state.state_version += 1
-	# 复仇种子：死者宗门同门对凶手产生仇恨
+	# 复仇种子：死者宗门同门对凶手产生仇恨（统一走 HatredService，含去重与上限）
 	if murderer_runtime_id > 0:
-		_establish_hatred(world_state, character, murderer_runtime_id)
+		HATRED_SCRIPT.establish_for_death(world_state, character, murderer_runtime_id)
+	# 退场清理：死者自身的仇恨与"以死者为仇敌"的条目一并清除（复仇已达成，避免幽灵仇恨堆积）
+	HATRED_SCRIPT.purge_character(world_state, character.runtime_id)
 	var decision: Variant = character.decision_state
 	for job: Variant in decision.jobs:
 		if job.status in [&"scheduled", &"running"]:
@@ -35,7 +38,11 @@ func settle_death(world_state: WorldState, character_runtime_id: int, cause_code
 			commitment.revision += 1
 	for commitment: Variant in decision.organization_task_commitments:
 		if commitment.status == &"active":
-			commitment.status = &"cancelled"
+			# 承诺白名单只有 active/fulfilled/released/violated——"cancelled" 是非法值，
+			# 会让读档校验直接报「任务承诺阶段或状态非法」。参与者身故属外部原因解除，
+			# 非人物违约（violated），故记 released；具体缘由由 last_result_code 承载。
+			commitment.status = &"released"
+			commitment.stage = &"failed"
 			commitment.last_result_code = &"participant_died"
 			commitment.revision += 1
 	decision.decision_state_version += 1
@@ -102,35 +109,6 @@ func _leave_death_omen(world_state: WorldState, deceased: Variant) -> void:
 		observer.decision_state.cognition.add_info_item(
 			observer.runtime_id, &"omen", int(deceased.runtime_id), 0, &"death_omen", &"medium", &"vague",
 			"附近有修行者陨落", &"death_omen", world_state.absolute_sim_tick, world_state.allocate_runtime_id())
-
-
-func _establish_hatred(world_state: WorldState, deceased: Variant, murderer_runtime_id: int) -> void:
-	if world_state == null or world_state.hatred_entries == null:
-		return
-	var members: Array[int] = []
-	if deceased.organization_runtime_id > 0:
-		var organization: Variant = world_state.organizations.get_organization(deceased.organization_runtime_id)
-		if organization != null:
-			members = organization.member_character_runtime_ids.duplicate()
-	else:
-		for character_runtime_id: int in world_state.characters.get_runtime_ids():
-			var other: Variant = world_state.characters.get_character(character_runtime_id)
-			if other != null and other.life_state == &"alive" and other.location_runtime_id == deceased.location_runtime_id:
-				members.append(character_runtime_id)
-	for member_id: int in members:
-		if member_id == murderer_runtime_id or member_id == deceased.runtime_id:
-			continue
-		var member: Variant = world_state.characters.get_character(member_id)
-		if member == null or member.life_state != &"alive":
-			continue
-		if not member.decision_state.cognition.known_character_runtime_ids.has(murderer_runtime_id):
-			continue
-		world_state.hatred_entries.append({
-			"hater_runtime_id": member_id,
-			"target_runtime_id": murderer_runtime_id,
-			"established_sim_tick": world_state.absolute_sim_tick,
-			"reason": "vengeance_for_" + str(deceased.runtime_id),
-		})
 
 
 func _release_job_item(world_state: WorldState, job: Variant) -> void:

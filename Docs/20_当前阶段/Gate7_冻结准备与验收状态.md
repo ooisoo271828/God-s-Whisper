@@ -11,6 +11,8 @@
 | --- | --- | --- |
 | M6 玩家循环（机制+UI）本体化 | 已完成 | `src/sim/divine/*`、`src/app/m1_workbench.gd` 神灵窗口、`tests/_verify_m6_divine.gd`(VERIFY_M6_ALL_PASS)、`tests/_smoke_workbench.gd`(WORKBENCH_SMOKE_ALL_PASS) |
 | 重冻确定性基线（M6 引入 `pending_divine_commands` 字段，canonical 哈希契约变化） | slow==instant==`5322da4d…` | `tools/run_m1_determinism.py` 跨进程 PASS，events=4303 / next_runtime_id=22771 / final_tick=5271840 与冻结时完全一致 |
+| 重冻确定性基线（战斗系统重构：技能数值 ±20% 波动、选技随机化、撤退技能化、槽位 4/6/8/10、撤退成功随机位移 3 格、挑战守卫去撤退并精算难度，canonical 演化改变；叠加 StringName 全局表污染根因修复——`Array[StringName]` 改为按内容全序确定性排序，洗牌技能槽位/抽取顺序，演化再改变） | slow==instant==`71208987…` | `tools/run_m1_determinism.py` 跨进程 PASS（2026-08-09），events=4166 / next_runtime_id=19118 / final_tick=5271840，见 §2.1 |
+| 重冻确定性基线（DEC-002 吞吐修复：月初作业结算前置 + 余量结转 + 兜底空转链三连修——`job_scheduler.settle_running_jobs` 挂 `_apply_start_month` 钩子、`_carry_over_surplus` 结转富余时长、information 成功判定口径对齐、gather_resource 位移前置、`blocked` 死锁解除、`_try_chain_relocation_step` 去 step_kind 改写；行为节奏 2 月/次 → 1 月/次，世界演化再改变） | slow==instant==`47c3f611…` | `tools/run_m1_determinism.py` 跨进程 PASS（2026-08-09 晚），events=4321 / next_runtime_id=29728 / final_tick=5271840，见 §2.1 |
 
 **关键结论**：M6 改动仅向 canonical 状态新增一个固定键 `pending_divine_commands: []`，不改变任何无干预下的世界演化（事件数、ID 数、tick 全部不变）。确定性在跨进程 slow/instant 下严格成立。
 
@@ -31,8 +33,8 @@
 
 ### 2.1 确定性基线（总纲 §11.5）
 - 固定种子 `271828`、10 真实农历年 / 124 月（含闰月）
-- 跨进程 slow==instant 哈希：`5322da4d44ce36646803e1be5da9e53684acf9f41677e3934347a7d7174827a8`
-- 事件数 4303 / next_runtime_id 22771 / final_tick 5271840（与历史冻结值一致）
+- 跨进程 slow==instant 哈希：`47c3f61121f44039dd4dfaf031b77a4d5b7ec409635ff27189dcd87f888b097d`（2026-08-09 晚 DEC-002 吞吐修复后重冻——月初作业结算前置 + 余量结转 + 兜底空转链三连修，行为节奏 2 月/次 → 1 月/次，演化改变：events 4166→4321 / next_runtime_id 19118→29728；此前战斗重构+StringName 修复冻结值为 `71208987c251fc0572b9769a19c3577f6e3ce4421ffdf484ba0a55975faa4965`）
+- 事件数 4321 / next_runtime_id 29728 / final_tick 5271840（DEC-002 吞吐修复后演化改变；final_tick 不变）
 - 工具：`tools/run_m1_determinism.py`（独立进程规避 Godot StringName 全局表污染，2026-08-07 起采用）
 
 ### 2.2 单元 / 集成 / 场景测试（总纲 §13 四层）
@@ -82,3 +84,5 @@
 ## 6. 修订记录
 
 - 2026-08-08：初版建立。M6 玩家循环收口、确定性基线重冻为 `5322da4d…`、对照总纲 §11 标注验收状态、列出已知限制与 Gate 正式验收排期。
+- 2026-08-09：战斗系统重构（±20% 波动 / 选技随机 / 撤退技能化 / 槽位 4-6-8-10 / 位移 3 格 / 守卫去撤退精算）后重冻确定性基线 → `033d8a74…`（events=4240 / next_runtime_id=19709），`run_m1_determinism.py` 跨进程 PASS。同期修复承诺状态机 cell 一致性（死者随节点异位同步）与移动成本口径统一。同日追加根因修复：Godot `StringName::operator<` 按内部驻留指针比较（非字典序），`Array[StringName].sort()` 顺序随进程历史漂移破坏存读档等价性 → 新建 `deterministic_sort.gd` 统一改为按内容全序排序。该修复洗牌技能槽位/抽取顺序，演化再改变，基线重冻为 `71208987…`（events=4166 / next_runtime_id=19118），跨进程 slow==instant PASS。
+- 2026-08-09 晚：DEC-002 吞吐修复落地（用户批准「A 相位重排 + 余量结转」双提案）——`job_scheduler.settle_running_jobs` 挂 `_apply_start_month` 月初钩子形成「结算→规划→派工」单月闭环（行为墙钟 2 月/次 → 1 月/次），`_carry_over_surplus` 结转富余时长实现「一月多事」，并三连修兜底空转链（information 成功判定口径对齐 / gather_resource 位移前置与站矿就地采集 / 结转链信息兜底断链 + 撤销 step_kind 原地改写）+ 解除 `blocked` 死锁（零作业人月 34.2%→0）。D（年产出）29→80.9 次/年，掉落功法书 8.0 本/年。演化再改变，基线重冻为 `47c3f611…`（events=4321 / next_runtime_id=29728），跨进程 slow==instant PASS。

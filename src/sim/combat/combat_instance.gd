@@ -12,6 +12,8 @@ extends RefCounted
 #   - 属性（攻防血蓝速）一律从 CombatDefinitionService 按境界读，禁止硬编码
 enum State { PENDING, ACTIVE, FINISHED }
 
+const HATRED_SCRIPT := preload("res://src/sim/characters/hatred_service.gd")
+const SGS := preload("res://src/sim/state/map/spatial_grid_service.gd")
 const RETREAT_HP_THRESHOLD: int = 30  # 30% max_hp
 const SURRENDER_HP_THRESHOLD: int = 10  # 10% max_hp
 const LOOT_ITEM_COUNT: int = 2
@@ -28,7 +30,9 @@ var initiator_runtime_id: int = 0
 var target_runtime_id: int = 0
 var _world_state_ref: WeakRef
 var _definitions: RefCounted  # CombatDefinitionService
+var _assets: RefCounted  # AssetTransferService（session 注入；战利品保管转移的唯一权威入口）
 var loot_results: Array[Dictionary] = []
+var plunder_target_definition_id: StringName = &""  # 抢夺动机目标（由 interaction_resolver 透传，用于处决判定）
 
 
 func _init(combat_runtime_id: int, initiator_id: int, target_id: int, ws: Variant) -> void:
@@ -40,6 +44,17 @@ func _init(combat_runtime_id: int, initiator_id: int, target_id: int, ws: Varian
 
 func set_definitions(definitions: RefCounted) -> void:
 	_definitions = definitions
+
+
+## 注入资产转移服务：战利品保管转移必须走 AssetTransferService（校验预留/权益/容器），
+## 不再直接改写 item 字段，避免与交易/商店/宗门任务出现两套保管语义。
+func set_assets(assets: RefCounted) -> void:
+	_assets = assets
+
+
+## 由调用方（interaction_resolver）透传抢夺动机目标，用于“败者失能时是否处决”的判定。
+func set_plunder_target(def_id: StringName) -> void:
+	plunder_target_definition_id = def_id
 
 
 func add_participant(character_runtime_id: int) -> bool:
@@ -116,6 +131,7 @@ func _get_character_dict(character_runtime_id: int) -> Dictionary:
 		"is_incapacitated": false,
 		"fatal": false,
 		"risk_taking": risk,
+		"harm_attitude": int(effective.get("harm_attitude", 50)),
 	}
 
 
@@ -216,16 +232,17 @@ func _skill_speed_mod(skill_id: StringName) -> int:
 	return 0
 
 
-## 技能选择：眩晕中无法行动；HP 阈值投降/撤退；GCD 中只能普攻；否则按优先级放可用技能。
+## 技能选择（2026-08-09 战斗重构指令2/5）：
+##   - 眩晕中无法行动；
+##   - HP≤投降阈值 → 投降（保留）；
+##   - HP≤撤退阈值 且 装备了撤退技能 → 撤退技能进入候选（撤退不再是全局行动，须装备技能才有）；
+##   - GCD 中只能普攻；
+##   - 多个主动技能同时可用 → 随机选一个释放（不再固定按 priority 取第一个）。
 func _select_skill(p: Dictionary) -> void:
 	var hp_pct: int = int(p["current_hp"]) * 100 / maxi(1, int(p["max_hp"]))
 	if hp_pct <= SURRENDER_HP_THRESHOLD:
 		p["skill_to_use"] = &""
 		_resolve_surrender(p)
-		return
-	if hp_pct <= RETREAT_HP_THRESHOLD:
-		p["skill_to_use"] = &""
-		_resolve_retreat(p)
 		return
 	if int(p["stun_remaining"]) > 0:
 		p["skill_to_use"] = &""
@@ -236,6 +253,7 @@ func _select_skill(p: Dictionary) -> void:
 		p["skill_to_use"] = &"skill_basic_strike"
 		return
 	var basic_id: StringName = &""
+	var available: Array[StringName] = []
 	for entry: Dictionary in p["skills"]:
 		var skill_id: StringName = StringName(entry["skill_id"])
 		if skill_id == &"skill_basic_strike":
@@ -248,10 +266,24 @@ func _select_skill(p: Dictionary) -> void:
 			continue
 		if int(skill["mana_cost"]) > int(p["current_mana"]):
 			continue
-		p["skill_to_use"] = skill_id
+		var effect_type: StringName = StringName(skill["effect_type"])
+		if effect_type == &"retreat":
+			# 撤退技能仅在低血量时才触发（装备了才有战场撤退资格）
+			if hp_pct <= RETREAT_HP_THRESHOLD:
+				available.append(skill_id)
+			continue
+		available.append(skill_id)
+	if available.is_empty():
+		# 无可用主动技能 → 普攻兜底（装了就放，没装则用内置基础掌击）
+		p["skill_to_use"] = basic_id if not basic_id.is_empty() else &"skill_basic_strike"
 		return
-	# 无可用主动技能 → 普攻兜底（装了就放，没装则用内置基础掌击）
-	p["skill_to_use"] = basic_id if not basic_id.is_empty() else &"skill_basic_strike"
+	# 多技能可用 → 随机选一个（combat 流保证确定性）
+	var world_state: Variant = _get_world_state()
+	if world_state != null and available.size() > 1:
+		var idx: int = int(world_state.draw_random_u32(&"combat") % available.size())
+		p["skill_to_use"] = available[idx]
+	else:
+		p["skill_to_use"] = available[0]
 
 
 func _resolve_action(attacker: Dictionary) -> void:
@@ -261,9 +293,6 @@ func _resolve_action(attacker: Dictionary) -> void:
 	var skill: Dictionary = _definitions.get_skill(skill_id) if _definitions != null else {}
 	if skill.is_empty():
 		return
-	var target: Dictionary = _find_target(attacker)
-	if target.is_empty():
-		return
 	var mana_cost: int = int(skill["mana_cost"])
 	attacker["current_mana"] = maxi(0, int(attacker["current_mana"]) - mana_cost)
 	attacker["gcd_remaining"] = GCD_TICKS
@@ -271,7 +300,15 @@ func _resolve_action(attacker: Dictionary) -> void:
 		if StringName(entry["skill_id"]) == skill_id:
 			entry["cooldown_remaining"] = int(skill["cooldown_ticks"])
 			break
-	match StringName(skill["effect_type"]):
+	var effect_type: StringName = StringName(skill["effect_type"])
+	if effect_type == &"retreat":
+		# 撤退技能：不依赖目标，掷成功率（低几率/高几率两档由技能表 retreat_success_percent 定义）
+		_resolve_retreat_skill(attacker, skill)
+		return
+	var target: Dictionary = _find_target(attacker)
+	if target.is_empty():
+		return
+	match effect_type:
 		&"damage":
 			_resolve_damage(attacker, target, skill)
 		&"heal":
@@ -282,9 +319,20 @@ func _resolve_action(attacker: Dictionary) -> void:
 			_resolve_buff(attacker, target, skill)
 
 
+## 技能数值波动（2026-08-09 战斗重构指令1）：每次释放技能，数值效果在 ±20% 间随机。
+## 覆盖伤害/恢复/控制时长/buff 数值，统一走 combat 随机流保证确定性。
+func _roll_multiplier() -> float:
+	var world_state: Variant = _get_world_state()
+	var base: int = 100
+	if world_state != null:
+		base = 80 + int(world_state.draw_random_u32(&"combat") % 41)  # 80~120
+	return float(base) / 100.0
+
+
 func _resolve_damage(attacker: Dictionary, defender: Dictionary, skill: Dictionary) -> void:
 	var mult: int = int(skill.get("mult_percent", 100))
 	var skill_name: String = String(skill.get("display_name", "攻击"))
+	var variance: float = _roll_multiplier()
 	var atk: int = int(attacker["attack"])
 	var def_buff := 0
 	for buff: Dictionary in defender["buffs"]:
@@ -292,7 +340,7 @@ func _resolve_damage(attacker: Dictionary, defender: Dictionary, skill: Dictiona
 			def_buff += int(buff["amount"])
 	var dfn: int = int(defender["defense"]) + def_buff
 	var effective_def: int = dfn * DEFENSE_REDUCTION_PERCENT / 100
-	var raw_damage: int = atk * mult / 100 - effective_def
+	var raw_damage: int = int(float(atk * mult / 100 - effective_def) * variance)
 	raw_damage = maxi(1, raw_damage)
 	# 比例减伤
 	var reduction := 0
@@ -305,14 +353,15 @@ func _resolve_damage(attacker: Dictionary, defender: Dictionary, skill: Dictiona
 	var msg: String = "%s 使用%s攻击 %s，造成 %d 伤害" % [attacker["name"], skill_name, defender["name"], raw_damage]
 	if int(defender["current_hp"]) <= 0:
 		defender["is_incapacitated"] = true
-		_maybe_mark_fatal(attacker, defender)
+		_maybe_execute(defender)
 		msg += "，%s 失去战斗能力" % defender["name"]
 	combat_log.append({"tick": tick_count, "actor_id": attacker["runtime_id"], "skill": String(skill.get("skill_id", "")), "damage": raw_damage, "target_id": defender["runtime_id"], "msg": msg})
 
 
 func _resolve_heal(healer: Dictionary, skill: Dictionary) -> void:
 	var mult: int = int(skill.get("mult_percent", 100))
-	var amount: int = int(healer["attack"]) * mult / 100
+	var variance: float = _roll_multiplier()
+	var amount: int = int(float(healer["attack"]) * mult / 100 * variance)
 	amount = maxi(1, amount)
 	var healed: int = mini(amount, int(healer["max_hp"]) - int(healer["current_hp"]))
 	healer["current_hp"] = int(healer["current_hp"]) + healed
@@ -320,14 +369,16 @@ func _resolve_heal(healer: Dictionary, skill: Dictionary) -> void:
 
 
 func _resolve_control(attacker: Dictionary, defender: Dictionary, skill: Dictionary) -> void:
-	var control_ticks: int = int(skill.get("control_ticks", 1))
+	var variance: float = _roll_multiplier()
+	var control_ticks: int = maxi(1, int(float(skill.get("control_ticks", 1)) * variance))
 	defender["stun_remaining"] = maxi(int(defender["stun_remaining"]), control_ticks)
 	combat_log.append({"tick": tick_count, "actor_id": attacker["runtime_id"], "skill": String(skill.get("skill_id", "")), "target_id": defender["runtime_id"], "msg": "%s 使用%s，%s 被眩晕 %d 秒" % [attacker["name"], skill.get("display_name", "控制"), defender["name"], control_ticks]})
 
 
 func _resolve_buff(attacker: Dictionary, defender: Dictionary, skill: Dictionary) -> void:
 	var buff_type: StringName = StringName(skill.get("buff_type", ""))
-	var amount: int = int(skill.get("buff_amount", 0))
+	var variance: float = _roll_multiplier()
+	var amount: int = maxi(0, int(float(skill.get("buff_amount", 0)) * variance))
 	var duration: int = int(skill.get("buff_ticks", 0))
 	if buff_type.is_empty():
 		return
@@ -361,18 +412,44 @@ func _find_target(attacker: Dictionary) -> Dictionary:
 	return {}
 
 
-func _maybe_mark_fatal(attacker: Dictionary, defender: Dictionary) -> void:
-	var rank_gap: int = _realm_rank(StringName(attacker["realm_id"])) - _realm_rank(StringName(defender["realm_id"]))
-	var fatal_chance := 10
-	if rank_gap >= 2:
-		fatal_chance = 60
-	elif rank_gap == 1:
-		fatal_chance = 35
+## 败者失能时，由对手按 仇恨 / 抢夺动机 / 境界差 / 好杀性格 决定是否追击处决。
+## 这是 D 尺（张力必有）与 C 尺（命运分化）的核心杠杆：死亡必须有因果，而非纯随机。
+func _maybe_execute(defender: Dictionary) -> void:
+	if bool(defender.get("fatal", false)):
+		return
 	var world_state: Variant = _get_world_state()
-	if world_state != null:
-		var roll: int = world_state.draw_random_u32(&"combat") % 100
-		if roll < fatal_chance:
-			defender["fatal"] = true
+	if world_state == null:
+		return
+	var attacker: Dictionary = _find_target(defender)
+	if attacker.is_empty():
+		return
+	var exec_chance: int = _execution_chance(attacker, defender, world_state)
+	if exec_chance <= 0:
+		return
+	var roll: int = world_state.draw_random_u32(&"combat") % 100
+	if roll < exec_chance:
+		defender["fatal"] = true
+		combat_log.append({"tick": tick_count, "actor_id": int(attacker["runtime_id"]), "msg": "%s 处决了 %s" % [attacker["name"], defender["name"]]})
+
+
+## 处决概率：因果驱动优先，随机摩擦保持低致死以维护“因果可信”。
+func _execution_chance(attacker: Dictionary, defender: Dictionary, world_state: Variant) -> int:
+	# 仇恨：极高（复仇者几乎必杀仇敌）；查询统一走 HatredService，避免多处各写一遍线性扫描
+	if HATRED_SCRIPT.has_hatred(world_state, int(attacker["runtime_id"]), int(defender["runtime_id"])):
+		return 95
+	# 抢夺动机：高（为夺物而战，胜则取命）
+	if not plunder_target_definition_id.is_empty():
+		return 80
+	var rank_gap: int = _realm_rank(StringName(attacker["realm_id"])) - _realm_rank(StringName(defender["realm_id"]))
+	if rank_gap >= 2:
+		return 70
+	elif rank_gap == 1:
+		return 45
+	# 好杀性格：基础随机，按 harm_attitude 放大（仍远低于动机/境界差，保留因果感）
+	var harm: int = int(attacker.get("harm_attitude", 50))
+	if harm >= 60:
+		return 15 + (harm - 60) * 35 / 40  # 60→15，100→50
+	return 10  # 无动机、同境界、低好杀：随机摩擦战多放生
 
 
 func _realm_rank(realm_id: StringName) -> int:
@@ -383,29 +460,69 @@ func _realm_rank(realm_id: StringName) -> int:
 		_: return 1
 
 
-func _resolve_retreat(p: Dictionary) -> void:
-	var escape_chance := 40
-	var opponent: Dictionary = _find_target(p)
-	if not opponent.is_empty():
-		escape_chance += int(p["speed"]) - int(opponent["speed"])
-		escape_chance += (_realm_rank(StringName(p["realm_id"])) - _realm_rank(StringName(opponent["realm_id"]))) * 10
-	escape_chance = clampi(escape_chance, 10, 60)
+## 撤退技能结算（2026-08-09 战斗重构指令5）：
+##   撤退不再是全局可选行动，而是装备撤退技能后、低血量触发的战场技能。
+##   成功率由技能表 retreat_success_percent 定义（低几率/高几率两档；紫府高档约 50%）。
+##   失败：技能已进 CD（通用路径）、继续战斗；成功：失能离场（不处决），且随机位移 3 格（逃遁跑路，指令 2026-08-09）。
+func _resolve_retreat_skill(p: Dictionary, skill: Dictionary) -> void:
+	var success_percent: int = int(skill.get("retreat_success_percent", 30))
 	var world_state: Variant = _get_world_state()
+	var success := false
 	if world_state != null:
 		var roll: int = world_state.draw_random_u32(&"combat") % 100
-		var success: bool = roll < escape_chance
-		if success:
-			p["is_incapacitated"] = true
-			combat_log.append({"tick": tick_count, "actor_id": p["runtime_id"], "msg": "%s 成功撤退" % p["name"]})
-		else:
-			combat_log.append({"tick": tick_count, "actor_id": p["runtime_id"], "msg": "%s 撤退失败，暴露破绽" % p["name"]})
+		success = roll < success_percent
 	else:
+		success = true
+	if success:
 		p["is_incapacitated"] = true
-		combat_log.append({"tick": tick_count, "actor_id": p["runtime_id"], "msg": "%s 成功撤退" % p["name"]})
+		combat_log.append({"tick": tick_count, "actor_id": p["runtime_id"], "msg": "%s 施展%s成功，遁出战场" % [p["name"], skill.get("display_name", "遁术")]})
+		_relocate_after_retreat(p)
+	else:
+		combat_log.append({"tick": tick_count, "actor_id": p["runtime_id"], "msg": "%s 施展%s失败，未能脱身" % [p["name"], skill.get("display_name", "遁术")]})
+
+
+## 撤退成功后随机位移：在角色当前亚格 3 格半径（切比雪夫距离 ≤3）内随机挑一个**地点**落脚，
+## 制造修仙逃遁的"跑路"感（2026-08-09 用户指令）。
+##
+## 为什么落到地点而不是任意空亚格：人物位置的权威不变量要求 location_runtime_id 始终指向真实地点，
+## 且 location.cell_runtime_id == character.cell_runtime_id（见 character_state_collection.validate_references）。
+## 只改 subgrid 会让人物"人在别处、索引还挂在原战场"，属半迁移脏状态。
+## 因此统一走 world_state.move_character()——它一次性维护地图索引、人物集合地点索引、宏格与亚格坐标。
+## 半径内无其他地点时保持原地（撤退本身仍算成功，只是没跑远）。
+func _relocate_after_retreat(p: Dictionary) -> void:
+	var world_state: Variant = _get_world_state()
+	if world_state == null:
+		return
+	var character: Variant = world_state.characters.get_character(int(p["runtime_id"]))
+	if character == null:
+		return
+	var origin_x: int = int(character.subgrid_x)
+	var origin_y: int = int(character.subgrid_y)
+	var current_location_runtime_id: int = int(character.location_runtime_id)
+	# metric 传非 "manhattan" 即为包围盒口径 = 切比雪夫半径；类型过滤留空表示不限地点类型。
+	var no_type_filter: Array[StringName] = []
+	var nearby: Array[int] = world_state.map_state.find_location_ids_within_radius(origin_x, origin_y, 3, no_type_filter, "chebyshev")
+	var candidates: Array[int] = []
+	for location_runtime_id: int in nearby:
+		if location_runtime_id != current_location_runtime_id:
+			candidates.append(location_runtime_id)
+	if candidates.is_empty():
+		return
+	candidates.sort()  # find_location_ids_within_radius 已排序，此处再兜底一次保证抽样确定性。
+	var idx: int = int(world_state.draw_random_u32(&"combat") % candidates.size())
+	var target_location_runtime_id: int = candidates[idx]
+	if not world_state.move_character(int(p["runtime_id"]), target_location_runtime_id):
+		return
+	combat_log.append({
+		"tick": tick_count,
+		"actor_id": p["runtime_id"],
+		"msg": "%s 遁至 (%d,%d)" % [p["name"], int(character.subgrid_x), int(character.subgrid_y)],
+	})
 
 
 func _resolve_surrender(p: Dictionary) -> void:
 	p["is_incapacitated"] = true
+	_maybe_execute(p)
 	combat_log.append({"tick": tick_count, "actor_id": p["runtime_id"], "msg": "%s 投降" % p["name"]})
 
 
@@ -425,37 +542,87 @@ func _finish(reason: StringName) -> void:
 			char_state.vital_state.health = maxi(0, char_state.vital_state.health - 30)
 			char_state.vital_state.injury_severity = mini(100, char_state.vital_state.injury_severity + 40)
 			if not winner.is_empty() and int(winner["runtime_id"]) != int(p["runtime_id"]):
-				_loot_items(int(winner["runtime_id"]), int(p["runtime_id"]))
+				_loot_items(int(winner["runtime_id"]), int(p["runtime_id"]), bool(p.get("fatal", false)))
 	combat_log.append({"tick": tick_count, "msg": "战斗结束：%s" % reason})
 
 
-func _loot_items(winner_id: int, loser_id: int) -> void:
+## 战利品结算（批次7 收口重做）。四条规则：
+##   1. 动机优先：为夺某物而战（plunder_target_definition_id），该物必为第一战利品，否则"抢夺动机"名存实亡。
+##   2. 统一入口：保管转移一律走 AssetTransferService，自动跳过交易/作业预留物，与交易/商店同语义。
+##   3. 生者留产：败而不死者只失去被夺走的部分，其余仍归其所有（原实现让撤退者当场散尽家财，过重且制造满地无主物）。
+##      身死者的余物由 CharacterDeathService.drop_owned_items 统一落地，不在此处重复处理。
+##   4. 虚拟参与者隔离：挑战 NPC 的 runtime_id 非世界角色，禁止参与流转（原实现会把物品转给不存在的持有者 → 永久黑洞）。
+func _loot_items(winner_id: int, loser_id: int, loser_fatal: bool) -> void:
 	var world_state: Variant = _get_world_state()
 	if world_state == null:
 		return
-	var gained: Array[int] = []
-	var dropped: Array[int] = []
-	var count := 0
+	if winner_id <= 0 or loser_id <= 0:
+		return
+	if not world_state.characters.has_character(winner_id) or not world_state.characters.has_character(loser_id):
+		return
+	var priority_ids: Array[int] = []
+	var other_ids: Array[int] = []
 	for item: Variant in world_state.items.get_items_owned_by(loser_id):
-		if count >= LOOT_ITEM_COUNT:
+		if item.reserved_trade_runtime_id > 0 or item.reserved_job_runtime_id > 0:
+			continue
+		if not plunder_target_definition_id.is_empty() and StringName(item.definition_id) == plunder_target_definition_id:
+			priority_ids.append(int(item.runtime_id))
+		else:
+			other_ids.append(int(item.runtime_id))
+	var candidate_ids: Array[int] = priority_ids
+	candidate_ids.append_array(other_ids)
+	var gained: Array[int] = []
+	for item_runtime_id: int in candidate_ids:
+		if gained.size() >= LOOT_ITEM_COUNT:
 			break
-		item.owner_character_runtime_id = winner_id
-		item.claimant_kind = &"character"
-		item.claimant_runtime_id = winner_id
-		gained.append(item.runtime_id)
-		count += 1
+		if _transfer_loot(world_state, item_runtime_id, winner_id):
+			gained.append(item_runtime_id)
+	if gained.is_empty():
+		return
+	combat_log.append({"tick": tick_count, "msg": "胜利者获得 %d 件物品" % gained.size()})
+	loot_results.append({"winner_id": winner_id, "loser_id": loser_id, "gained_ids": gained, "dropped_ids": [] as Array[int]})
+	_record_loot_cognition(world_state, winner_id, loser_id, gained)
+	# 夺物结仇：败而不死者（及其认得胜者的同门）对胜者结仇，让"抢夺"成为可延续的因果链而非一次性事件。
+	if not loser_fatal:
+		HATRED_SCRIPT.establish_for_plunder(world_state, loser_id, winner_id)
+
+
+func _transfer_loot(world_state: Variant, item_runtime_id: int, winner_id: int) -> bool:
+	if _assets != null:
+		var result: Dictionary = _assets.transfer_custody(world_state, item_runtime_id, &"character", winner_id, &"character", winner_id)
+		return bool(result.get("accepted", false))
+	# 兜底（未注入资产服务时）：与 AssetTransferService._apply_custody 保持同语义，避免保管字段残留。
+	var item: Variant = world_state.items.get_item(item_runtime_id)
+	if item == null:
+		return false
+	item.owner_character_runtime_id = winner_id
+	item.location_runtime_id = 0
+	item.container_item_runtime_id = 0
+	item.claimant_kind = &"character"
+	item.claimant_runtime_id = winner_id
+	return true
+
+
+## 战利品的信息流动：交手双方彼此认得对方；胜者知道"从谁手里得了什么"，
+## 败者留下"我的东西被谁夺走"的情报——这是后续复仇/索还/悬赏得以涌现的信息种子。
+func _record_loot_cognition(world_state: Variant, winner_id: int, loser_id: int, gained: Array[int]) -> void:
+	var winner_char: Variant = world_state.characters.get_character(winner_id)
 	var loser_char: Variant = world_state.characters.get_character(loser_id)
-	if loser_char != null:
-		for item: Variant in world_state.items.get_items_owned_by(loser_id):
-			if not gained.has(item.runtime_id):
-				dropped.append(item.runtime_id)
-				item.owner_character_runtime_id = 0
-				item.location_runtime_id = loser_char.location_runtime_id
-				item.claimant_kind = &"unowned"
-				item.claimant_runtime_id = 0
-	if not gained.is_empty():
-		combat_log.append({"tick": tick_count, "msg": "胜利者获得 %d 件物品" % gained.size()})
-		loot_results.append({"winner_id": winner_id, "loser_id": loser_id, "gained_ids": gained, "dropped_ids": dropped})
+	if winner_char == null or loser_char == null:
+		return
+	var first_item_id: int = gained[0]
+	if winner_char.decision_state != null and winner_char.decision_state.cognition != null:
+		winner_char.decision_state.cognition.add_known_character(loser_id)
+		winner_char.decision_state.cognition.add_info_item(
+			winner_id, &"intel", loser_id, first_item_id, &"loot_gained", &"high", &"identified",
+			"战胜后夺得 %d 件物品" % gained.size(), &"combat_loot",
+			world_state.absolute_sim_tick, world_state.allocate_runtime_id())
+	if loser_char.life_state == &"alive" and loser_char.decision_state != null and loser_char.decision_state.cognition != null:
+		loser_char.decision_state.cognition.add_known_character(winner_id)
+		loser_char.decision_state.cognition.add_info_item(
+			loser_id, &"intel", winner_id, first_item_id, &"loot_lost", &"high", &"identified",
+			"战败被夺走 %d 件物品" % gained.size(), &"combat_loot",
+			world_state.absolute_sim_tick, world_state.allocate_runtime_id())
 
 
 func is_finished() -> bool:

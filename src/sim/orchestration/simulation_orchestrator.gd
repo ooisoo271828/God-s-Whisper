@@ -8,6 +8,8 @@ const INTERACTION_RESOLVER_SCRIPT := preload("res://src/sim/systems/phases/inter
 const COGNITION_UPDATE_SCRIPT := preload("res://src/sim/systems/phases/cognition_update_system.gd")
 const HISTORY_SCRIPT := preload("res://src/sim/systems/phases/history_system.gd")
 const DIVINE_INTERVENTION_SCRIPT := preload("res://src/sim/divine/divine_intervention_service.gd")
+const NODE_LIFECYCLE_SCRIPT := preload("res://src/sim/economy/node_lifecycle_service.gd")
+const COMBAT_STATE_SERVICE_SCRIPT := preload("res://src/sim/combat/combat_state_service.gd")
 
 const COMMAND_START_MONTH: StringName = &"start_month"
 const COMMAND_RUN_PHASE: StringName = &"run_simulation_phase"
@@ -19,11 +21,16 @@ const PHASE_IDS: Array[StringName] = [
 	&"cognition_update",
 	&"history",
 ]
+## job_scheduling 在 PHASE_IDS / _phase_systems 中的下标。
+## 月初结算钩子要复用同一个 JobScheduler 实例（共享缓存与事件队列），故此处固定引用。
+const JOB_PHASE_INDEX := 2
 
 var _world_state: WorldState
 var _calendar_service: CalendarService
 var _config_catalog: ConfigCatalog
 var _phase_systems: Array[RefCounted] = []
+var _node_lifecycle_service: RefCounted
+var _combat_state_service: RefCounted
 
 
 func _init(world_state: WorldState, calendar_service: CalendarService, config_catalog: ConfigCatalog) -> void:
@@ -38,6 +45,8 @@ func _init(world_state: WorldState, calendar_service: CalendarService, config_ca
 		COGNITION_UPDATE_SCRIPT.new(),
 		HISTORY_SCRIPT.new(),
 	]
+	_node_lifecycle_service = NODE_LIFECYCLE_SCRIPT.new(config_catalog)
+	_combat_state_service = COMBAT_STATE_SERVICE_SCRIPT.new(config_catalog)
 
 
 func create_start_month_command() -> SimulationCommand:
@@ -178,9 +187,28 @@ func _apply_start_month(command: SimulationCommand, result: CommandExecutionResu
 	flow.status = &"in_month"
 	flow.last_error_code = &""
 	flow.state_version += 1
+	# DEC-002 吞吐修复（作业结算前置 = 相位重排）：月初先结算上月在跑的作业，再进入本月规划。
+	# 背景：仿真时钟只在月末整月推进，而作业推进原先只发生在 job_scheduling 相位，
+	# 该相位又排在 character_planning 之后 —— 于是「本月完成 → 下月才重新规划 → 再下月才推进」，
+	# 每个有意义行为固定吃掉 2 个墙钟月，六成人力长期沉在相位空转里。
+	# 提到月初钩子后，「结算 → 规划 → 派工」在同一个月内闭环，行为节奏直接减半。
+	# 注意顺序：结算排在节点生命周期之前，采集耗尽的点当月即可进入冷却，因果不倒置。
+	if OS.get_environment("GW_AB_DISABLE_SETTLEMENT") != "1":
+		var settlement: Dictionary = _phase_systems[JOB_PHASE_INDEX].settle_running_jobs(_world_state)
+		var settlement_errors: Array = settlement.get("errors", [])
+		if not settlement_errors.is_empty():
+			push_error("月初作业结算异常 month_index=%d errors=%s" % [flow.month_index, settlement_errors])
+		_append_phase_domain_events(command, result, _phase_systems[JOB_PHASE_INDEX])
 	# 应用月报后神灵窗口提交的 pending 干预命令：只改变下月规划的前提，不指定后续结果。
 	var divine_service: RefCounted = DIVINE_INTERVENTION_SCRIPT.new(_config_catalog)
 	divine_service.apply_pending(_world_state, command.command_id, result)
+	# 节点生命周期（掉落池经济）：冷却到期的枯竭点重置次数并异位置生。
+	var lifecycle: Dictionary = _node_lifecycle_service.process_month(_world_state)
+	if not lifecycle.get("errors", []).is_empty():
+		push_error("节点生命周期异常 month_index=%d errors=%s" % [flow.month_index, lifecycle["errors"]])
+	# 技能栏周期调整（战斗重构指令4）：每半年触发一次随机重排（combat 流确定性）。
+	if flow.month_index % 6 == 0:
+		_rotate_character_loadouts()
 	var month_info := _calendar_service.get_current_month_info(_world_state.absolute_sim_tick)
 	_append_event(result, _make_event(command, &"month_started", &"month_ready", 30, {
 		"day_count": month_info.get("day_count", 0),
@@ -205,6 +233,9 @@ func _apply_run_phase(command: SimulationCommand, result: CommandExecutionResult
 	}))
 	var phase_errors: Array[String] = _phase_systems[phase_index].execute(_world_state)
 	if not phase_errors.is_empty():
+		# 阶段失败会暂停整条流水线，但错误内容此前只沉在事件载荷里，排障需要额外探针才能看到。
+		# 直接写 stderr：不污染 stdout 的测试/长跑解析，又能让 headless 运行第一时间暴露原因。
+		push_error("阶段执行失败 month=%d phase=%s errors=%s" % [flow.month_index, phase_id, phase_errors])
 		flow.status = &"error_paused"
 		flow.last_error_code = &"phase_execution_failed"
 		flow.state_version += 1
@@ -312,3 +343,12 @@ func _append_phase_domain_events(command: SimulationCommand, result: CommandExec
 func _append_event(result: CommandExecutionResult, event: DomainEvent) -> void:
 	_world_state.event_store.append(event)
 	result.add_event(event)
+
+
+## 技能栏周期调整（2026-08-09 战斗重构指令4）：遍历存活角色，低频触发技能组合重排。
+func _rotate_character_loadouts() -> void:
+	for runtime_id: int in _world_state.characters.get_runtime_ids():
+		var character: Variant = _world_state.characters.get_character(runtime_id)
+		if character == null or character.life_state != &"alive":
+			continue
+		_combat_state_service.maybe_rotate_loadout(character, _world_state)

@@ -45,6 +45,9 @@ func filter(world_state: WorldState, character: Variant, candidates: Array[Dicti
 	var rejected: Array[Dictionary] = []
 	for candidate: Dictionary in candidates:
 		var reason: StringName = &""
+		# 成长阶梯上下文：本过滤器是流水线中唯一同时持有 world_state 与 _stage_books 的环节，
+		# 故由它标注"此人卡在成长阶梯第一级"这一事实，供 scorer 施加阶梯加成。
+		var growth_ladder_blocked := false
 		var effective: Dictionary = character.decision_state.personality.get_effective_values()
 		var risk: int = int(effective.get("risk_taking", 50))
 		var candidate_risk_weight := int(candidate.get("risk_weight", 0))
@@ -71,7 +74,7 @@ func filter(world_state: WorldState, character: Variant, candidates: Array[Dicti
 				reason = &"substage_not_late"
 			elif character.cultivation_state.progress_to_next_realm < 8000:
 				reason = &"realm_progress_insufficient"
-			elif int(_stage_books.progress(character)["mastered_count"]) < 4:
+			elif int(_stage_books.progress(character)["mastered_count"]) < STAGE_BOOK_SCRIPT.QUALIFICATION_COUNT:
 				reason = &"current_stage_techniques_insufficient"
 			elif not _owns_item(world_state, character, &"item_realm_core"):
 				reason = &"breakthrough_material_missing"
@@ -80,6 +83,8 @@ func filter(world_state: WorldState, character: Variant, candidates: Array[Dicti
 		elif StringName(candidate["plan_step_kind"]) == &"study_technique":
 			if not _has_active_study_job(character) and not _has_studyable_technique(world_state, character):
 				reason = &"no_studyable_technique_available"
+			else:
+				growth_ladder_blocked = _is_growth_ladder_blocked(world_state, character)
 		elif StringName(candidate["plan_step_kind"]) == &"move_base":
 			if _at_org_base(world_state, character):
 				reason = &"already_at_org_base"
@@ -97,13 +102,28 @@ func filter(world_state: WorldState, character: Variant, candidates: Array[Dicti
 			if _at_resource_site(world_state, character) or not _knows_resource_site(world_state, character):
 				reason = &"no_known_resource_site_to_visit"
 		if reason.is_empty():
-			legal.append(candidate.duplicate(true))
+			var legal_candidate: Dictionary = candidate.duplicate(true)
+			if growth_ladder_blocked:
+				legal_candidate["growth_ladder_blocked"] = true
+			legal.append(legal_candidate)
 		else:
 			rejected.append({
 				"reason_code": String(reason),
 				"strategy_id": String(candidate["strategy_id"]),
 			})
 	return {"legal": legal, "rejected": rejected}
+
+
+## 成长阶梯是否卡在第一级：当前阶段书池掌握数未达标，且手边确有一本能推进该阶梯的书。
+## 必须同时要求“当前阶段书可访问”——合法性闸 `_has_studyable_technique` 用的是
+## “任意兼容章节”的宽口径，与突破闸统计的“当前阶段书池掌握数”并非同一口径。
+## 若只凭掌握数就加成，人物会陷入“反复研读与阶梯无关的书”的死循环（掌握数永不增长）。
+func _is_growth_ladder_blocked(world_state: WorldState, character: Variant) -> bool:
+	if _stage_books == null:
+		return false
+	if int(_stage_books.progress(character)["mastered_count"]) >= STAGE_BOOK_SCRIPT.QUALIFICATION_COUNT:
+		return false
+	return not _stage_books.select_accessible_missing_current_stage_book(world_state, character).is_empty()
 
 
 func _has_active_study_job(character: Variant) -> bool:

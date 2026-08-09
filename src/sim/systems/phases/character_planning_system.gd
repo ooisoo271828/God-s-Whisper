@@ -14,7 +14,8 @@ var _priority_resolver := PRIORITY_RESOLVER_SCRIPT.new()
 var _depth_resolver := DEPTH_RESOLVER_SCRIPT.new()
 var _strategy_planner: RefCounted
 var _event_specs: Array[Dictionary] = []
-var _challenge_by_location_definition_id: Dictionary = {}
+var _challenge_template_by_id: Dictionary = {}
+var _group_challenge_template: Dictionary = {}
 var _organization_tasks: RefCounted
 var _goal_category_by_type: Dictionary = {}
 
@@ -23,8 +24,13 @@ func _init(calendar_service: CalendarService, catalog: ConfigCatalog) -> void:
 	_calendar_service = calendar_service
 	_strategy_planner = STRATEGY_PLANNER_SCRIPT.new(catalog)
 	_organization_tasks = ORGANIZATION_TASK_EXECUTION_SCRIPT.new(catalog)
+	# 掉落池经济（2026-08-08）：挑战模板化——群组挂模板，地点经群组解析。
 	for row: Dictionary in catalog.get_csv_rows(&"wilderness_challenges"):
-		_challenge_by_location_definition_id[StringName(row["location_id"])] = row
+		_challenge_template_by_id[StringName(row["template_id"])] = row
+	for row: Dictionary in catalog.get_csv_rows(&"node_groups"):
+		var template_id: StringName = StringName(row["challenge_template_id"])
+		if template_id != &"" and template_id != &"none":
+			_group_challenge_template[StringName(row["group_id"])] = template_id
 	for row: Dictionary in catalog.get_csv_rows(&"long_term_goal_types"):
 		_goal_category_by_type[StringName(row["goal_type_id"])] = StringName(row["category"])
 
@@ -142,21 +148,47 @@ func _collect_stimuli(world_state: WorldState, character: Variant, date: LunarDa
 			}
 		))
 	var current_location: Variant = world_state.map_state.get_location(character.location_runtime_id)
+	var my_rank: int = _realm_rank_of(character)
+	# 野外挑战机会：入场即触发（原逻辑）；或修为≥练气者在非挑战点时获得"前往挑战"机会（秘境 move_challenge，#95）。
+	# 胜算门槛（2026-08-09 用户拍板）：评估 power vs difficulty，差距过大（打不赢）不生成意愿。
 	if (
-		current_location != null
-		and _challenge_by_location_definition_id.has(current_location.definition_id)
-		and not decision.current_strategy_definition_id.is_empty()
+		not decision.current_strategy_definition_id.is_empty()
 		and decision.foreground_job_runtime_id <= 0
 		and not _has_active_plan_step(decision.rolling_plan_steps)
 	):
-		var challenge: Dictionary = _challenge_by_location_definition_id[current_location.definition_id]
-		if not _has_finished_challenge(decision.jobs, StringName(challenge["challenge_id"])):
+		# 角色战力（与挑战结算同口径）：境界 rank×15 + 生命/5 - 伤势/5
+		var health: int = int(character.vital_state.health)
+		var injury: int = int(character.vital_state.injury_severity)
+		var power: int = my_rank * 15 + int(health / 5) - int(injury / 5)
+		var challenge_for_issue: Dictionary = {}
+		# 当前所在挑战点的模板（若在点上）
+		if current_location != null:
+			var template_id: StringName = _group_challenge_template.get(StringName(current_location.node_group_id), &"")
+			if template_id != &"":
+				var at_site: Dictionary = _challenge_template_by_id.get(template_id, {})
+				if not at_site.is_empty() and power + 10 >= int(at_site["difficulty"]):
+					challenge_for_issue = at_site
+		if challenge_for_issue.is_empty() and not _challenge_template_by_id.is_empty():
+			# 从所有"打得过"的模板中选最接近自己战力（有挑战性但不送死）的作为机会。
+			# 2026-08-09 放宽：不再要求 rank>=2，胎息（rank1）也能尝试 c 级挑战（胜算门槛已保证打得过才去）。
+			var best_gap: int = 100000
+			for tpl_id: StringName in _challenge_template_by_id.keys():
+				var tpl: Dictionary = _challenge_template_by_id[tpl_id]
+				if power + 10 < int(tpl["difficulty"]):
+					continue  # 打不赢，跳过（送死无意义）
+				if _has_finished_challenge(decision.jobs, StringName(tpl["template_id"])):
+					continue
+				var gap: int = int(tpl["difficulty"]) - power
+				if gap < best_gap:
+					best_gap = gap
+					challenge_for_issue = tpl
+		if not challenge_for_issue.is_empty() and not _has_finished_challenge(decision.jobs, StringName(challenge_for_issue["template_id"])):
 			result.append(_make_stimulus(
 				&"issue_wilderness_challenge", &"known_opportunity", &"location_state", character.runtime_id,
 				decision.primary_active_goal_runtime_id, &"planned", &"local_repair", 0,
-				&"known_wilderness_challenge_at_current_location", {
-					"challenge_id": String(challenge["challenge_id"]),
-					"difficulty": int(challenge["difficulty"]),
+				&"known_wilderness_challenge_opportunity", {
+					"challenge_id": String(challenge_for_issue["template_id"]),
+					"difficulty": int(challenge_for_issue["difficulty"]),
 				}
 			))
 	if decision.current_strategy_definition_id.is_empty() or not _has_active_plan_step(decision.rolling_plan_steps):
@@ -424,9 +456,13 @@ func _active_issue_count(issues: Array) -> int:
 	return result
 
 
+## 是否还有"在跑得动的"计划步骤。
+## blocked 不算：步骤被判 blocked 说明上一次执行失败了，那正是需要重新出题的信号，
+## 而不是"我还有计划在跑"。把 blocked 计入活跃会同时压住 issue_no_valid_plan 与派工
+## （派工只认 ready），角色就此死锁——实测曾占到整月零作业人月的 100%。
 func _has_active_plan_step(steps: Array) -> bool:
 	for step: Variant in steps:
-		if step.status in [&"planned", &"ready", &"in_progress", &"blocked"]:
+		if step.status in [&"planned", &"ready", &"in_progress"]:
 			return true
 	return false
 

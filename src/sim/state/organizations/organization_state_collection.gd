@@ -165,6 +165,43 @@ func get_appointment(runtime_id: int) -> Variant:
 	return null
 
 
+# #94：宗门覆灭链路——释放全部领地（同步清理格子归属与集合索引），返回被释放的格子。
+func release_all_territory(organization_runtime_id: int, map_state: Variant, changed_sim_tick: int, source_event_id: int = 0) -> Array[int]:
+	var released: Array[int] = []
+	var organization: Variant = get_organization(organization_runtime_id)
+	if organization == null:
+		return released
+	for cell_runtime_id: int in organization.territory_cell_runtime_ids.duplicate():
+		if int(_organization_runtime_id_by_territory_cell.get(cell_runtime_id, 0)) == organization_runtime_id:
+			_organization_runtime_id_by_territory_cell.erase(cell_runtime_id)
+		if map_state != null:
+			var cell: Variant = map_state.get_cell(cell_runtime_id)
+			if cell != null and cell.owner_organization_runtime_id == organization_runtime_id:
+				cell.owner_organization_runtime_id = 0
+				cell.ownership_changed_sim_tick = changed_sim_tick
+				cell.ownership_source_event_id = source_event_id
+		released.append(cell_runtime_id)
+	organization.territory_cell_runtime_ids.clear()
+	released.sort()
+	return released
+
+
+# #94：继任需要为新宗主登记任职（此前任职只在开局场景注入，无运行期入口）。
+func add_appointment(organization_runtime_id: int, appointment: Variant) -> bool:
+	var organization: Variant = get_organization(organization_runtime_id)
+	if organization == null or appointment == null or appointment.organization_runtime_id != organization_runtime_id:
+		return false
+	if not appointment.validate("宗门%d" % organization_runtime_id).is_empty() or _nested_runtime_id_in_use(appointment.runtime_id):
+		return false
+	organization.position_appointments.append(appointment)
+	_organization_runtime_id_by_appointment[appointment.runtime_id] = organization_runtime_id
+	if not _appointment_runtime_ids_by_character.has(appointment.holder_character_runtime_id):
+		_appointment_runtime_ids_by_character[appointment.holder_character_runtime_id] = [] as Array[int]
+	(_appointment_runtime_ids_by_character[appointment.holder_character_runtime_id] as Array[int]).append(appointment.runtime_id)
+	(_appointment_runtime_ids_by_character[appointment.holder_character_runtime_id] as Array[int]).sort()
+	return true
+
+
 func get_report(runtime_id: int) -> Variant:
 	var organization: Variant = get_organization(int(_organization_runtime_id_by_report.get(runtime_id, 0)))
 	if organization == null:
@@ -340,10 +377,21 @@ func get_active_appointment_runtime_ids_for_character(character_runtime_id: int)
 func validate_references(map_state: Variant, characters: Variant, items: Variant = null, event_store: Variant = null) -> Array[String]:
 	var errors: Array[String] = []
 	for organization: Variant in _by_runtime_id.values():
+		if not OrganizationState.ALLOWED_LIFECYCLE_STATUSES.has(organization.lifecycle_status):
+			errors.append("宗门%d生命周期状态非法：%s。" % [organization.runtime_id, organization.lifecycle_status])
 		if not map_state.has_location(organization.base_location_runtime_id):
 			errors.append("宗门%d引用了不存在的驻地%d。" % [organization.runtime_id, organization.base_location_runtime_id])
 		if not characters.has_character(organization.manager_character_runtime_id):
 			errors.append("宗门%d引用了不存在的管理者%d。" % [organization.runtime_id, organization.manager_character_runtime_id])
+		# #94：已覆灭宗门是历史墓碑——成员/领地/任职已释放，不再受在营宗门的归属不变量约束。
+		if organization.is_dissolved():
+			if not organization.territory_cell_runtime_ids.is_empty():
+				errors.append("宗门%d已覆灭但仍持有领地。" % organization.runtime_id)
+			if not organization.member_character_runtime_ids.is_empty():
+				errors.append("宗门%d已覆灭但仍持有成员。" % organization.runtime_id)
+			if organization.dissolved_sim_tick <= 0 or organization.dissolve_reason_code.is_empty():
+				errors.append("宗门%d已覆灭但缺少覆灭时刻或原因。" % organization.runtime_id)
+			continue
 		for cell_runtime_id: int in organization.territory_cell_runtime_ids:
 			if not map_state.has_cell(cell_runtime_id):
 				errors.append("宗门%d领地格子%d不存在。" % [organization.runtime_id, cell_runtime_id])

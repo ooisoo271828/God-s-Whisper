@@ -1,6 +1,8 @@
 class_name WorldHistoryService
 extends RefCounted
 
+const DETERMINISTIC_SORT := preload("res://src/sim/ordering/deterministic_sort.gd")
+
 # 从事件库聚合生成人物历史足迹（五类），只读服务不改变权威状态
 
 const FOOTPRINT_EVENTS: Dictionary = {
@@ -65,7 +67,7 @@ func _category_of(event_type: StringName) -> String:
 func _summarize(event_type: StringName, payload: Dictionary) -> String:
 	var parts: Array[String] = []
 	var keys := payload.keys()
-	keys.sort()
+	DETERMINISTIC_SORT.mixed_string_keys_in_place(keys)
 	for key: Variant in keys:
 		var value: Variant = payload[key]
 		if value is int or value is String or value is StringName:

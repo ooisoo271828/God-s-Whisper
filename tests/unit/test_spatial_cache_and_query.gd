@@ -147,7 +147,8 @@ func _test_map_candidate_query(failures: Array[String]) -> void:
 
 	# 类型过滤只保留匹配项。
 	var anchors: Array[int] = world.map_state.find_location_ids_within_radius(20, 20, 200, [&"travel_anchor"] as Array[StringName], "chebyshev")
-	_check(failures, anchors.size() == 64, "旅行锚点应恰有 64 个（实际=%d）。" % anchors.size())
+	# 2026-08-09：neutral_hub 概念废除后，原 4 个 hub 点已改为 travel_anchor，总数 64 → 68。
+	_check(failures, anchors.size() == 68, "旅行锚点应恰有 68 个（实际=%d）。" % anchors.size())
 
 	# 就近查询：结果按亚格距离当量升序。
 	var nearest: Array[int] = world.map_state.find_nearest_location_ids(20, 20, 5, [&"travel_anchor"] as Array[StringName])

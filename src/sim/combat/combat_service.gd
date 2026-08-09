@@ -6,19 +6,32 @@ const COMBAT_INSTANCE_SCRIPT := preload("res://src/sim/combat/combat_instance.gd
 var _instances: Dictionary = {}  # runtime_id -> CombatInstance
 var _next_instance_id: int = 1
 var _definitions: RefCounted  # CombatDefinitionService（session 注入，读档后重建）
+var _assets: RefCounted  # AssetTransferService（session 注入，读档后重建；战利品保管转移唯一入口）
 
 
+## 注入后必须回灌到已存在实例：读档时 restore_from_canonical_array 先于 session 注入执行，
+## 只设服务字段会让"进行中的战斗"永远拿不到定义/资产服务（历史遗留漏洞，此处一并收口）。
 func set_definitions(definitions: RefCounted) -> void:
 	_definitions = definitions
+	for instance_id: int in _sorted_instance_ids():
+		_instances[instance_id].set_definitions(definitions)
 
 
 func get_definitions() -> RefCounted:
 	return _definitions
 
 
-func initiate_combat(initiator_runtime_id: int, target_runtime_id: int, world_state: Variant) -> int:
+func set_assets(assets: RefCounted) -> void:
+	_assets = assets
+	for instance_id: int in _sorted_instance_ids():
+		_instances[instance_id].set_assets(assets)
+
+
+func initiate_combat(initiator_runtime_id: int, target_runtime_id: int, world_state: Variant, plunder_target_definition_id: StringName = &"") -> int:
 	var instance := COMBAT_INSTANCE_SCRIPT.new(_next_instance_id, initiator_runtime_id, target_runtime_id, world_state)
 	instance.set_definitions(_definitions)
+	instance.set_assets(_assets)
+	instance.set_plunder_target(plunder_target_definition_id)
 	_next_instance_id += 1
 	instance.add_participant(initiator_runtime_id)
 	instance.add_participant(target_runtime_id)
@@ -57,6 +70,7 @@ func process_all_combat_ticks(max_ticks: int = 10) -> Array[Dictionary]:
 func resolve_challenge_combat(character_runtime_id: int, npc_dict: Dictionary, world_state: Variant) -> Dictionary:
 	var instance := COMBAT_INSTANCE_SCRIPT.new(-1, character_runtime_id, int(npc_dict.get("runtime_id", -2)), world_state)
 	instance.set_definitions(_definitions)
+	instance.set_assets(_assets)
 	instance.add_participant(character_runtime_id)
 	instance.add_npc_participant(npc_dict)
 	if not instance.start():
@@ -115,5 +129,6 @@ func restore_from_canonical_array(data: Array, world_state: Variant) -> void:
 		if instance == null or int(instance.runtime_id) <= 0:
 			continue
 		instance.set_definitions(_definitions)
+		instance.set_assets(_assets)
 		_instances[int(instance.runtime_id)] = instance
 		_next_instance_id = maxi(_next_instance_id, int(instance.runtime_id) + 1)

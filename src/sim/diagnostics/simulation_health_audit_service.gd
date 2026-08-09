@@ -1,6 +1,8 @@
 class_name SimulationHealthAuditService
 extends RefCounted
 
+const DETERMINISTIC_SORT := preload("res://src/sim/ordering/deterministic_sort.gd")
+
 const SGS := preload("res://src/sim/state/map/spatial_grid_service.gd")
 
 const MINUTES_PER_STANDARD_MONTH: int = 30 * 1440
@@ -25,9 +27,31 @@ const MOVEMENT_TIME_WARNING_RATIO: float = 0.35
 const MOVEMENT_TIME_FAILURE_RATIO: float = 0.70
 const IN_TRANSIT_WARNING_RATIO: float = 0.50
 const PILLAR_BALANCE_WARNING_RATIO: float = 0.60
-const LOCATION_UTILIZATION_WARNING_RATIO: float = 0.20
+const LOCATION_UTILIZATION_WARNING_RATIO: float = 0.20  # 已弃用判定：全量地点分母口径，仅保留指标不再触发告警
 const PATH_CACHE_HIT_WARNING_RATIO: float = 0.30
 const PATH_CACHE_QUERY_SAMPLE_FLOOR: int = 500
+
+# 锚点 E（人烟密度）口径修正 2A：travel_anchor 只是导航锚点，没有内容、没有停留理由。
+# 把它计入分母会把"世界有多空"稀释成假象（115 分母里 68 个是锚点）。
+# 真实分母 = 内容目的地（资源点/挑战点/宗门驻地/遗迹）。
+const NON_DESTINATION_LOCATION_TYPES: Array[StringName] = [&"travel_anchor"]
+const DESTINATION_UTILIZATION_WARNING_RATIO: float = 0.35
+# 口径修正 2B：快照利用率的天花板是"人口/地点数"，单看瞬时会把正常世界误判为鬼城。
+# 时间积分覆盖率回答的是另一个问题：这张图长期到底有没有被用过。
+const DESTINATION_COVERAGE_WARNING_RATIO: float = 0.80
+
+# 锚点 E 时间积分累加器：纯诊断，不进入权威状态、不参与状态哈希、不触碰随机流。
+var _coverage_ever_occupied: Dictionary = {}
+var _coverage_sample_count: int = 0
+
+# 6B.9 宗门兴亡弧光审计（#94）：从宗门生命周期字段重构“覆灭/兴→衰/兴/衰/稳”弧分布。
+# 反塌空下限：活跃宗门数不得低于此值（与 OrganizationLifecycleService.MIN_ACTIVE_ORGANIZATIONS 对齐）。
+const LIFECYCLE_MIN_ACTIVE_ORGANIZATIONS: int = 3
+# 弧判定阈值：峰值领地对当前领地的倍数，用于识别“曾壮大”。
+const ARC_RISE_RATIO: float = 1.20
+const ARC_FALL_RATIO: float = 0.80
+# 仅当峰值领地达到该规模，才将“峰值>当前”视为一次有意义壮大（避免小宗门退化被误判为兴→衰）。
+const ARC_RISE_MIN_PEAK_TERRITORY: int = 6
 
 
 func build_report(session: RefCounted, months: int = 24) -> Dictionary:
@@ -56,6 +80,7 @@ func build_report(session: RefCounted, months: int = 24) -> Dictionary:
 	_audit_characters(session, observed_months, overview.absolute_sim_tick, report)
 	_audit_world_feed(session, observed_months, report)
 	_audit_organizations(session, overview.absolute_sim_tick, report)
+	_audit_organization_lifecycle(session, report)
 	_audit_wage_metrics(session, observed_months, overview.absolute_sim_tick, report)
 	_audit_expansion_metrics(session, observed_months, overview.absolute_sim_tick, report)
 	_audit_token_metrics(session, observed_months, overview.absolute_sim_tick, report)
@@ -92,6 +117,13 @@ func format_markdown(report: Dictionary) -> String:
 			int(metrics.get("organization_task_count", 0)), int(metrics.get("open_organization_task_count", 0)),
 			int(metrics.get("long_organization_task_count", 0)),
 		],
+		"- 兴亡弧（#94）：活跃 %d / 濒危 %d / 已覆灭 %d；弧分布 覆灭%d·兴→衰%d·兴%d·衰%d·稳%d" % [
+			int(metrics.get("organization_active_count", 0)), int(metrics.get("organization_declining_count", 0)),
+			int(metrics.get("organization_dissolved_count", 0)),
+			int(metrics.get("organization_arc_collapsed", 0)), int(metrics.get("organization_arc_rise_then_fall", 0)),
+			int(metrics.get("organization_arc_rise", 0)), int(metrics.get("organization_arc_fall", 0)),
+			int(metrics.get("organization_arc_stable", 0)),
+		],
 		"- 人口：%d；负资源人物：%d；超长突破：%d；SimTick %d" % [
 			int(metrics.get("population_count", 0)), int(metrics.get("resource_negative_count", 0)),
 			int(metrics.get("long_breakthrough_count", 0)), int(metrics.get("total_sim_tick", 0)),
@@ -119,6 +151,15 @@ func format_markdown(report: Dictionary) -> String:
 			int(metrics.get("occupied_subgrid_count", 0)),
 			int(metrics.get("hotspot_location_runtime_id", 0)), int(metrics.get("hotspot_character_count", 0)),
 		],
+		"- 人烟密度（锚点 E，目的地口径）：此刻 %d/%d（%.1f%%，占人口天花板 %.1f%%）；%s覆盖 %.1f%%；从未踏足 %d 个" % [
+			int(metrics.get("occupied_destination_count", 0)), int(metrics.get("destination_location_count", 0)),
+			100.0 * float(metrics.get("destination_utilization_ratio", 0.0)),
+			100.0 * float(metrics.get("destination_utilization_vs_ceiling", 0.0)),
+			("逐月采样 %d 次，" % int(metrics.get("location_coverage_sample_count", 0))
+				if bool(metrics.get("location_coverage_sampled", false)) else "未采样（快照近似）"),
+			100.0 * float(metrics.get("destination_coverage_ratio", 0.0)),
+			int(metrics.get("never_visited_destination_count", 0)),
+		],
 		"- 宗门仙稻：池合计 %d；累计欠薪 %d（%d 个宗门）；工资发放事件 %d 条 / 欠薪事件 %d 条" % [
 			int(metrics.get("organization_pool_rice_total", 0)), int(metrics.get("organization_deferred_wage_rice_total", 0)),
 			int(metrics.get("wage_deferred_organization_count", 0)),
@@ -144,7 +185,7 @@ func format_markdown(report: Dictionary) -> String:
 	var move_failure_reasons: Dictionary = metrics.get("move_failure_reasons", {})
 	if not move_failure_reasons.is_empty():
 		var reason_keys: Array = move_failure_reasons.keys()
-		reason_keys.sort()
+		DETERMINISTIC_SORT.mixed_string_keys_in_place(reason_keys)
 		var reason_parts: Array[String] = []
 		for raw_reason: Variant in reason_keys:
 			reason_parts.append("%s×%d" % [String(raw_reason), int(move_failure_reasons[raw_reason])])
@@ -304,6 +345,54 @@ func _audit_organizations(session: RefCounted, current_tick: int, report: Dictio
 		(report["failures"] as Array[String]).append("有 %d 个宗门任务耗时达到或超过 %d 个标准月。" % [long_task_count, LONG_RUNNING_JOB_FAILURE_MONTHS])
 
 
+## 6B.9 宗门兴亡弧光审计（#94）：从宗门生命周期字段重构兴亡弧分布。
+## 只读：依赖 organization_state 的 lifecycle_status / peak_* / is_dissolved() 字段，不触碰随机流或权威写入。
+func _audit_organization_lifecycle(session: RefCounted, report: Dictionary) -> void:
+	var metrics: Dictionary = report["metrics"]
+	var world: Variant = _access_world(session)
+	if world == null:
+		return
+	var arc_counts: Dictionary = {"collapsed": 0, "rise_then_fall": 0, "rise": 0, "fall": 0, "stable": 0}
+	var active_count := 0
+	var declining_count := 0
+	var dissolved_count := 0
+	for organization_runtime_id: int in world.organizations.get_runtime_ids():
+		var organization: Variant = world.organizations.get_organization(organization_runtime_id)
+		if organization == null:
+			continue
+		if organization.is_dissolved():
+			dissolved_count += 1
+			arc_counts["collapsed"] += 1
+			continue
+		if organization.lifecycle_status == &"declining":
+			declining_count += 1
+		elif organization.lifecycle_status == &"active":
+			active_count += 1
+		var current_terr: int = organization.territory_cell_runtime_ids.size()
+		var peak_terr: int = int(organization.peak_territory_cell_count)
+		var rose: bool = peak_terr > current_terr * ARC_RISE_RATIO and peak_terr >= ARC_RISE_MIN_PEAK_TERRITORY
+		var fell: bool = current_terr < maxi(1, peak_terr) * ARC_FALL_RATIO
+		if rose and fell:
+			arc_counts["rise_then_fall"] += 1
+		elif rose:
+			arc_counts["rise"] += 1
+		elif fell:
+			arc_counts["fall"] += 1
+		else:
+			arc_counts["stable"] += 1
+	metrics["organization_active_count"] = active_count
+	metrics["organization_declining_count"] = declining_count
+	metrics["organization_dissolved_count"] = dissolved_count
+	metrics["organization_arc_collapsed"] = arc_counts["collapsed"]
+	metrics["organization_arc_rise_then_fall"] = arc_counts["rise_then_fall"]
+	metrics["organization_arc_rise"] = arc_counts["rise"]
+	metrics["organization_arc_fall"] = arc_counts["fall"]
+	metrics["organization_arc_stable"] = arc_counts["stable"]
+	# 反塌空健康信号：活跃宗门跌破下限，意味着兴亡弧线失去“rise”源头。
+	if active_count < LIFECYCLE_MIN_ACTIVE_ORGANIZATIONS:
+		(report["failures"] as Array[String]).append("活跃宗门仅 %d 个，低于 %d 的下限，兴亡弧线可能因塌空失去复兴源头。" % [active_count, LIFECYCLE_MIN_ACTIVE_ORGANIZATIONS])
+
+
 ## 批次3 / 3B：宗门仙稻池与工资结算健康度量（只读，不触碰随机流/权威写入）。
 func _audit_wage_metrics(session: RefCounted, months: int, current_tick: int, report: Dictionary) -> void:
 	var metrics: Dictionary = report["metrics"]
@@ -459,7 +548,7 @@ func _audit_info_metrics(session: RefCounted, months: int, current_tick: int, re
 func _audit_m4_metrics(session: RefCounted, report: Dictionary) -> void:
 	var metrics: Dictionary = report["metrics"]
 	var summaries: Array[RefCounted] = session.get_character_summaries()
-	var pop := summaries.size()
+	var pop: int = session.get_alive_character_count()
 	metrics["population_count"] = pop
 	if pop < 32:
 		(report["warnings"] as Array[String]).append("总人口 %d，低于 32 的低人口警戒线。" % pop)
@@ -534,6 +623,27 @@ func _audit_m5_metrics(session: RefCounted, report: Dictionary) -> void:
 	if world != null and world.combat_service != null:
 		combat_count = world.combat_service.get_active_combat_count()
 	metrics["active_combat_count"] = combat_count
+
+
+## 锚点 E 时间积分采样（2B）：长跑过程中每月调用一次，累积"曾被踏足过"的地点并集。
+## 只读快照；未接采样器时 build_report 自动退化为快照口径，不会报出误导性的 0 覆盖。
+func observe_spatial_coverage(session: RefCounted) -> void:
+	var world: Variant = _access_world(session)
+	if world == null:
+		return
+	_coverage_sample_count += 1
+	for character_runtime_id: int in world.characters.get_runtime_ids():
+		var character: Variant = world.characters.get_character(character_runtime_id)
+		if character == null or character.life_state != &"alive":
+			continue
+		var location_runtime_id: int = int(character.location_runtime_id)
+		if location_runtime_id > 0:
+			_coverage_ever_occupied[location_runtime_id] = int(_coverage_ever_occupied.get(location_runtime_id, 0)) + 1
+
+
+func reset_spatial_coverage() -> void:
+	_coverage_ever_occupied.clear()
+	_coverage_sample_count = 0
 
 
 ## 6B.8 空间健康度量：移动时间预算、在途比例、失败原因分布、路径缓存、地点利用率与热点。
@@ -635,6 +745,15 @@ func _audit_spatial_metrics(session: RefCounted, report: Dictionary) -> void:
 	metrics["location_count"] = location_total
 	metrics["occupied_location_count"] = occupied_locations
 	metrics["location_utilization_ratio"] = 0.0 if location_total <= 0 else float(occupied_locations) / float(location_total)
+	_write_destination_metrics(world, occupancy, location_total, metrics)
+	# 利用率的硬天花板是人口，不是地点数：40 人无论怎么散也占不满 47 个目的地。
+	# 不给出这个分母，就会把"人口不够"误读成"世界是鬼城"。
+	var destination_ceiling: int = mini(int(metrics.get("destination_location_count", 0)), alive_count)
+	metrics["destination_utilization_ceiling"] = destination_ceiling
+	metrics["destination_utilization_vs_ceiling"] = (
+		0.0 if destination_ceiling <= 0
+		else float(int(metrics.get("occupied_destination_count", 0))) / float(destination_ceiling)
+	)
 	metrics["occupied_subgrid_count"] = occupied_subgrids.size()
 	metrics["hotspot_location_runtime_id"] = String(hotspot["key"]).to_int()
 	metrics["hotspot_character_count"] = int(hotspot["count"])
@@ -648,6 +767,64 @@ func _audit_spatial_metrics(session: RefCounted, report: Dictionary) -> void:
 	metrics["path_cache_misses"] = misses
 	metrics["path_cache_hit_ratio"] = 0.0 if queries <= 0 else float(hits) / float(queries)
 	_evaluate_spatial_findings(report, metrics)
+
+
+## 锚点 E 真实标尺（2A 目的地分母 + 2B 时间积分覆盖）。
+## 快照利用率回答"此刻有多少目的地有人"，覆盖率回答"整段历史里这张图被用过多少"，
+## 从未踏足计数回答"有多少内容点是纯装饰"。三者缺一都会把人烟密度问题读错。
+func _write_destination_metrics(world: Variant, occupancy: Dictionary, location_total: int, metrics: Dictionary) -> void:
+	var destination_ids: Dictionary = {}
+	var destination_type_total: Dictionary = {}
+	for location_runtime_id: int in world.map_state.get_all_location_runtime_ids():
+		var location: Variant = world.map_state.get_location(location_runtime_id)
+		if location == null or NON_DESTINATION_LOCATION_TYPES.has(location.location_type):
+			continue
+		destination_ids[location_runtime_id] = true
+		var type_key: String = String(location.location_type)
+		destination_type_total[type_key] = int(destination_type_total.get(type_key, 0)) + 1
+	var destination_total: int = destination_ids.size()
+	var occupied_destinations: int = 0
+	for raw_key: Variant in occupancy.keys():
+		if destination_ids.has(String(raw_key).to_int()):
+			occupied_destinations += 1
+	metrics["destination_location_count"] = destination_total
+	metrics["destination_type_count"] = destination_type_total
+	metrics["occupied_destination_count"] = occupied_destinations
+	metrics["destination_utilization_ratio"] = (
+		0.0 if destination_total <= 0 else float(occupied_destinations) / float(destination_total)
+	)
+	var sampled: bool = _coverage_sample_count > 0
+	var covered_locations: int = occupancy.size()
+	var covered_destinations: int = occupied_destinations
+	var never_visited_by_type: Dictionary = destination_type_total.duplicate()
+	if sampled:
+		covered_locations = _coverage_ever_occupied.size()
+		covered_destinations = 0
+		for location_runtime_id: int in _coverage_ever_occupied.keys():
+			if destination_ids.has(location_runtime_id):
+				covered_destinations += 1
+	for location_runtime_id: int in destination_ids.keys():
+		var visited: bool = (
+			_coverage_ever_occupied.has(location_runtime_id) if sampled
+			else occupancy.has(str(location_runtime_id))
+		)
+		if not visited:
+			continue
+		var location2: Variant = world.map_state.get_location(location_runtime_id)
+		if location2 == null:
+			continue
+		var type_key2: String = String(location2.location_type)
+		never_visited_by_type[type_key2] = maxi(0, int(never_visited_by_type.get(type_key2, 0)) - 1)
+	metrics["location_coverage_sampled"] = sampled
+	metrics["location_coverage_sample_count"] = _coverage_sample_count
+	metrics["location_coverage_ratio"] = (
+		0.0 if location_total <= 0 else float(covered_locations) / float(location_total)
+	)
+	metrics["destination_coverage_ratio"] = (
+		0.0 if destination_total <= 0 else float(covered_destinations) / float(destination_total)
+	)
+	metrics["never_visited_destination_count"] = maxi(0, destination_total - covered_destinations)
+	metrics["never_visited_destination_by_type"] = never_visited_by_type
 
 
 func _evaluate_spatial_findings(report: Dictionary, metrics: Dictionary) -> void:
@@ -669,10 +846,20 @@ func _evaluate_spatial_findings(report: Dictionary, metrics: Dictionary) -> void
 	for entry: Array in pillars:
 		if float(entry[1]) > PILLAR_BALANCE_WARNING_RATIO:
 			warnings.append("行为时间三大块偏离 1:1:1 设计思想：%s 占 %.1f%%。" % [String(entry[0]), 100.0 * float(entry[1])])
-	var location_total: int = int(metrics.get("location_count", 0))
-	var utilization: float = float(metrics.get("location_utilization_ratio", 0.0))
-	if location_total > 0 and utilization < LOCATION_UTILIZATION_WARNING_RATIO:
-		warnings.append("仅 %.1f%% 的地点有人驻留，地图利用率偏低。" % [100.0 * utilization])
+	# 锚点 E：分母只算内容目的地（travel_anchor 是导航锚点，本来就不该有人常驻）。
+	var destination_total: int = int(metrics.get("destination_location_count", 0))
+	var destination_utilization: float = float(metrics.get("destination_utilization_ratio", 0.0))
+	if destination_total > 0 and destination_utilization < DESTINATION_UTILIZATION_WARNING_RATIO:
+		warnings.append("此刻仅 %.1f%% 的内容目的地有人驻留（共 %d 个目的地），人烟密度偏低。" % [
+			100.0 * destination_utilization, destination_total,
+		])
+	# 时间积分口径只在接了逐月采样器时才有意义，未采样时不报（避免用单帧冒充历史）。
+	if destination_total > 0 and bool(metrics.get("location_coverage_sampled", false)):
+		var coverage: float = float(metrics.get("destination_coverage_ratio", 0.0))
+		if coverage < DESTINATION_COVERAGE_WARNING_RATIO:
+			warnings.append("整段观察期内只有 %.1f%% 的内容目的地被踏足过，%d 个目的地从未有人到过。" % [
+				100.0 * coverage, int(metrics.get("never_visited_destination_count", 0)),
+			])
 	var queries: int = int(metrics.get("path_query_count", 0))
 	var hit_ratio: float = float(metrics.get("path_cache_hit_ratio", 0.0))
 	if queries >= PATH_CACHE_QUERY_SAMPLE_FLOOR and hit_ratio < PATH_CACHE_HIT_WARNING_RATIO:
@@ -689,7 +876,7 @@ func _dominant_count(counts: Dictionary) -> Dictionary:
 	var best_key := ""
 	var best_count := 0
 	var keys: Array = counts.keys()
-	keys.sort()
+	DETERMINISTIC_SORT.mixed_string_keys_in_place(keys)
 	for raw_key: Variant in keys:
 		var key := String(raw_key)
 		var count := int(counts[raw_key])

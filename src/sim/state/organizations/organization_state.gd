@@ -1,9 +1,18 @@
 class_name OrganizationState
 extends RefCounted
 
+# 批次B / #94：宗门生命周期状态机（active → declining → dissolved）
+const ALLOWED_LIFECYCLE_STATUSES: Array[StringName] = [&"active", &"declining", &"dissolved"]
+
 var runtime_id: int = 0
 var definition_id: StringName = &""
 var display_name: String = ""
+var lifecycle_status: StringName = &"active"
+var decline_started_sim_tick: int = 0
+var dissolved_sim_tick: int = 0
+var dissolve_reason_code: StringName = &""
+var peak_alive_member_count: int = 0
+var peak_territory_cell_count: int = 0
 var manager_character_runtime_id: int = 0
 var base_location_runtime_id: int = 0
 var territory_cell_runtime_ids: Array[int] = []
@@ -26,6 +35,14 @@ var merit_value_by_character: Dictionary = {}
 var contribution_points_by_character: Dictionary = {}
 var task_account_entries: Array[Dictionary] = []
 var last_recruitment_review: Dictionary = {}
+
+
+func is_dissolved() -> bool:
+	return lifecycle_status == &"dissolved"
+
+
+func is_operational() -> bool:
+	return lifecycle_status != &"dissolved"
 
 
 func to_canonical_dict() -> Dictionary:
@@ -70,17 +87,23 @@ func to_canonical_dict() -> Dictionary:
 	return {
 		"base_location_runtime_id": base_location_runtime_id,
 		"contribution_points_by_character": contribution_points_by_character.duplicate(true),
+		"decline_started_sim_tick": decline_started_sim_tick,
 		"definition_id": String(definition_id),
 		"display_name": display_name,
+		"dissolve_reason_code": String(dissolve_reason_code),
+		"dissolved_sim_tick": dissolved_sim_tick,
 		"decisions": canonical_decisions,
 		"issues": canonical_issues,
 		"last_affair_review": last_affair_review.duplicate(true),
 		"last_decision_review": last_decision_review.duplicate(true),
 		"last_task_review": last_task_review.duplicate(true),
 		"last_recruitment_review": last_recruitment_review.duplicate(true),
+		"lifecycle_status": String(lifecycle_status),
 		"manager_character_runtime_id": manager_character_runtime_id,
 		"merit_value_by_character": merit_value_by_character.duplicate(true),
 		"member_character_runtime_ids": members,
+		"peak_alive_member_count": peak_alive_member_count,
+		"peak_territory_cell_count": peak_territory_cell_count,
 		"position_appointments": canonical_appointments,
 		"reports": canonical_reports,
 		"reservations": canonical_reservations,

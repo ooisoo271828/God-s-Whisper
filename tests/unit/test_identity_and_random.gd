@@ -68,7 +68,7 @@ func _test_named_streams(failures: Array[String]) -> void:
 	var second := RandomStreamService.new()
 	first.initialize(271828)
 	second.initialize(271828)
-	_expect_equal(failures, first.get_stream_count(), 16, "M5.1必须创建16个固定具名流（含combat_initiation）。")
+	_expect_equal(failures, first.get_stream_count(), 17, "M5.1必须创建17个固定具名流（含combat_initiation与node_drop）。")
 	var named_stream_golden: Array[int] = [
 		0xb420f50d,
 		0x02af5fdd,
@@ -128,7 +128,7 @@ func _test_session_integration(failures: Array[String]) -> void:
 	var overview := session.get_world_overview()
 	_expect_equal(failures, overview.next_runtime_id, 660, "只读快照应显示外部分配后的下一运行ID。")
 	_expect_equal(failures, overview.random_algorithm_version, &"pcg32-v1", "只读快照应显示随机算法版本。")
-	_expect_equal(failures, overview.random_stream_count, 16, "只读快照应显示具名流数量。")
+	_expect_equal(failures, overview.random_stream_count, 17, "只读快照应显示具名流数量。")
 	var random_snapshot := session.get_random_stream_state_snapshot()
 	_expect_equal(failures, random_snapshot.get("root_seed"), 271828, "随机流快照应保存根种子。")
 

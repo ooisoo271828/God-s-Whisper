@@ -56,6 +56,35 @@ func _index_location_subgrid(location: Variant) -> void:
 	_location_runtime_ids_by_subgrid[key] = bucket
 
 
+## 节点经济：枯竭点异位置生——仅迁移亚格坐标与宏格归属，不增删地点。
+## 返回是否成功；失败（目标格被占用/无主格）保持原位。
+func relocate_location(location_runtime_id: int, cell_runtime_id: int, subgrid_x: int, subgrid_y: int) -> bool:
+	var location: Variant = _locations_by_runtime_id.get(location_runtime_id)
+	if location == null or not _cells_by_runtime_id.has(cell_runtime_id):
+		return false
+	if not SGS.is_valid_subgrid(subgrid_x, subgrid_y):
+		return false
+	# 目标亚格被其他地点占用则拒绝（保持每格唯一性语义）。
+	var existing: Array = _location_runtime_ids_by_subgrid.get(SGS.subgrid_key(subgrid_x, subgrid_y), [])
+	if not existing.is_empty():
+		return false
+	# 从旧宏格与旧亚格索引摘除。
+	var old_cell: Variant = _cells_by_runtime_id.get(location.cell_runtime_id)
+	if old_cell != null:
+		old_cell.location_runtime_ids.erase(location_runtime_id)
+	var old_key: String = SGS.subgrid_key(int(location.subgrid_x), int(location.subgrid_y))
+	if _location_runtime_ids_by_subgrid.has(old_key):
+		_location_runtime_ids_by_subgrid[old_key].erase(location_runtime_id)
+	# 迁入新宏格与新亚格。
+	location.cell_runtime_id = cell_runtime_id
+	location.subgrid_x = subgrid_x
+	location.subgrid_y = subgrid_y
+	var new_cell: Variant = _cells_by_runtime_id[cell_runtime_id]
+	new_cell.location_runtime_ids.append(location_runtime_id)
+	_index_location_subgrid(location)
+	return true
+
+
 ## 读档/批量改坐标后重建派生索引（幂等）。
 func rebuild_spatial_index() -> void:
 	_location_runtime_ids_by_subgrid.clear()
@@ -123,6 +152,15 @@ func get_cell_count() -> int:
 
 func get_location_count() -> int:
 	return _locations_by_runtime_id.size()
+
+
+## 返回全部地点 runtime_id（升序）。用于全图枚举（如节点再生产出）。
+func get_all_location_runtime_ids() -> Array[int]:
+	var ids: Array[int] = []
+	for raw_id: Variant in _locations_by_runtime_id.keys():
+		ids.append(int(raw_id))
+	ids.sort()
+	return ids
 
 
 func get_route_count() -> int:
