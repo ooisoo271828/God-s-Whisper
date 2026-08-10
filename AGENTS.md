@@ -39,4 +39,10 @@ Before planning or running tests, read `Docs/00_项目治理/原型阶段敏捷�
 
 - Preserve all pre-existing uncommitted files unless the user explicitly places them in scope.
 - Do not edit existing uncommitted planning, handoff, index, or governance documents merely to record routine progress; prefer a new scoped record when documentation is required.
-- Do not stage, commit, reset, clean, or revert unless explicitly requested.
+
+## Git 提交授权（2026-08-10 起生效，替代"禁止未经要求 Git 写操作"旧规）
+
+- **本地 `git commit` 已授权 AI 自主执行**：在工程需要时（完成一个任务卡、修完一个 bug、清账/文档修订一轮后）自行安排提交，附清晰中文 commit message，无需每次请示。
+- **网络提交（`git push` / 远程同步）必须先与用户沟通**：确认待推送内容与时机后再执行；未经沟通不得发起 push。push 需要开启外部网络代理时同样先沟通。
+- 仍禁止破坏性操作：`git reset --hard`、`git clean -fd`、`git stash -u`（历史上 `stash -u` 曾损坏 .git 对象库）。确需时用 `git mv`/`git reset --hard HEAD` 等安全替代。
+- 提交前无需等待用户逐次确认；但涉及"重冻基线 / 改数值 / 改共享契约"这类高风险动作，仍按项目铁律先出方案、经用户拍板后再动代码。

@@ -11,7 +11,7 @@
 
 - **工作区**：`E:\VibeCoding\God's Whisper`；**引擎**：`E:\VibeCoding\Godot_v4.7.1-stable_win64.exe\Godot_v4.7.1-stable_win64_console.exe`
 - **当前阶段**：**Gate7 冻结准备完成，等待项目负责人下令正式 Gate 验收**。里程碑 M0–M6 + 批次 2–7 全部收口；DEC-002 吞吐修复（A 相位重排 + 余量结转）已落地提交。
-- **HEAD**：`e567c4e`（2026-08-09 晚提交，83 文件 +5717/-507）；**未 push**，远程停留在 `1d132ad`（2026-08-07 全量同步）。
+- **HEAD**：`6eb8d07`（2026-08-10 手册重写提交）；**已 push**，远程 main 与本地一致（2026-08-10 同步完成）。
 - **确定性基线（最新冻结）**：种子 `271828`、124 月（10 真实农历年）、744 相位：
   - 哈希 `47c3f61121f44039dd4dfaf031b77a4d5b7ec409635ff27189dcd87f888b097d`
   - events=4321 / next_runtime_id=29728 / final_tick=5271840（final_tick 自 M6 起从未变）
@@ -74,6 +74,7 @@
 - **★`Array[StringName].sort()` 是全局表污染陷阱（高优先）**：`StringName::operator<` 比较内部驻留指针地址而非字典序，顺序随进程内首次 intern 先后漂移 → 破坏存读档等价性与跨世界轨迹（真实 P0，2026-08-09 修复）。一切 `Array[StringName]`/`Dictionary.keys()`（键可能为 StringName）排序必须用 `src/sim/ordering/deterministic_sort.gd`。提交前跑 `python tools/scan_stringname_sort.py` 防回潮。
 - **Python venv**：`C:\Users\Administrator\.workbuddy\binaries\python\versions\3.13.12\python.exe`（勿全局 pip）。
 - **`git push` 大包超时（HTTP 408）修复**：`git config http.postBuffer 2097152000` + `http.version HTTP/1.1` + `http.timeout 600` + `http.lowSpeedLimit 1000` + `http.lowSpeedTime 300`。
+- **`git push` headless 挂死修复（2026-08-10 实测）**：push 无输出挂起 7+ 分钟 → 根因是 GCM（git-credential-manager）认证 UI 在 headless 下弹窗无人应答（残留 `git-credential-helper-sel` 进程）。解法：`gh auth setup-git` 设置 host 级 `credential.https://github.com.helper = gh auth git-credential`（优先于全局 GCM），push 秒级完成。排查先看 `tasklist | grep -i credential`。
 - **确定性重冻**：`python tools/run_m1_determinism.py`（独立进程跑 slow 与 instant，规避 StringName 跨 session 污染；同进程双跑必然分叉，勿用）。
 - **决策体检**：`tests/decision_health_runner.gd`（常设审计器，跑 `--months=60 --strict`）——把「某策略静默从不被选中」这类病变变成可自动发现。
 
@@ -110,7 +111,9 @@ T0（~30s 解析/冒烟）→ T1（~2min 主链+拒绝链，默认）→ T2（~5
 | MOVE | `tests/_run_move_suites.gd` | m24 / m23 / 空间行为合法性 / 空间缓存查询 / m34 组织任务 |
 | M1 确定性 | `tools/run_m1_determinism.py` | 跨进程 slow==instant 124 月基线 |
 
-**注意**：`tests/_run_related_suites.gd` 是临时运行器（未提交，需时从本手册重建）；`_pilot_longrun_metrics.gd` + `tools/run_pilot_metrics.py` 是试点长跑度量（#101 待用，已提交）。
+**注意**：`tests/_run_related_suites.gd` 已于 2026-08-10 重建并纳入版本管理（输出 `RELATED_SUITES_PASS`），四大套件现均可直接运行。
+
+**★ `tools/run_pilot_metrics.py` 与 GDScript 输出键不匹配（未修复）**：Python 包装器打印 `outcome_entropy_bits` / `combat_initiated` / `combat_resolved` / `character_died` / `challenge_resolved` / `hatred_entries`，但 `_pilot_longrun_metrics.gd` 的返回字典**不含这些键** → 经 Python 跑必 KeyError 崩。说明 #101 这套从未端到端跑通。要用它须先补齐 GDScript 侧这 6 个指标（结局熵、冲突/死亡计数）。绕过方式：直接调 Godot 拿 `PILOT_RESULT` JSON。
 
 ### 结算节奏对测试时序的影响（2026-08-09 适配先例）
 DEC-002 结算前置让行为/任务链整体**提前一拍**：组织任务发布/回应从月 3 提前到月 2。已适配：m34/m35 的 `_advance_to_active_decision` 减一拍、m35 回应相位扫描、m51 战斗断言改挑战结果码代理指标（挑战战斗 `resolve_challenge_combat` 一次性快进结算、不落常驻 `_instances`）、m23 候选集不变量、m24 修炼者动态选取。**今后写时序敏感测试要意识到结算钩子的存在**。
@@ -160,7 +163,7 @@ DEC-002 结算前置让行为/任务链整体**提前一拍**：组织任务发�
 
 ### F. 维护项
 15. **性能隐患**（`Docs/20_当前阶段/性能隐患与持续观察日志.md`，PERF-001~007）：`find_path` Dijkstra 线性开集冷路径 87.6ms（缓存命中 88.5% 吸收，暂不阻塞）；触发条件：路径缓存命中率跌破 50% / 地图 >40×40 / Agent 增多退化。
-16. **push 排期**：本地 HEAD `e567c4e` 已落后远程；用户排期通知时全量推送（见 §5 超时修复）。
+16. ~~**push 排期**~~：已于 2026-08-10 完成全量推送，远程 main = 本地 `6eb8d07`。后续 push 仍须等用户排期。
 
 ---
 
