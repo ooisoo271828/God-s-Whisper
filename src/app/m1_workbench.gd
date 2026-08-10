@@ -324,9 +324,11 @@ func _show_character_detail(runtime_id: int) -> void:
 	var candidate_lines := PackedStringArray()
 	for candidate: Dictionary in detail.last_strategy_planning.get("candidates", []):
 		var factors: Dictionary = candidate["score_factors"]
-		candidate_lines.append("• %s：%d（基础%d 风险%+d 野心%+d 时间%+d 守诺%+d 猜疑%+d 连续%+d）" % [
-			candidate["display_name"], candidate["score"], factors["base_score"], factors["risk_taking"],
-			factors["ambition"], factors["time_preference"], factors["promise_keeping"], factors["suspicion"], factors["continuity_bonus"],
+		# 新内核（Pkg-0）：score = W_need(slot)×curve(gap)×人格域调制 + 正交惩罚；旧 base_score/continuity 已废。
+		candidate_lines.append("• %s：%d（槽%s 缺口%.3f 需求%.3f 曲线%.3f 域调制%.3f 厌倦%+d 社交受挫%+d）" % [
+			candidate["display_name"], candidate["score"], factors.get("slot", "-"), factors.get("gap", 0.0),
+			factors.get("need", 0.0), factors.get("curve", 0.0), factors.get("domain_mod", 1.0),
+			factors.get("satiation_penalty", 0), factors.get("social_frustration_penalty", 0),
 		])
 	var rejected_candidate_lines := PackedStringArray()
 	for candidate: Dictionary in detail.last_strategy_planning.get("rejected_candidates", []):

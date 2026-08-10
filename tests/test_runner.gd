@@ -54,6 +54,8 @@ const TEST_SUITES: Array[Script] = [
 	preload("res://tests/unit/test_spatial_save.gd"),
 	preload("res://tests/unit/test_spatial_health_metrics.gd"),
 	preload("res://tests/unit/test_m1_long_regression.gd"),
+	# Pkg-0~3 评分内核重构验收（2026-08-10 施工）。
+	preload("res://tests/unit/test_pkg0_scoring_kernel.gd"),
 ]
 
 

@@ -7,6 +7,7 @@ const PRIORITY_RESOLVER_SCRIPT := preload("res://src/sim/planning/issue_priority
 const DEPTH_RESOLVER_SCRIPT := preload("res://src/sim/planning/planning_depth_resolver.gd")
 const STRATEGY_PLANNER_SCRIPT := preload("res://src/sim/planning/character_strategy_planner.gd")
 const ORGANIZATION_TASK_EXECUTION_SCRIPT := preload("res://src/sim/organizations/organization_task_execution_service.gd")
+const SLOT_GAP_EVALUATOR_SCRIPT := preload("res://src/sim/planning/slot_gap_evaluator.gd")
 
 var _calendar_service: CalendarService
 var _issue_factory := FACTORY_SCRIPT.new()
@@ -18,6 +19,7 @@ var _challenge_template_by_id: Dictionary = {}
 var _group_challenge_template: Dictionary = {}
 var _organization_tasks: RefCounted
 var _goal_category_by_type: Dictionary = {}
+var _gap_evaluator := SLOT_GAP_EVALUATOR_SCRIPT.new()
 
 
 func _init(calendar_service: CalendarService, catalog: ConfigCatalog) -> void:
@@ -222,10 +224,54 @@ func _collect_stimuli(world_state: WorldState, character: Variant, date: LunarDa
 	_append_organization_stimulus(result, world_state, character, decision)
 	_append_exploration_stimulus(result, world_state, character, decision)
 	_append_knowledge_stimulus(result, world_state, character, decision)
+	# ---- B. 每月自省扫描（§4.5.2 已拍板：gap 驱动为议题主入口，刺激降级为急性 boost）----
+	# 路线 B：任一需求槽 gap 超阈值即自动生成对应议题，保证 G3/G4/G6 永不饿死；
+	# 路线 A（刺激）只负责 injury/机会/威胁这类需要立刻抢优先级的急性情况。
+	_append_introspection_stimuli(result, world_state, character, decision)
 	return result
 
 
-# 生存稳定：寿元剩余偏低或资源长期低于目标时，强化生活维持动机
+# 每月自省扫描：按 6 槽 gap 生成议题（与评分器共用 SlotGapEvaluator，同一口径）。
+# 已由刺激覆盖的槽（G2 急性伤势/寿命、G4 未知世界、G5 组织事务/后辈、G1 修为发展）
+# 不重复生成；此处专注"无专属刺激"的贫瘠槽：G3 认知获取、G6 关系网络。
+func _append_introspection_stimuli(result: Array, world_state: WorldState, character: Variant, decision: Variant) -> void:
+	var gaps: Dictionary = _gap_evaluator.all_gaps(world_state, character)
+	# G3 认知获取：信息/情报覆盖不足 → 主动打探（缺口型）
+	if float(gaps.get("g3", 0.0)) >= SLOT_GAP_EVALUATOR_SCRIPT.INTROSPECTION_GAP_THRESHOLD:
+		result.append(_make_stimulus(
+			&"issue_information_gap", &"curiosity", &"self_state", character.runtime_id,
+			0, &"free", &"local_repair", 0, &"information_gap_detected",
+			{"gap": float(gaps["g3"])}
+		))
+	# G6 关系网络：关系稀疏/信任低/久未社交 → 社交联结（缺口/周期型，关系专项 P1）
+	if float(gaps.get("g6", 0.0)) >= SLOT_GAP_EVALUATOR_SCRIPT.INTROSPECTION_GAP_THRESHOLD:
+		result.append(_make_stimulus(
+			&"issue_social_bond", &"social_need", &"social_context", character.runtime_id,
+			0, &"free", &"local_repair", 0, &"relationship_network_sparse",
+			{"gap": float(gaps["g6"])}
+		))
+	# G6 关系网络：高 sociability 人格周期性想社交（周期/人格型，§4.5.3）
+	var sociability: int = int(character.decision_state.personality.get_effective_values().get("sociability", 50))
+	if sociability >= 60 and _months_since_last_social(world_state, character) >= 6:
+		result.append(_make_stimulus(
+			&"issue_social_maintenance", &"social_need", &"social_context", character.runtime_id,
+			0, &"free", &"local_repair", 0, &"sociability_wants_contact",
+			{"sociability": sociability}
+		))
+
+
+func _months_since_last_social(world_state: WorldState, character: Variant) -> float:
+	var last_social_tick := 0
+	for job: Variant in character.decision_state.jobs:
+		if job.job_type == &"socialize":
+			last_social_tick = maxi(last_social_tick, int(job.created_sim_tick))
+	if last_social_tick <= 0:
+		return 9999.0
+	return float(world_state.absolute_sim_tick - last_social_tick) / float(SLOT_GAP_EVALUATOR_SCRIPT.MINUTES_PER_MONTH)
+
+
+# 生存稳定：仅寿元剩余偏低触发（原 resource_low 分支已删：
+# 仙稻=修炼资源、非生存口粮，资源缺口由 issue_resource_bottleneck(→G1) 承载，§4.4-2 订正）
 func _append_stability_stimulus(result: Array, world_state: WorldState, character: Variant, decision: Variant) -> void:
 	var goal: Variant = _active_goal_of_category(decision, &"survival")
 	if goal == null:
@@ -233,18 +279,17 @@ func _append_stability_stimulus(result: Array, world_state: WorldState, characte
 	var lifespan_ratio := 0.0
 	if character.cultivation_state.remaining_lifespan_sim_ticks > 0:
 		lifespan_ratio = float(character.cultivation_state.remaining_lifespan_sim_ticks) / float(maxi(1, _lifespan_cap(character)))
-	var resource_low: bool = character.cultivation_state.immortal_rice_units < character.livelihood_state.target_resource_units
-	if lifespan_ratio < 0.20 or resource_low:
+	if lifespan_ratio < 0.20:
 		result.append(_make_stimulus(
 			&"issue_stability_risk", &"survival_pressure", &"self_state", character.runtime_id,
 			goal.runtime_id, &"free", &"local_repair", 0, &"stability_risk_detected",
-			{"lifespan_ratio": lifespan_ratio, "resource_low": resource_low}
+			{"lifespan_ratio": lifespan_ratio}
 		))
 
 
-# 培养后辈：身边存在更低境界的可培养对象
+# 培养后辈：身边存在更低境界的可培养对象（后辈∈G5 组织发展，§3.4-3 裁决）
 func _append_junior_stimulus(result: Array, world_state: WorldState, character: Variant, decision: Variant) -> void:
-	var goal: Variant = _active_goal_of_category(decision, &"relationship")
+	var goal: Variant = _active_goal_of_category(decision, &"organization")
 	if goal == null:
 		return
 	var has_junior := false

@@ -18,15 +18,15 @@ func _test_accepted_and_rejected_commands(failures: Array[String]) -> void:
 		return
 	var initial := session.get_world_overview()
 	_expect_equal(failures, initial.event_count, 2, "新世界应记录初始化和建局事件。")
-	_expect_equal(failures, initial.last_event_id, 657, "建局事件应位于全部初始对象、目标、任职、报告和物品之后。")
+	_expect_equal(failures, initial.last_event_id, 793, "建局事件应位于全部初始对象、目标、任职、报告和物品之后（P3-B 导致事件ID整体位移 +136）。")
 	_expect_equal(failures, initial.state_hash.length(), 64, "权威状态哈希应为64位十六进制SHA-256。")
 
 	var accepted := session.submit_advance_time(1440)
 	if not accepted.is_accepted():
 		failures.append("合法时间推进命令应被接受。")
 		return
-	_expect_equal(failures, accepted.command.command_id, 658, "首个命令ID应紧随建局事件。")
-	_expect_equal(failures, accepted.event.event_id, 659, "首个命令产生的事件应紧随命令ID。")
+	_expect_equal(failures, accepted.command.command_id, 794, "首个命令ID应紧随建局事件。")
+	_expect_equal(failures, accepted.event.event_id, 795, "首个命令产生的事件应紧随命令ID。")
 	_expect_equal(failures, accepted.event.event_type, &"time_advanced", "合法命令应产生time_advanced事件。")
 	_expect_equal(failures, accepted.event.source_command_id, accepted.command.command_id, "事件必须引用源命令。")
 	_expect_equal(failures, accepted.event.structured_payload.get("from_tick"), 0, "事件应记录推进前时间。")

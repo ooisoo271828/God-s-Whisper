@@ -73,7 +73,12 @@ func run() -> Array[String]:
 		_expect_true(failures, active_step_id == 0 or active_step_id == previous["step"] or _object_status(detail.rolling_plan_steps, previous["step"]) == &"completed" or original_strategy_ended, "%s未完成的计划步骤不得在月界被替换。" % summary.display_name)
 		_expect_true(failures, active_commitment_id == 0 or active_commitment_id == previous["commitment"] or _object_status(detail.commitments, previous["commitment"]) == &"fulfilled" or original_strategy_ended, "%s未完成的预留不得在月界被替换。" % summary.display_name)
 	var second_pei := session.get_character_detail(pei.summary.runtime_id)
-	_expect_equal(failures, second_pei.last_strategy_planning.get("selected_score_factors", {}).get("continuity_bonus"), 16, "现有策略应获得明确连续性优势。")
+	# Pkg-0 评分内核重构：base_score/continuity_bonus(+16)/issue_relevance 已废除（§6.5），
+	# 分数由 W_need(slot)×curve(gap)+正交惩罚 推导。契约改为：评分解释含槽位与 gap，连续性恒 0。
+	var second_factors: Dictionary = second_pei.last_strategy_planning.get("selected_score_factors", {})
+	_expect_true(failures, second_factors.has("slot"), "策略解释应包含需求槽归属。")
+	_expect_true(failures, second_factors.has("gap"), "策略解释应包含槽缺口 gap。")
+	_expect_equal(failures, second_factors.get("continuity_bonus"), 0, "连续性加成已废除，恒为 0。")
 
 	var world: Variant = session.get_world_state_reference()
 	var rogue: Variant = null

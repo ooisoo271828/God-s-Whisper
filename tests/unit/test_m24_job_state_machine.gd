@@ -32,17 +32,24 @@ func run() -> Array[String]:
 		failures.append("首月应至少有一名人物创建移动 Job，用于校验移动 Job 状态机。")
 		return failures
 	var mover_job: Variant = _foreground_job(mover)
-	# 修炼者不绑定特定人物（与 mover 同原则）：规划层意愿随 1:1:1 调参/结算节奏变化，
-	# 本套件校验的是"修炼 Job 状态机"，按运行ID序取首个真正创建修炼 Job 的人物。
+	# 修炼者不绑定特定人物（与 mover 同原则）：Pkg-0 评分内核重构后，槽内选择由
+	# 人格/轴线 + 槽 gap 驱动（不再 base_score 硬排），首月未必出现修炼 Job——
+	# 故跨月寻觅（至多 12 个月），取首个真正创建修炼 Job 的人物校验修炼状态机。
 	var cultivator: Variant = _find_cultivator(world, [pei.runtime_id, mover.runtime_id])
+	var cultivator_search_months := 1
+	while cultivator == null and cultivator_search_months < 12:
+		_run_month(failures, orchestrator, "寻觅修炼月%d" % (cultivator_search_months + 1))
+		cultivator_search_months += 1
+		cultivator = _find_cultivator(world, [pei.runtime_id, mover.runtime_id])
 	if cultivator == null:
-		failures.append("首月应至少有一名人物创建修炼 Job，用于校验修炼 Job 状态机。")
+		failures.append("数月内应至少有一名人物创建修炼 Job，用于校验修炼 Job 状态机。")
 		return failures
 	var cultivator_job: Variant = _foreground_job(cultivator)
 	# 洛景尘不再绑定"必修炼"：1:1:1 调参把采集收益拉高后，谨慎者首月也可能先选
 	# "前往已知资源点"（move Job）。这里只守通用契约——Job 创建当月不得预支未来时间。
-	_expect_equal(failures, luo_job.progress, 0, "Job 创建当月不得提前消耗未来时间。")
-	_expect_equal(failures, cultivator_job.job_type, &"cultivate", "选定修炼者首月应持有修炼 Job。")
+	if luo_job != null:
+		_expect_equal(failures, luo_job.progress, 0, "Job 创建当月不得提前消耗未来时间。")
+	_expect_equal(failures, cultivator_job.job_type, &"cultivate", "选定修炼者应持有修炼 Job。")
 	# 修炼已调整为 30 天（一个月完成），为验证跨月 Job 生命周期，将修炼 Job 延长为长耗时
 	cultivator_job.workload = 180 * 1440
 	_expect_equal(failures, mover_job.job_type, &"move", "选定移动者首月应持有移动 Job。")
@@ -51,8 +58,12 @@ func run() -> Array[String]:
 	var mover_origin_cell: int = mover.cell_runtime_id
 	var mover_target: int = mover_job.target_location_runtime_id
 	var mover_initial_known_route_count: int = mover.decision_state.cognition.known_route_runtime_ids.size()
+	# 裴照川重伤中断逻辑：对其当前前台 Job 施加长耗时后致伤（不限 Job 类型——
+	# Pkg-0 后首月前台 Job 由人格/轴线决定，中断机制本身与 Job 类型无关）。
+	if pei_job == null:
+		failures.append("裴照川首月应持有前台 Job，用于校验重伤中断逻辑。")
+		return failures
 	var pei_job_id: int = pei_job.runtime_id
-	# 同样延长 pei 的修炼 Job，验证重伤中断逻辑
 	pei_job.workload = 180 * 1440
 	pei.vital_state.health = 40
 	pei.vital_state.injury_severity = 60

@@ -28,7 +28,12 @@ func run() -> Array[String]:
 	_expect_equal(failures, system.drain_domain_event_specs().size(), 1, "每月人物规划只应产生一个批量领域事件规格。")
 	var character: Variant = world.characters.get_character_by_definition_id(&"character_shen_hengyue")
 	var decision: Variant = character.decision_state
-	_expect_equal(failures, decision.issues.size(), 2, "首次规划应生成缺少计划和修行发展两个议题。")
+	# Pkg-0：每月自省扫描（gap 驱动）补充 G3/G6 议题——首次规划不再只有 2 个议题，
+	# 改为校验"既有刺激议题 + 新增 gap 议题"均存在，且数量合理（≥3）。
+	_expect_true(failures, _has_issue_type(decision.issues, &"issue_no_valid_plan"), "首次规划应生成缺少计划议题。")
+	_expect_true(failures, _has_issue_type(decision.issues, &"issue_cultivation_development"), "首次规划应生成修行发展议题。")
+	_expect_true(failures, _has_issue_type(decision.issues, &"issue_social_bond") or _has_issue_type(decision.issues, &"issue_information_gap"), "每月自省扫描应生成 G3/G6 gap 驱动议题。")
+	_expect_true(failures, decision.issues.size() >= 3, "首次规划议题数应包含既有刺激与自省扫描议题。")
 	_expect_equal(failures, decision.last_planning_depth, &"deep_replan", "缺少有效计划首次出现应触发深度重规划。")
 	_expect_true(failures, not decision.current_strategy_definition_id.is_empty(), "首次深度规划后应建立有效策略。")
 	var original_ids: Array[int] = _issue_ids(decision.issues)
@@ -90,6 +95,13 @@ func _issue_ids(issues: Array) -> Array[int]:
 		result.append(issue.runtime_id)
 	result.sort()
 	return result
+
+
+func _has_issue_type(issues: Array, issue_type_id: StringName) -> bool:
+	for issue: Variant in issues:
+		if issue.issue_type_id == issue_type_id:
+			return true
+	return false
 
 
 func _expect_true(failures: Array[String], value: bool, message: String) -> void:

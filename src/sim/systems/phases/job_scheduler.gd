@@ -883,11 +883,15 @@ func _create_job_for_current_step(world_state: WorldState, character: Variant) -
 					workload = MOVEMENT_FALLBACK_WORKLOAD
 					is_fallback = true
 					fallback_reason_code = &"moving_to_resource_site"
-		&"mentor":
+		&"mentor", &"socialize":
+			# mentor（育后辈，G5 传承型）与 socialize（G6 关系网络）行为层一致：
+			# 先找同地熟人社交；无人则按策略模式择地移动（deepen_bond 优先已知关系地点）。
+			# （Pkg-3：G6 三候选 seek_companionship/deepen_bond/mutual_assist 全复用此分支）
+			var prefer_known: bool = _social_mode_for_step(decision, step) == &"strategy_deepen_bond"
 			target_character_runtime_id = _select_colocated_character(character, world_state)
 			if target_character_runtime_id <= 0:
 				# 没有社交对象：主动移动去寻找他处人物，而非原地空转
-				var social_movement: Dictionary = _select_social_movement(world_state, character)
+				var social_movement: Dictionary = _select_social_movement(world_state, character, prefer_known)
 				if not social_movement.is_empty():
 					job_type = &"move"
 					target_location_runtime_id = int(social_movement["target_location_runtime_id"])
@@ -913,6 +917,11 @@ func _create_job_for_current_step(world_state: WorldState, character: Variant) -
 			else:
 				job_type = &"socialize"
 				workload = SOCIAL_WORKLOAD
+		&"inquire":
+			# 主动打探情报（G3 缺口型，Pkg-1）：复用既有打听 job，产出 rumor+intel，零新逻辑。
+			job_type = &"information"
+			workload = INFORMATION_WORKLOAD
+			target_character_runtime_id = _select_colocated_character(character, world_state)
 		&"study":
 			job_type = &"information"
 			workload = INFORMATION_WORKLOAD
@@ -1384,7 +1393,15 @@ func _select_colocated_character(character: Variant, world_state: WorldState) ->
 	return 0
 
 
-func _select_social_movement(world_state: WorldState, character: Variant) -> Dictionary:
+# G6 候选的目标择取模式（Pkg-3 P1：仅 deepen_bond 走「已知关系地点优先」，其余走陌生人）。
+func _social_mode_for_step(decision: Variant, step: Variant) -> StringName:
+	for strategy: Variant in decision.strategies:
+		if strategy.runtime_id == int(step.strategy_runtime_id):
+			return StringName(strategy.definition_id)
+	return &""
+
+
+func _select_social_movement(world_state: WorldState, character: Variant, prefer_known: bool = false) -> Dictionary:
 	# 找一个"有其他活人且可通过已知路线到达"的地点作为社交目的地
 	var current_location: Variant = world_state.map_state.get_location(character.location_runtime_id)
 	if current_location == null:
@@ -1394,6 +1411,49 @@ func _select_social_movement(world_state: WorldState, character: Variant) -> Dic
 	# 2026-08-09 移动口径统一：从"按路线 id 取首个有人处"改为"按权威亚格耗时择最近有人处"，
 	# 避免为社交横跨半张图（40×40 世界里 1 跳可能 ≈ 90 天）。
 	var here := Vector2i(int(character.subgrid_x), int(character.subgrid_y))
+	# 深化关系（deepen_bond）：优先去「已有关系对象所在地点」（可达且仍有人）。
+	if prefer_known:
+		var known_target_ids: Array[int] = []
+		for relationship: Variant in character.decision_state.relationships:
+			if relationship.target_kind != &"character" or relationship.target_runtime_id <= 0:
+				continue
+			var target: Variant = world_state.characters.get_character(relationship.target_runtime_id)
+			if target == null or target.life_state != &"alive":
+				continue
+			if target.location_runtime_id == character.location_runtime_id:
+				continue  # 已同地，无需移动
+			if not character.decision_state.cognition.known_location_runtime_ids.has(target.location_runtime_id):
+				continue
+			known_target_ids.append(target.location_runtime_id)
+		if not known_target_ids.is_empty():
+			var best: Dictionary = {}
+			var best_cost: int = -1
+			for target_id: int in known_target_ids:
+				var target_loc: Variant = world_state.map_state.get_location(target_id)
+				if target_loc == null:
+					continue
+				# 找一条已知可达路线（到该目标地点）
+				var reachable_route_id := 0
+				for route_runtime_id: int in route_ids:
+					if not character.decision_state.cognition.known_route_runtime_ids.has(route_runtime_id):
+						continue
+					var route: Variant = world_state.map_state.get_route(route_runtime_id)
+					if route == null:
+						continue
+					var other_id: int = route.to_location_runtime_id if route.from_location_runtime_id == character.location_runtime_id else route.from_location_runtime_id
+					if other_id == target_id:
+						reachable_route_id = route.runtime_id
+						break
+				if reachable_route_id <= 0:
+					continue
+				var cost: int = SGS.travel_workload_minutes(
+					here, Vector2i(int(target_loc.subgrid_x), int(target_loc.subgrid_y))
+				)
+				if best_cost < 0 or cost < best_cost or (cost == best_cost and target_id < int(best.get("target_location_runtime_id", 0))):
+					best_cost = cost
+					best = {"distance": 1, "route_runtime_id": reachable_route_id, "target_location_runtime_id": target_id}
+			if not best.is_empty():
+				return best
 	var best: Dictionary = {}
 	var best_cost: int = -1
 	for route_runtime_id: int in route_ids:

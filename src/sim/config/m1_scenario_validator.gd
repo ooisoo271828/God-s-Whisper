@@ -6,6 +6,7 @@ const ALLOWED_LOCATION_TYPES: Array[String] = [
 ]
 const PERSONALITY_DIMENSIONS: Array[String] = [
 	"risk_taking", "ambition", "time_preference", "promise_keeping", "harm_attitude", "suspicion",
+	"sociability",
 ]
 const EXPECTED_ORGANIZATION_MEMBERS := {
 	"organization_taiheng": 12,

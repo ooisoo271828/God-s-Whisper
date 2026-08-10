@@ -4064,7 +4064,8 @@
           "time_preference": 65,
           "promise_keeping": 32,
           "harm_attitude": 53,
-          "suspicion": 47
+          "suspicion": 47,
+          "sociability": 50
         },
         "life_axis_id": "life_axis_strengthen_organization",
         "initial_goal_type_id": "goal_type_strengthen_organization",
@@ -4093,7 +4094,8 @@
           "time_preference": 78,
           "promise_keeping": 65,
           "harm_attitude": 52,
-          "suspicion": 50
+          "suspicion": 50,
+          "sociability": 50
         },
         "life_axis_id": "life_axis_support_juniors",
         "initial_goal_type_id": "goal_type_advance_cultivation",
@@ -4122,7 +4124,8 @@
           "time_preference": 64,
           "promise_keeping": 29,
           "harm_attitude": 39,
-          "suspicion": 29
+          "suspicion": 29,
+          "sociability": 50
         },
         "life_axis_id": "life_axis_self_ascension",
         "initial_goal_type_id": "goal_type_advance_cultivation",
@@ -4151,7 +4154,8 @@
           "time_preference": 56,
           "promise_keeping": 26,
           "harm_attitude": 65,
-          "suspicion": 52
+          "suspicion": 52,
+          "sociability": 50
         },
         "life_axis_id": "life_axis_self_ascension",
         "initial_goal_type_id": "goal_type_advance_cultivation",
@@ -4180,7 +4184,8 @@
           "time_preference": 73,
           "promise_keeping": 48,
           "harm_attitude": 76,
-          "suspicion": 76
+          "suspicion": 76,
+          "sociability": 50
         },
         "life_axis_id": "life_axis_preserve_stability",
         "initial_goal_type_id": "goal_type_advance_cultivation",
@@ -4209,7 +4214,8 @@
           "time_preference": 31,
           "promise_keeping": 25,
           "harm_attitude": 72,
-          "suspicion": 36
+          "suspicion": 36,
+          "sociability": 50
         },
         "life_axis_id": "life_axis_preserve_stability",
         "initial_goal_type_id": "goal_type_advance_cultivation",
@@ -4238,7 +4244,8 @@
           "time_preference": 37,
           "promise_keeping": 79,
           "harm_attitude": 41,
-          "suspicion": 54
+          "suspicion": 54,
+          "sociability": 50
         },
         "life_axis_id": "life_axis_self_ascension",
         "initial_goal_type_id": "goal_type_advance_cultivation",
@@ -4267,7 +4274,8 @@
           "time_preference": 27,
           "promise_keeping": 74,
           "harm_attitude": 27,
-          "suspicion": 76
+          "suspicion": 76,
+          "sociability": 50
         },
         "life_axis_id": "life_axis_self_ascension",
         "initial_goal_type_id": "goal_type_advance_cultivation",
@@ -4296,7 +4304,8 @@
           "time_preference": 42,
           "promise_keeping": 25,
           "harm_attitude": 32,
-          "suspicion": 32
+          "suspicion": 32,
+          "sociability": 50
         },
         "life_axis_id": "life_axis_self_ascension",
         "initial_goal_type_id": "goal_type_advance_cultivation",
@@ -4325,7 +4334,8 @@
           "time_preference": 28,
           "promise_keeping": 55,
           "harm_attitude": 32,
-          "suspicion": 37
+          "suspicion": 37,
+          "sociability": 50
         },
         "life_axis_id": "life_axis_self_ascension",
         "initial_goal_type_id": "goal_type_advance_cultivation",
@@ -4354,7 +4364,8 @@
           "time_preference": 48,
           "promise_keeping": 55,
           "harm_attitude": 23,
-          "suspicion": 35
+          "suspicion": 35,
+          "sociability": 50
         },
         "life_axis_id": "life_axis_self_ascension",
         "initial_goal_type_id": "goal_type_advance_cultivation",
@@ -4383,7 +4394,8 @@
           "time_preference": 31,
           "promise_keeping": 41,
           "harm_attitude": 57,
-          "suspicion": 50
+          "suspicion": 50,
+          "sociability": 50
         },
         "life_axis_id": "life_axis_self_ascension",
         "initial_goal_type_id": "goal_type_advance_cultivation",
@@ -4412,7 +4424,8 @@
           "time_preference": 55,
           "promise_keeping": 62,
           "harm_attitude": 79,
-          "suspicion": 77
+          "suspicion": 77,
+          "sociability": 50
         },
         "life_axis_id": "life_axis_strengthen_organization",
         "initial_goal_type_id": "goal_type_strengthen_organization",
@@ -4441,7 +4454,8 @@
           "time_preference": 71,
           "promise_keeping": 62,
           "harm_attitude": 25,
-          "suspicion": 29
+          "suspicion": 29,
+          "sociability": 50
         },
         "life_axis_id": "life_axis_preserve_stability",
         "initial_goal_type_id": "goal_type_preserve_stable_life",
@@ -4470,7 +4484,8 @@
           "time_preference": 51,
           "promise_keeping": 44,
           "harm_attitude": 58,
-          "suspicion": 39
+          "suspicion": 39,
+          "sociability": 50
         },
         "life_axis_id": "life_axis_self_ascension",
         "initial_goal_type_id": "goal_type_explore_world",
@@ -4499,7 +4514,8 @@
           "time_preference": 45,
           "promise_keeping": 78,
           "harm_attitude": 34,
-          "suspicion": 42
+          "suspicion": 42,
+          "sociability": 50
         },
         "life_axis_id": "life_axis_self_ascension",
         "initial_goal_type_id": "goal_type_explore_world",
@@ -4528,7 +4544,8 @@
           "time_preference": 45,
           "promise_keeping": 43,
           "harm_attitude": 67,
-          "suspicion": 27
+          "suspicion": 27,
+          "sociability": 50
         },
         "life_axis_id": "life_axis_preserve_stability",
         "initial_goal_type_id": "goal_type_explore_world",
@@ -4557,7 +4574,8 @@
           "time_preference": 45,
           "promise_keeping": 31,
           "harm_attitude": 78,
-          "suspicion": 36
+          "suspicion": 36,
+          "sociability": 50
         },
         "life_axis_id": "life_axis_self_ascension",
         "initial_goal_type_id": "goal_type_explore_world",
@@ -4586,7 +4604,8 @@
           "time_preference": 74,
           "promise_keeping": 28,
           "harm_attitude": 60,
-          "suspicion": 26
+          "suspicion": 26,
+          "sociability": 50
         },
         "life_axis_id": "life_axis_self_ascension",
         "initial_goal_type_id": "goal_type_explore_world",
@@ -4615,7 +4634,8 @@
           "time_preference": 32,
           "promise_keeping": 57,
           "harm_attitude": 26,
-          "suspicion": 72
+          "suspicion": 72,
+          "sociability": 50
         },
         "life_axis_id": "life_axis_strengthen_organization",
         "initial_goal_type_id": "goal_type_strengthen_organization",
@@ -4644,7 +4664,8 @@
           "time_preference": 33,
           "promise_keeping": 73,
           "harm_attitude": 21,
-          "suspicion": 51
+          "suspicion": 51,
+          "sociability": 50
         },
         "life_axis_id": "life_axis_self_ascension",
         "initial_goal_type_id": "goal_type_preserve_stable_life",
@@ -4673,7 +4694,8 @@
           "time_preference": 27,
           "promise_keeping": 50,
           "harm_attitude": 32,
-          "suspicion": 30
+          "suspicion": 30,
+          "sociability": 50
         },
         "life_axis_id": "life_axis_self_ascension",
         "initial_goal_type_id": "goal_type_advance_cultivation",
@@ -4702,7 +4724,8 @@
           "time_preference": 45,
           "promise_keeping": 34,
           "harm_attitude": 58,
-          "suspicion": 68
+          "suspicion": 68,
+          "sociability": 50
         },
         "life_axis_id": "life_axis_self_ascension",
         "initial_goal_type_id": "goal_type_preserve_stable_life",
@@ -4731,7 +4754,8 @@
           "time_preference": 40,
           "promise_keeping": 40,
           "harm_attitude": 79,
-          "suspicion": 25
+          "suspicion": 25,
+          "sociability": 50
         },
         "life_axis_id": "life_axis_preserve_stability",
         "initial_goal_type_id": "goal_type_preserve_stable_life",
@@ -4760,7 +4784,8 @@
           "time_preference": 32,
           "promise_keeping": 21,
           "harm_attitude": 54,
-          "suspicion": 78
+          "suspicion": 78,
+          "sociability": 50
         },
         "life_axis_id": "life_axis_self_ascension",
         "initial_goal_type_id": "goal_type_strengthen_organization",
@@ -4789,7 +4814,8 @@
           "time_preference": 50,
           "promise_keeping": 72,
           "harm_attitude": 55,
-          "suspicion": 29
+          "suspicion": 29,
+          "sociability": 50
         },
         "life_axis_id": "life_axis_self_ascension",
         "initial_goal_type_id": "goal_type_strengthen_organization",
@@ -4818,7 +4844,8 @@
           "time_preference": 21,
           "promise_keeping": 26,
           "harm_attitude": 31,
-          "suspicion": 23
+          "suspicion": 23,
+          "sociability": 50
         },
         "life_axis_id": "life_axis_strengthen_organization",
         "initial_goal_type_id": "goal_type_strengthen_organization",
@@ -4847,7 +4874,8 @@
           "time_preference": 69,
           "promise_keeping": 60,
           "harm_attitude": 24,
-          "suspicion": 70
+          "suspicion": 70,
+          "sociability": 50
         },
         "life_axis_id": "life_axis_pursue_knowledge",
         "initial_goal_type_id": "goal_type_strengthen_organization",
@@ -4876,7 +4904,8 @@
           "time_preference": 39,
           "promise_keeping": 24,
           "harm_attitude": 54,
-          "suspicion": 36
+          "suspicion": 36,
+          "sociability": 50
         },
         "life_axis_id": "life_axis_pursue_knowledge",
         "initial_goal_type_id": "goal_type_strengthen_organization",
@@ -4905,7 +4934,8 @@
           "time_preference": 67,
           "promise_keeping": 79,
           "harm_attitude": 75,
-          "suspicion": 42
+          "suspicion": 42,
+          "sociability": 50
         },
         "life_axis_id": "life_axis_pursue_knowledge",
         "initial_goal_type_id": "goal_type_accumulate_knowledge",
@@ -4934,7 +4964,8 @@
           "time_preference": 61,
           "promise_keeping": 62,
           "harm_attitude": 29,
-          "suspicion": 28
+          "suspicion": 28,
+          "sociability": 50
         },
         "life_axis_id": "life_axis_seek_freedom",
         "initial_goal_type_id": "goal_type_explore_world",
@@ -4963,7 +4994,8 @@
           "time_preference": 28,
           "promise_keeping": 71,
           "harm_attitude": 28,
-          "suspicion": 65
+          "suspicion": 65,
+          "sociability": 50
         },
         "life_axis_id": "life_axis_seek_freedom",
         "initial_goal_type_id": "goal_type_accumulate_knowledge",
@@ -4992,7 +5024,8 @@
           "time_preference": 67,
           "promise_keeping": 40,
           "harm_attitude": 51,
-          "suspicion": 65
+          "suspicion": 65,
+          "sociability": 50
         },
         "life_axis_id": "life_axis_seek_freedom",
         "initial_goal_type_id": "goal_type_accumulate_knowledge",
@@ -5021,7 +5054,8 @@
           "time_preference": 52,
           "promise_keeping": 68,
           "harm_attitude": 67,
-          "suspicion": 24
+          "suspicion": 24,
+          "sociability": 50
         },
         "life_axis_id": "life_axis_seek_freedom",
         "initial_goal_type_id": "goal_type_accumulate_knowledge",
@@ -5050,7 +5084,8 @@
           "time_preference": 56,
           "promise_keeping": 22,
           "harm_attitude": 75,
-          "suspicion": 25
+          "suspicion": 25,
+          "sociability": 50
         },
         "life_axis_id": "life_axis_seek_freedom",
         "initial_goal_type_id": "goal_type_support_juniors",
@@ -5079,7 +5114,8 @@
           "time_preference": 73,
           "promise_keeping": 59,
           "harm_attitude": 47,
-          "suspicion": 51
+          "suspicion": 51,
+          "sociability": 50
         },
         "life_axis_id": "life_axis_seek_freedom",
         "initial_goal_type_id": "goal_type_support_juniors",
@@ -5108,7 +5144,8 @@
           "time_preference": 75,
           "promise_keeping": 70,
           "harm_attitude": 41,
-          "suspicion": 48
+          "suspicion": 48,
+          "sociability": 50
         },
         "life_axis_id": "life_axis_seek_freedom",
         "initial_goal_type_id": "goal_type_support_juniors",
@@ -5137,7 +5174,8 @@
           "time_preference": 69,
           "promise_keeping": 33,
           "harm_attitude": 38,
-          "suspicion": 59
+          "suspicion": 59,
+          "sociability": 50
         },
         "life_axis_id": "life_axis_seek_freedom",
         "initial_goal_type_id": "goal_type_support_juniors",
@@ -5166,7 +5204,8 @@
           "time_preference": 23,
           "promise_keeping": 67,
           "harm_attitude": 54,
-          "suspicion": 46
+          "suspicion": 46,
+          "sociability": 50
         },
         "life_axis_id": "life_axis_seek_freedom",
         "initial_goal_type_id": "goal_type_support_juniors",
@@ -5195,7 +5234,8 @@
           "time_preference": 52,
           "promise_keeping": 72,
           "harm_attitude": 35,
-          "suspicion": 59
+          "suspicion": 59,
+          "sociability": 50
         },
         "life_axis_id": "life_axis_seek_freedom",
         "initial_goal_type_id": "goal_type_support_juniors",

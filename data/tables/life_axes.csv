@@ -2,6 +2,6 @@ life_axis_id,display_name,description,sort_order
 life_axis_self_ascension,追求自身晋升,把个人境界与道途成就作为当前十年最高方向,10
 life_axis_support_juniors,扶持后辈,把培养与保护后辈作为当前十年最高方向,20
 life_axis_strengthen_organization,壮大宗门,把组织延续与发展作为当前十年最高方向,30
-life_axis_seek_freedom,求取自在,把减少束缚与自主探索作为当前十年最高方向,40
+life_axis_seek_freedom,探索天地（原「求取自在」）,探索天地人生主轴（原「求取自在」系别名，非独立目标，对应 goal_type_explore_world）,40
 life_axis_preserve_stability,守成安生,把保存现有生活与降低重大风险作为当前十年最高方向,50
 life_axis_pursue_knowledge,求索见闻,把理解未知与积累见识作为当前十年最高方向,60

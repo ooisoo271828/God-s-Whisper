@@ -36,14 +36,16 @@ func run() -> Array[String]:
 	for _phase_index: int in range(6):
 		orchestrator.run_next_phase()
 
-	# 验证同地点人物听到了该传闻
+	# 验证同地点人物听到了该传闻（P3 认知重构后传闻进 info_items，kind=rumor）
 	var heard_count := 0
 	for character_runtime_id: int in world.characters.get_runtime_ids():
 		var c: Variant = world.characters.get_character(character_runtime_id)
 		if c == null:
 			continue
-		for rumor: Dictionary in c.decision_state.cognition.recent_rumors:
-			if String(rumor.get("event_type", "")) == "test_rumor" and int(rumor.get("actor_id", 0)) == injected_actor_id:
+		for info_item: Variant in c.decision_state.cognition.info_items:
+			if info_item.kind != &"rumor" or info_item.topic != &"test_rumor":
+				continue
+			if int(info_item.subject_runtime_id) == injected_actor_id:
 				heard_count += 1
 				break
 	_expect_true(failures, heard_count >= 1, "同地点人物应至少有一人听闻测试事件（实际%d人）。" % heard_count)

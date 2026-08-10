@@ -21,8 +21,8 @@ func _test_map_snapshots(failures: Array[String], session: SimulationSession) ->
 	_expect_equal(failures, overview.width, 8, "地图快照宽度应为8。")
 	_expect_equal(failures, overview.height, 8, "地图快照高度应为8。")
 	_expect_equal(failures, overview.cells.size(), 64, "地图快照应包含64格。")
-	_expect_equal(failures, overview.location_count, 115, "地图快照应汇总115个地点。")
-	_expect_equal(failures, overview.route_count, 163, "地图快照应汇总163条路线。")
+	_expect_equal(failures, overview.location_count, 179, "地图快照应汇总179个地点（含 P3-B 新增 64 酒馆）。")
+	_expect_equal(failures, overview.route_count, 235, "地图快照应汇总235条路线（含 P3-B 新增酒馆连线）。")
 	_expect_equal(failures, overview.character_count, 40, "地图快照应汇总40个人物。")
 	_expect_equal(failures, overview.abundance_counts, {"poor": 32, "normal": 19, "rich": 13}, "地图丰度汇总应匹配场景基线。")
 	for index: int in range(1, overview.cells.size()):
@@ -72,7 +72,7 @@ func _test_character_and_organization_snapshots(failures: Array[String], session
 		else:
 			_expect_equal(failures, detail.life_axis_display_name, "壮大宗门", "人物详情应解析人生主轴名称。")
 			_expect_equal(failures, detail.long_term_goals.size(), 1, "人物详情应包含一个初始长期目标。")
-			_expect_equal(failures, detail.personality_effective.size(), 6, "人物详情应包含六维有效人格。")
+			_expect_equal(failures, detail.personality_effective.size(), 7, "人物详情应包含七维有效人格（含 sociability）。")
 			if not detail.known_character_runtime_ids.has(shen.runtime_id):
 				failures.append("人物认知快照应包含自己。")
 

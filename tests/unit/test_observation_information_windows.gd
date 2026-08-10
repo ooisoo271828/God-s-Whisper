@@ -25,18 +25,19 @@ func _test_world_feed(failures: Array[String], session: SimulationSession) -> vo
 	var feed: RefCounted = session.get_world_event_feed(3)
 	_expect_equal(failures, feed.requested_months, 3, "世界要闻应保留请求的N月范围。")
 	_expect_true(failures, not feed.entries.is_empty(), "运行五个月后世界要闻不应为空。")
-	var has_focus_general := false
+	var has_focus_significant := false
 	for index: int in range(feed.entries.size()):
 		var entry: Dictionary = feed.entries[index]
 		_expect_true(failures, int(entry["sim_tick"]) >= feed.cutoff_sim_tick, "世界要闻不得包含范围外行为。")
-		if StringName(entry["importance"]) == &"general":
-			has_focus_general = has_focus_general or bool(entry["is_focus_character"])
-			_expect_true(failures, bool(entry["is_focus_character"]), "普通角色的一般行为不得进入默认世界要闻。")
+		# 世界要闻语义（2026-08-10 选B修正）：routine/general 行为不进入世界要闻。
+		_expect_true(failures, StringName(entry["importance"]) != &"general", "一般行为不得进入世界要闻（选B语义）。")
 		if not bool(entry["is_focus_character"]):
 			_expect_true(failures, StringName(entry["importance"]) in [&"important", &"critical"], "非重点角色只能以重要或关键行为进入世界要闻。")
+		if bool(entry["is_focus_character"]):
+			has_focus_significant = true
 		if index > 0:
 			_expect_true(failures, int(feed.entries[index - 1]["sim_tick"]) >= int(entry["sim_tick"]), "世界要闻必须按时间倒序。")
-	_expect_true(failures, has_focus_general, "世界要闻应包含重点角色的一般行为。")
+	_expect_true(failures, has_focus_significant, "世界要闻应包含重点角色的显著行为。")
 	_expect_equal(failures, session.get_world_event_feed(0).requested_months, 1, "世界要闻N月范围下限应钳制为1。")
 	_expect_equal(failures, session.get_world_event_feed(999).requested_months, 120, "世界要闻N月范围上限应钳制为120。")
 

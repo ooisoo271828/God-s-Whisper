@@ -332,7 +332,7 @@ func _print_human_report(
 	reject_total: int, decisions: int, months: int, seed: int
 ) -> void:
 	print("=== 决策健康体检 seed=%d months=%d decisions=%d ===" % [seed, months, decisions])
-	print("%-46s %6s %6s %7s %7s %7s %7s" % ["策略", "基础分", "出场", "入选", "入选率", "均排名", "均分差"])
+	print("%-46s %6s %7s %7s %7s %7s" % ["策略", "出场", "入选", "入选率", "均排名", "均分差"])
 	var ordered: Array[Dictionary] = rows.duplicate()
 	ordered.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		var sa := int(a["selected"])
@@ -342,8 +342,8 @@ func _print_human_report(
 		return String(a["strategy_id"]) < String(b["strategy_id"])
 	)
 	for row: Dictionary in ordered:
-		print("%-46s %6d %6d %7d %6.1f%% %7.1f %7.1f" % [
-			String(row["strategy_id"]), int(row["base_score"]), int(row["appear"]),
+		print("%-46s %6d %7d %6.1f%% %7.1f %7.1f" % [
+			String(row["strategy_id"]), int(row["appear"]),
 			int(row["selected"]), 100.0 * float(row["selection_rate"]),
 			float(row["avg_rank"]), float(row["avg_gap_to_winner"]),
 		])

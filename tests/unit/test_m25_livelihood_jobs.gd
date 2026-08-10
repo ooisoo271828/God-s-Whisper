@@ -29,6 +29,16 @@ func run() -> Array[String]:
 	# 单次 A 级采集产出 30~45 仙稻，故测试内目标缓冲调低至 30，保证单次采集即可闭环（采集属 1:1:1 中重复性低频行为）。
 	jiang.realm_definition_id = &"realm_zifu"
 	jiang.livelihood_state.target_resource_units = 30
+	# Pkg-0 评分内核：槽内选择由人格/轴线 + 槽 gap 驱动。江寒汀原为 seek_freedom 轴线
+	# （G4 探索权重 3.0），且场景人物修为进度约 75%（G1 gap 仅 0.25）——新内核下他会去探索
+	# 而非采集。本测试验证"资源生计闭环"，故测试内固定为 self_ascension 轴线 + 修为进度清零
+	# （G1 gap 拉满 → G1 主导 → 资源获取类行为胜出），保证闭环路径可复现。
+	jiang.decision_state.life_axis_definition_id = &"life_axis_self_ascension"
+	jiang.cultivation_state.progress_to_next_realm = 0
+	# G2 硬地板寿命线（剩余≤20% → EMERGENCY）：江寒汀是场景高龄角色，处于寿命临界，
+	# 一旦受伤（采集 15% 失败率）就会被 recover_health(1000) 永久接管，资源闭环无法验证。
+	# 本测试只验证生计闭环，故夹具补足健康寿命余量。
+	jiang.cultivation_state.remaining_lifespan_sim_ticks = 300 * 365 * 1440
 	var resource_site_runtime_id: int = jiang.location_runtime_id
 	var anchor_runtime_id := 0
 	for route_runtime_id: int in world.map_state.get_location(resource_site_runtime_id).route_runtime_ids:

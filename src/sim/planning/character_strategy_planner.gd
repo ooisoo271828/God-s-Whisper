@@ -35,7 +35,7 @@ func plan(
 	if not errors.is_empty():
 		return {"errors": errors, "planned": false, "reason_code": &"candidate_generation_failed"}
 	var filtered: Dictionary = _filter.filter(world_state, character, provided["candidates"])
-	var scored: Array[Dictionary] = _scorer.score(character, filtered["legal"])
+	var scored: Array[Dictionary] = _scorer.score(world_state, character, filtered["legal"])
 	var selected: Dictionary = _selector.select(scored)
 	if selected.is_empty():
 		return {

@@ -225,7 +225,7 @@ func _create_character(world_state: WorldState, batch_year: int, sequence: int, 
 	character.cultivation_state.immortal_rice_units = 3
 	character.decision_state = DECISION_SCRIPT.new()
 	var personality: Dictionary = {}
-	for key: String in ["risk_taking", "ambition", "time_preference", "promise_keeping", "harm_attitude", "suspicion"]:
+	for key: String in ["risk_taking", "ambition", "time_preference", "promise_keeping", "harm_attitude", "suspicion", "sociability"]:
 		personality[key] = world_state.random_streams.next_int_range(STREAM, 20, 81)
 	character.decision_state.personality.innate_base.set_from_dict(personality)
 	var initial_profile: Dictionary = _roll_initial_goal_profile(world_state, organization)

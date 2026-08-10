@@ -714,31 +714,22 @@ func get_world_event_feed(months: int = 12) -> RefCounted:
 	var character_data: Array[Dictionary] = _world_state.characters.to_canonical_array()
 	var character_by_id := _index_by_runtime_id(character_data)
 	for character: Dictionary in character_data:
-		var is_focus := bool(character["is_focus_character"])
 		var decision: Dictionary = character["decision_state"]
-		var latest_focus_general_by_type: Dictionary = {}
 		for raw_job: Variant in decision["jobs"]:
 			var job: Dictionary = raw_job
 			var entry: Dictionary = _job_activity_entry(character, job, location_by_id, character_by_id)
 			if entry.is_empty() or int(entry["sim_tick"]) < snapshot.cutoff_sim_tick:
 				continue
-			if not is_focus and StringName(entry["importance"]) == &"general":
-				continue
-			if is_focus and StringName(entry["importance"]) == &"general":
-				var key := String(entry["job_type"])
-				var previous: Dictionary = latest_focus_general_by_type.get(key, {})
-				if previous.is_empty() or int(entry["sim_tick"]) > int(previous["sim_tick"]) or (
-					int(entry["sim_tick"]) == int(previous["sim_tick"]) and int(entry["job_runtime_id"]) > int(previous["job_runtime_id"])
-				):
-					latest_focus_general_by_type[key] = entry
+			# 世界要闻语义（2026-08-10 选B修正）：只收录显著事件（important/critical），
+			# routine/general 行为完成不进入世界要闻，避免要闻被日常记录淹没、重复指纹爆表。
+			if StringName(entry["importance"]) == &"general":
 				continue
 			snapshot.entries.append(entry)
-		var general_types: Array = latest_focus_general_by_type.keys()
-		general_types.sort()
-		for general_type: Variant in general_types:
-			snapshot.entries.append((latest_focus_general_by_type[general_type] as Dictionary).duplicate(true))
 	_append_system_event_entries(snapshot.entries, snapshot.cutoff_sim_tick)
 	_append_organization_event_entries(snapshot.entries, snapshot.cutoff_sim_tick, character_by_id)
+	# 世界要闻语义（2026-08-10 选B修正）：同指纹（角色+行为+标题）只保留最新一条，
+	# 避免同一角色反复完成同一显著行为（如多次疗伤）把要闻刷成重复标语。
+	snapshot.entries = _collapse_duplicate_feed_entries(snapshot.entries)
 	_sort_activity_entries(snapshot.entries)
 	if snapshot.entries.size() > 300:
 		snapshot.entries.resize(300)
@@ -917,6 +908,19 @@ func _sort_activity_entries(entries: Array[Dictionary]) -> void:
 		if int(left["actor_runtime_id"]) != int(right["actor_runtime_id"]): return int(left["actor_runtime_id"]) < int(right["actor_runtime_id"])
 		return int(left["job_runtime_id"]) > int(right["job_runtime_id"])
 	)
+
+
+func _collapse_duplicate_feed_entries(entries: Array[Dictionary]) -> Array[Dictionary]:
+	var best_by_fp: Dictionary = {}
+	for entry: Dictionary in entries:
+		var fp := "%s|%s|%s" % [entry.get("actor_runtime_id", 0), entry.get("job_type", ""), entry.get("title", "")]
+		var existing: Dictionary = best_by_fp.get(fp, {})
+		if existing.is_empty() or int(entry["sim_tick"]) > int(existing["sim_tick"]):
+			best_by_fp[fp] = entry
+	var result: Array[Dictionary] = []
+	for value: Dictionary in best_by_fp.values():
+		result.append(value)
+	return result
 
 
 func _job_action_display(job_type: StringName) -> String:
@@ -1148,7 +1152,7 @@ func _effective_personality(personality: Dictionary) -> Dictionary:
 	var innate: Dictionary = personality["innate_base"]
 	var persistent: Dictionary = personality["persistent_shaping"]
 	var external: Dictionary = personality["external_influence"]
-	for key: String in ["risk_taking", "ambition", "time_preference", "promise_keeping", "harm_attitude", "suspicion"]:
+	for key: String in ["risk_taking", "ambition", "time_preference", "promise_keeping", "harm_attitude", "suspicion", "sociability"]:
 		result[key] = clampi(int(innate[key]) + int(persistent[key]) + int(external[key]), 0, 100)
 	return result
 
@@ -1312,6 +1316,9 @@ func _issue_type_display(issue_type_id: StringName) -> String:
 		&"issue_resource_bottleneck": return "资源瓶颈"
 		&"issue_wilderness_challenge": return "已知野外挑战机会"
 		&"issue_job_feedback": return "行动反馈"
+		&"issue_information_gap": return "信息情报缺口"
+		&"issue_social_bond": return "社交联结"
+		&"issue_social_maintenance": return "社交维系"
 	return String(issue_type_id)
 
 
@@ -1323,4 +1330,6 @@ func _bottleneck_display(bottleneck_id: StringName) -> String:
 		&"bottleneck_unknown_world": return "对外界了解不足"
 		&"bottleneck_stability_risk": return "生活稳定性存在风险"
 		&"bottleneck_knowledge_gap": return "知识与见闻存在缺口"
+		&"bottleneck_information_gap": return "信息与情报覆盖不足"
+		&"bottleneck_social_connection": return "人际关系网络稀疏"
 	return String(bottleneck_id)

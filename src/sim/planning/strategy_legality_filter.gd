@@ -4,7 +4,7 @@ extends RefCounted
 const STAGE_BOOK_SCRIPT := preload("res://src/sim/characters/cultivation_stage_book_service.gd")
 
 const SUPPORTED_PLAN_STEP_KINDS: Array[StringName] = [
-	&"cultivate", &"recover", &"mentor", &"organization_support", &"move_explore", &"move_resource",
+	&"cultivate", &"recover", &"mentor", &"socialize", &"inquire", &"organization_support", &"move_explore", &"move_resource",
 	&"gather_resource", &"maintain", &"study",
 	&"attempt_challenge", &"substage_breakthrough", &"realm_breakthrough", &"study_technique", &"move_base",
 	&"move_hunt",

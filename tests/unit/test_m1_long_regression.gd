@@ -4,9 +4,10 @@ const RUN_CONTROLLER_SCRIPT := preload("res://src/app/simulation_run_controller.
 const REGRESSION_SEED: int = 271828
 const TARGET_YEAR_COUNT: int = 10
 const PHASES_PER_MONTH: int = 6
-const EXPECTED_EVENT_COUNT: int = 5013
-const EXPECTED_NEXT_RUNTIME_ID: int = 29730
-const EXPECTED_STATE_HASH: String = "671f17bfeef5b4a4809126a94e902adb5f329e76aff0a833c5e581d68d648f58"
+# 2026-08-10 评分内核重构（Pkg-0）后重冻：事件/ID/哈希随行为分布变化，final_tick 不变。
+const EXPECTED_EVENT_COUNT: int = 4738
+const EXPECTED_NEXT_RUNTIME_ID: int = 30374
+const EXPECTED_STATE_HASH: String = "0de24ae97c5742de920e6131a2297942fdcb01953a2c7723062491818895e4eb"
 
 
 func run(speed: StringName = &"slow") -> Array[String]:
