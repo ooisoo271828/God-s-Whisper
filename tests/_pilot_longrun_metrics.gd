@@ -1,7 +1,8 @@
 extends SceneTree
 
 ## 试点长跑度量（掉落池经济校准）：0 干预跑 N 月，输出 PILOT_RESULT JSON。
-## 覆盖：行为分布三柱 / 地点利用率 / 结局与境界分布 / 节点经济产出（丹/核心/功法书）。
+## 覆盖：行为分布三柱 / 地点利用率 / 结局与境界分布 / 节点经济产出（丹/核心/功法书）
+##      / 冲突·挑战·仇恨计数（D/F 锚）/ 结局熵（C 锚命运分化）。
 
 const RUN_CONTROLLER_SCRIPT := preload("res://src/app/simulation_run_controller.gd")
 const AUDIT_SCRIPT := preload("res://src/sim/diagnostics/simulation_health_audit_service.gd")
@@ -25,6 +26,23 @@ func _run() -> void:
 	quit(0 if bool(result.get("completed", false)) else 1)
 
 
+func _shannon_entropy(dist: Dictionary) -> float:
+	# 结局分布香农熵（bit），用于 C 锚「命运分化」。全同分布→0；多类别均衡→高。
+	var total := 0
+	for v in dist.values():
+		total += int(v)
+	if total <= 1:
+		return 0.0
+	var h := 0.0
+	for v in dist.values():
+		var count := int(v)
+		if count <= 0:
+			continue
+		var p := float(count) / float(total)
+		h -= p * log(p) / log(2.0)
+	return h
+
+
 func _run_pilot(seed: int, months: int) -> Dictionary:
 	var session := SimulationSession.new()
 	var errors: Array[String] = session.initialize(seed)
@@ -35,6 +53,9 @@ func _run_pilot(seed: int, months: int) -> Dictionary:
 		return {"completed": false, "error": "controller_start_failed"}
 	# 锚点 E 时间积分（2B）：逐月采样"曾被踏足过的地点"，快照口径无法回答这个问题。
 	var audit: RefCounted = AUDIT_SCRIPT.new()
+	# 起始组织数：在月循环前抓取一次（修复"起始组织数恒为 0"口径 bug；不依赖审计服务的
+	# organization_start_count，因为它从未被赋值）。
+	var org_start_count := session.get_organization_summaries().size()
 	for month: int in range(months):
 		for phase: int in range(PHASES_PER_MONTH):
 			if not controller.update(0.0):
@@ -44,9 +65,8 @@ func _run_pilot(seed: int, months: int) -> Dictionary:
 	var flow := session.get_flow_control_state()
 	var report: Dictionary = audit.build_report(session, mini(months, 120))
 	var metrics: Dictionary = report.get("metrics", {})
-	# 人物层面统计：境界分布 / 结局分布（从 summaries + details）。
+	# 人物层面统计：境界分布（从 summaries）；结局分布与死亡原因（从 world_state 原始字典）。
 	var realm_counts: Dictionary = {}
-	var outcome_counts: Dictionary = {}
 	var char_total: int = 0
 	var alive_count: int = 0
 	for summary: RefCounted in session.get_character_summaries():
@@ -55,15 +75,46 @@ func _run_pilot(seed: int, months: int) -> Dictionary:
 			alive_count += 1
 		var realm_id: StringName = StringName(summary.realm_definition_id)
 		realm_counts[String(realm_id)] = int(realm_counts.get(String(realm_id), 0)) + 1
-		var cause_key: String = "alive" if summary.life_state == &"alive" else "dead"
-		outcome_counts[cause_key] = int(outcome_counts.get(cause_key, 0)) + 1
+	var ws: Variant = session.get_world_state_reference()
+	var outcome_counts: Dictionary = {}
+	var character_died: int = 0
+	for ch: Dictionary in ws.characters.to_canonical_array():
+		if StringName(ch.get("life_state", &"alive")) == &"alive":
+			outcome_counts["alive"] = int(outcome_counts.get("alive", 0)) + 1
+		else:
+			character_died += 1
+			var cause: String = String(ch.get("death_cause_code", &""))
+			if cause.is_empty():
+				cause = "unknown"
+			var key: String = "dead:%s" % cause
+			outcome_counts[key] = int(outcome_counts.get(key, 0)) + 1
+	var outcome_entropy_bits: float = _shannon_entropy(outcome_counts)
+	# 冲突 / 挑战 / 仇恨 计数（从事件库与仇恨表）。
+	var combat_initiated: int = 0
+	var combat_resolved: int = 0
+	var challenge_resolved: int = 0
+	if ws.event_store != null:
+		for ev: Variant in ws.event_store.to_canonical_array():
+			var et: String = String(ev.get("event_type", ""))
+			if et == "combat_initiated":
+				combat_initiated += 1
+			elif et == "combat_resolved":
+				combat_resolved += 1
+			elif et == "wilderness_challenge_resolved":
+				challenge_resolved += 1
+	var hatred_entries: int = ws.hatred_entries.size()
 	return {
 		"alive_count": alive_count,
 		"behavior_pillar_acquisition": float(metrics.get("pillar_ratio_acquisition", 0.0)),
 		"behavior_pillar_cultivation": float(metrics.get("pillar_ratio_cultivation", 0.0)),
 		"behavior_pillar_social": float(metrics.get("pillar_ratio_social", 0.0)),
+		"challenge_resolved": challenge_resolved,
 		"char_total": char_total,
+		"character_died": character_died,
+		"combat_initiated": combat_initiated,
+		"combat_resolved": combat_resolved,
 		"completed": true,
+		"hatred_entries": hatred_entries,
 		"in_transit_ratio": float(metrics.get("in_transit_ratio", 0.0)),
 		"destination_coverage_ratio": float(metrics.get("destination_coverage_ratio", 0.0)),
 		"destination_location_count": int(metrics.get("destination_location_count", 0)),
@@ -86,8 +137,9 @@ func _run_pilot(seed: int, months: int) -> Dictionary:
 			"stable": int(metrics.get("organization_arc_stable", 0)),
 		},
 		"org_end_count": int(metrics.get("organization_count", 0)),
-		"org_start_count": int(metrics.get("organization_start_count", 0)),
+		"org_start_count": org_start_count,
 		"outcome_counts": outcome_counts,
+		"outcome_entropy_bits": outcome_entropy_bits,
 		"path_cache_hit_ratio": float(metrics.get("path_cache_hit_ratio", 0.0)),
 		"population_count": int(metrics.get("population_count", 0)),
 		"realm_counts": realm_counts,
