@@ -5,6 +5,7 @@ const CHARACTER_SCRIPT := preload("res://src/sim/state/characters/character_stat
 const DECISION_SCRIPT := preload("res://src/sim/state/characters/character_decision_state.gd")
 const GOAL_SCRIPT := preload("res://src/sim/state/characters/long_term_goal_state.gd")
 const COGNITION_SEEDING := preload("res://src/sim/characters/cognition_seeding_service.gd")
+const REALM_CATALOG_KNOWLEDGE_SCRIPT := preload("res://src/sim/characters/realm_catalog_knowledge_service.gd")
 const STREAM: StringName = &"population_recruitment"
 # #94：将死宗门（declining）的缺口得分权重，由常态 10000 降至此值，削弱补员托底使其可自然覆灭。
 const DECLINING_GAP_WEIGHT: int = 500
@@ -30,6 +31,7 @@ const INITIAL_GOAL_WEIGHT_TOTAL: int = 100
 var _calendar: CalendarService
 var _rule: Dictionary = {}
 var _technique_by_chapter: Dictionary = {}
+var _realm_catalog_knowledge: RefCounted  # RealmCatalogKnowledgeService（新人出生自带胎息知识库）
 var _errors: Array[String] = []
 
 
@@ -41,6 +43,8 @@ func _init(catalog: ConfigCatalog, calendar: CalendarService) -> void:
 	if catalog == null or _calendar == null or not _calendar.is_loaded:
 		_errors.append("补员服务缺少配置或可用历法。")
 		return
+	_realm_catalog_knowledge = REALM_CATALOG_KNOWLEDGE_SCRIPT.new(catalog)
+	_errors.append_array(_realm_catalog_knowledge.get_errors())
 	var rows: Array[Dictionary] = catalog.get_csv_rows(&"recruitment_rules")
 	if rows.size() != 1:
 		_errors.append("MVP补员规则必须恰有一行。")
@@ -233,6 +237,11 @@ func _create_character(world_state: WorldState, batch_year: int, sequence: int, 
 	goal.source_kind = &"life_axis"; goal.axis_relationship = &"supports"; goal.status = &"primary_active"; goal.target_definition_id = path_id; goal.created_sim_tick = world_state.absolute_sim_tick
 	character.decision_state.long_term_goals.append(goal); character.decision_state.primary_active_goal_runtime_id = goal.runtime_id
 	_seed_entry_cognition(world_state, character, location)
+	# P3-A：新人入世即自带胎息知识库（与建局初始人口同口径）。
+	# 胎息是修行者的起点境界，本作不设「凡人→胎息」突破；漏掉这里会让世代更替后
+	# 新生人口全员无目录知识，窥探/认物/抢夺链随人口换血而衰减。
+	if _realm_catalog_knowledge != null:
+		_realm_catalog_knowledge.grant_for_realm(world_state, character, character.realm_definition_id, &"realm_catalog_innate")
 	world_state.characters.add(character); location.character_runtime_ids.append(character.runtime_id); location.character_runtime_ids.sort()
 	return character
 

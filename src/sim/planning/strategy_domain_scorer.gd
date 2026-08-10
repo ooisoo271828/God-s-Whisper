@@ -13,7 +13,7 @@ const ISSUE_RELEVANCE_BONUS: int = 10
 const SPECIAL_ISSUE_RESPONSE_BONUS: int = 25
 # 资源需求平衡：获取类行为（外出搞资源/功法/装备/挑战）在非稀缺时降温，
 # 避免其高分(85-100)碾压修炼；真正稀缺时反而加成，体现“缺什么补什么”的合理性。
-const ACQUIRE_ROUTINE_PENALTY: int = -10
+const ACQUIRE_ROUTINE_PENALTY: int = -14
 const ACQUIRE_SCARCE_BONUS: int = 15
 # 成长阶梯加成：人物卡在成长阶梯第一级（当前阶段书池掌握数 < 4）且手边确有可推进的书时，
 # 研习获得加成；达标后条件不再成立，加成自动失效。

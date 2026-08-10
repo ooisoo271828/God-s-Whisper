@@ -8,6 +8,7 @@ const ITEM_SCRIPT := preload("res://src/sim/state/items/world_item_state.gd")
 const DEATH_SCRIPT := preload("res://src/sim/characters/character_death_service.gd")
 const STAGE_BOOK_SCRIPT := preload("res://src/sim/characters/cultivation_stage_book_service.gd")
 const COMBAT_STATE_SERVICE_SCRIPT := preload("res://src/sim/combat/combat_state_service.gd")
+const REALM_CATALOG_KNOWLEDGE_SCRIPT := preload("res://src/sim/characters/realm_catalog_knowledge_service.gd")
 const DAY_TICKS: int = 1440
 
 var _technique_by_chapter: Dictionary = {}
@@ -16,6 +17,7 @@ var _realm_rank: Dictionary = {}
 var _realm_by_rank: Dictionary = {}
 var _path_max_rank: Dictionary = {}
 var _item_definitions: Dictionary = {}
+var _realm_catalog_knowledge: RefCounted
 var _stage_books: RefCounted
 var _death: RefCounted
 var _combat_state: RefCounted
@@ -40,6 +42,8 @@ func _init(catalog: ConfigCatalog) -> void:
 		_path_max_rank[StringName(row["path_id"])] = int(_realm_rank.get(StringName(row["max_realm_id"]), 0))
 	for row: Dictionary in catalog.get_csv_rows(&"item_definitions"):
 		_item_definitions[StringName(row["item_id"])] = row
+	_realm_catalog_knowledge = REALM_CATALOG_KNOWLEDGE_SCRIPT.new(catalog)
+	_errors.append_array(_realm_catalog_knowledge.get_errors())
 
 
 func get_errors() -> Array[String]:
@@ -204,6 +208,10 @@ func _complete_breakthrough(world_state: WorldState, character: Variant, job: Va
 	if job.job_type == &"realm_breakthrough":
 		payload["used_technique_ids"] = job.resolution_audit.get("used_technique_ids", []).duplicate()
 	if roll < success_percent:
+		# 升境（含大境界/小阶段）自动授予本境目录知识：本境全部阶段书 + 全部突破物品，起始 KNOWN(2)。
+		# 让单位"知道本境有什么资源/书"，从而能识别、窥探、规划抢夺目标（P3-A）。
+		var new_realm: StringName = job.target_realm_definition_id if job.job_type == &"realm_breakthrough" else character.realm_definition_id
+		_grant_realm_catalog_knowledge(world_state, character, new_realm)
 		if job.job_type == &"substage_breakthrough":
 			character.cultivation_state.substage_index = job.target_substage_index
 			character.cultivation_state.progress_to_next_realm = 0
@@ -272,6 +280,16 @@ func _item_accessible(world_state: WorldState, character: Variant, item: Variant
 	return false
 
 
+# P3-A：升境自动授予「新境界」目录知识。
+# 口径与初始出生授予完全一致，统一走 RealmCatalogKnowledgeService（见该文件顶部三表口径说明）。
+# 起始 LEVEL_KNOWN(2)：单位知道"有此书/此物"但不知细节；靠后续 study/rumor 升 FAMILIAR(3)
+# 才能精确认物→精准抢夺，留足成长空间。
+func _grant_realm_catalog_knowledge(world_state: WorldState, character: Variant, realm_id: StringName) -> void:
+	if _realm_catalog_knowledge == null:
+		return
+	_realm_catalog_knowledge.grant_for_realm(world_state, character, realm_id, &"realm_awakening")
+
+
 func _technique_compatible(character: Variant, technique: Dictionary) -> bool:
 	var compatible_paths: Array[String] = []
 	var raw_paths: Variant = technique.get("compatible_path_ids", "")
@@ -289,14 +307,16 @@ func _controlled_material(character: Variant, item: Variant, definition_id: Stri
 
 func _substage_progress_required(character: Variant, substage_index: int) -> int:
 	# 小阶段修为需求：按境界×小阶段递增（设计确认：胎息1500/2500/3500、练气3000/5000/7000、筑基4000/7000/10000）
-	var rank: int = int(_realm_rank.get(character.realm_definition_id, 0))
+	# 注意：realms.csv 的 rank 为 1-based（胎息=1，练气=2，筑基=3，紫府=4），
+	# _realm_rank 查表返回的是 1-based，此表必须与之对齐。
+	var rank: int = int(_realm_rank.get(character.realm_definition_id, 1))
 	var table := {
-		0: [1500, 2500, 3500],   # 胎息
-		1: [3000, 5000, 7000],   # 练气
-		2: [4000, 7000, 10000],  # 筑基
-		3: [12000, 20000, 28000], # 紫府
+		1: [1500, 2500, 3500],   # 胎息
+		2: [3000, 5000, 7000],   # 练气
+		3: [4000, 7000, 10000],  # 筑基
+		4: [12000, 20000, 28000], # 紫府
 	}
-	var row: Array = table.get(rank, table[0])
+	var row: Array = table.get(rank, table[1])
 	var idx: int = clampi(substage_index - 1, 0, row.size() - 1)
 	return int(row[idx])
 

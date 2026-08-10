@@ -367,12 +367,43 @@ func _close_stale_plunder_issues(world_state: WorldState, character: Variant, de
 
 
 func _plunder_need_definition(world_state: WorldState, character: Variant) -> StringName:
-	var cultivation: Variant = character.cultivation_state
-	if cultivation.substage_index == 3 and cultivation.progress_to_next_realm >= 8000 and not _owns_definition_local(world_state, character, &"item_realm_core"):
-		return &"item_realm_core"
-	if cultivation.substage_index < 3 and cultivation.progress_to_next_realm >= 1500 and not _owns_definition_local(world_state, character, &"item_breakthrough_pill"):
-		return &"item_breakthrough_pill"
+	# 沿"抢资源行为链"：扫描已知熟人当前持有、且本角色真正想要（突破材料/道途功法）的物品，
+	# 作为抢夺需求的目标物定义。有限认知（仅 known_character_runtime_ids）+ 信任>=30 不劫（道义）。
+	for known_id: int in character.decision_state.cognition.known_character_runtime_ids:
+		if known_id == character.runtime_id:
+			continue
+		if _holder_trust(character, known_id) >= 30:
+			continue
+		var holder: Variant = world_state.characters.get_character(known_id)
+		if holder == null or holder.life_state != &"alive":
+			continue
+		if holder.location_runtime_id == character.location_runtime_id:
+			continue
+		for item: Variant in world_state.items.get_items_owned_by(known_id):
+			if _wants_item(world_state, character, item):
+				return item.definition_id
 	return &""
+
+
+func _wants_item(world_state: WorldState, character: Variant, item: Variant) -> bool:
+	var iid: StringName = item.definition_id
+	if _owns_definition_local(world_state, character, iid):
+		return false
+	var cult: Variant = character.cultivation_state
+	if iid == &"item_breakthrough_pill":
+		return cult.substage_index < 3 and cult.progress_to_next_realm >= 800
+	if iid == &"item_realm_core":
+		return cult.substage_index == 3 and cult.progress_to_next_realm >= 6000
+	if _is_technique_manual(iid):
+		for ch: StringName in item.content_chapter_ids:
+			if not cult.mastered_chapter_ids.has(ch):
+				return true
+	return false
+
+
+func _is_technique_manual(iid: StringName) -> bool:
+	var s := String(iid)
+	return s.begins_with("item_book") or s.begins_with("item_manual")
 
 
 func _owns_definition_local(world_state: WorldState, character: Variant, definition_id: StringName) -> bool:
@@ -384,6 +415,7 @@ func _owns_definition_local(world_state: WorldState, character: Variant, definit
 
 # 从见闻中寻找"已知某人物在某地持有目标物"的线索（仅限异地，同地由即时抢夺处理）
 func _find_holder_clue(world_state: WorldState, character: Variant, definition_id: StringName) -> Dictionary:
+	# 主路径：从见闻（传闻/亲见）中得知某人持有目标物
 	for info: RefCounted in character.decision_state.cognition.info_items:
 		if info.kind != &"rumor" or int(info.object_runtime_id) <= 0:
 			continue
@@ -403,7 +435,29 @@ func _find_holder_clue(world_state: WorldState, character: Variant, definition_i
 		if holder.location_runtime_id == character.location_runtime_id:
 			continue
 		return {"character_id": holder_id, "location_id": holder.location_runtime_id}
+	# 补充路径（有信息）：已知熟人当前持有目标物且不在同地，即可锁定为追猎目标。
+	# 有限认知：仅限 known_character_runtime_ids，不窥探陌生人；信任>=30 的熟人不劫（道义）。
+	for known_id: int in character.decision_state.cognition.known_character_runtime_ids:
+		if known_id == character.runtime_id:
+			continue
+		if _holder_trust(character, known_id) >= 30:
+			continue
+		var holder: Variant = world_state.characters.get_character(known_id)
+		if holder == null or holder.life_state != &"alive":
+			continue
+		if holder.location_runtime_id == character.location_runtime_id:
+			continue
+		for item: Variant in world_state.items.get_items_owned_by(known_id):
+			if item.definition_id == definition_id:
+				return {"character_id": known_id, "location_id": holder.location_runtime_id}
 	return {}
+
+
+func _holder_trust(character: Variant, target_runtime_id: int) -> int:
+	for relationship: Variant in character.decision_state.relationships:
+		if relationship.target_kind == &"character" and relationship.target_runtime_id == target_runtime_id:
+			return relationship.trust
+	return 0
 
 
 func _active_goal_of_category(decision: Variant, category: StringName) -> Variant:

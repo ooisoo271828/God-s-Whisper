@@ -3,7 +3,7 @@ extends RefCounted
 
 const TRADE_SCRIPT := preload("res://src/sim/economy/trade_service.gd")
 const SGS := preload("res://src/sim/state/map/spatial_grid_service.gd")
-const COMBAT_INITIATION_CHANCE: int = 3  # 3% 随机冲突（调参：5→3）
+const COMBAT_INITIATION_CHANCE: int = 5  # 5% 随机冲突（调参：5→3→5，唤醒 0 干预下的自然张力）
 const RUMOR_WINDOW_TICKS: int = 30 * 1440 * 2  # 2 个标准月内的新事件进入传播场
 
 var _trades: RefCounted
@@ -103,21 +103,23 @@ func _characters_hear_rumors(world_state: WorldState) -> void:
 func _attempt_combat_initiations(world_state: WorldState) -> void:
 	if world_state == null or world_state.combat_service == null or not world_state.combat_enabled:
 		return
-	# 批次7：遭遇按亚格（同 (subgrid_x, subgrid_y) 即视为可交战），不再按地点分组
-	# 确定性铁律：分组键用 int（ax*GRID+ay）而非 String，遍历前显式排序；Godot Dictionary 迭代顺序不保证
-	var characters_by_subgrid: Dictionary = {}
+	# 遭遇按「地点(location)」分组：角色实际在地点层聚集（目的地覆盖 ~78.7%），同地点即视为可交战。
+	# 批次7 曾按亚格分组，但地点跨多个亚格、亚格粒度过细，导致同地点不同亚格者永不交战，
+	# 抢夺链中段断点。攻击抢夺应发生在目标所在地点，故改回地点分组。随机/复仇同在此粒度处理。
+	# 确定性铁律：分组键用 int（location_runtime_id）而非 String，遍历前显式排序；Godot Dictionary 迭代顺序不保证
+	var characters_by_location: Dictionary = {}
 	for character_runtime_id: int in world_state.characters.get_runtime_ids():
 		var character: Variant = world_state.characters.get_character(character_runtime_id)
 		if character == null or character.life_state != &"alive":
 			continue
-		var subgrid_id := int(character.subgrid_x) * SGS.SUBGRID_GRID + int(character.subgrid_y)
-		if not characters_by_subgrid.has(subgrid_id):
-			characters_by_subgrid[subgrid_id] = []
-		(characters_by_subgrid[subgrid_id] as Array).append(character)
-	var subgrid_ids: Array = characters_by_subgrid.keys()
-	subgrid_ids.sort()
-	for subgrid_id: int in subgrid_ids:
-		var chars: Array = characters_by_subgrid[subgrid_id]
+		var loc_id := int(character.location_runtime_id)
+		if not characters_by_location.has(loc_id):
+			characters_by_location[loc_id] = []
+		(characters_by_location[loc_id] as Array).append(character)
+	var location_ids: Array = characters_by_location.keys()
+	location_ids.sort()
+	for loc_id: int in location_ids:
+		var chars: Array = characters_by_location[loc_id]
 		if chars.size() < 2:
 			continue
 		# 先处理复仇：同地存在仇恨目标时高概率发起战斗
@@ -215,7 +217,7 @@ func _attempt_motivated_plunder(world_state: WorldState, chars: Array) -> void:
 		var eff: Dictionary = attacker.decision_state.personality.get_effective_values()
 		var risk: int = int(eff.get("risk_taking", 50))
 		var harm: int = int(eff.get("harm_attitude", 50))
-		var base_chance := 25  # 有明确需求时的抢夺倾向（调参：70→35→25）
+		var base_chance := 40  # 有明确需求时的抢夺倾向（调参：70→35→25→40，沿抢资源行为链唤醒自然冲突）
 		if risk < 40:
 			base_chance -= 15
 		if harm < 30:
@@ -231,12 +233,40 @@ func _attempt_motivated_plunder(world_state: WorldState, chars: Array) -> void:
 
 # 人物最急需的抢夺物：优先大阶段核心，其次小阶段丹
 func _plunder_need(world_state: WorldState, character: Variant) -> StringName:
-	var cultivation: Variant = character.cultivation_state
-	if cultivation.substage_index == 3 and cultivation.progress_to_next_realm >= 8000 and not _owns_definition(world_state, character, &"item_realm_core"):
-		return &"item_realm_core"
-	if cultivation.substage_index < 3 and cultivation.progress_to_next_realm >= 1500 and not _owns_definition(world_state, character, &"item_breakthrough_pill"):
-		return &"item_breakthrough_pill"
+	# 与规划侧一致：扫描已知熟人持有、本角色想要（突破材料/道途功法）的物品。
+	for known_id: int in character.decision_state.cognition.known_character_runtime_ids:
+		if known_id == character.runtime_id:
+			continue
+		if _character_trust(character, known_id) >= 30:
+			continue
+		var holder: Variant = world_state.characters.get_character(known_id)
+		if holder == null or holder.life_state != &"alive":
+			continue
+		for item: Variant in world_state.items.get_items_owned_by(known_id):
+			if _wants_item(world_state, character, item):
+				return item.definition_id
 	return &""
+
+
+func _wants_item(world_state: WorldState, character: Variant, item: Variant) -> bool:
+	var iid: StringName = item.definition_id
+	if _owns_definition(world_state, character, iid):
+		return false
+	var cult: Variant = character.cultivation_state
+	if iid == &"item_breakthrough_pill":
+		return cult.substage_index < 3 and cult.progress_to_next_realm >= 800
+	if iid == &"item_realm_core":
+		return cult.substage_index == 3 and cult.progress_to_next_realm >= 6000
+	if _is_technique_manual(iid):
+		for ch: StringName in item.content_chapter_ids:
+			if not cult.mastered_chapter_ids.has(ch):
+				return true
+	return false
+
+
+func _is_technique_manual(iid: StringName) -> bool:
+	var s := String(iid)
+	return s.begins_with("item_book") or s.begins_with("item_manual")
 
 
 func _owns_definition(world_state: WorldState, character: Variant, definition_id: StringName) -> bool:

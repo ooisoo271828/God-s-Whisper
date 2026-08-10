@@ -93,6 +93,8 @@ func _run_pilot(seed: int, months: int) -> Dictionary:
 	var combat_initiated: int = 0
 	var combat_resolved: int = 0
 	var challenge_resolved: int = 0
+	var breakthrough_ok: int = 0
+	var scent_events: int = 0
 	if ws.event_store != null:
 		for ev: Variant in ws.event_store.to_canonical_array():
 			var et: String = String(ev.get("event_type", ""))
@@ -102,7 +104,53 @@ func _run_pilot(seed: int, months: int) -> Dictionary:
 				combat_resolved += 1
 			elif et == "wilderness_challenge_resolved":
 				challenge_resolved += 1
+			elif et == "item_scent_detected":
+				scent_events += 1
+			var rc: String = String(ev.get("result_code", ""))
+			if rc == "substage_breakthrough_succeeded" or rc == "realm_breakthrough_succeeded":
+				breakthrough_ok += 1
 	var hatred_entries: int = ws.hatred_entries.size()
+	# [P3-A/P3-B 验收] 升境目录知识授予、打听嗅探桥、夺物议题、酒馆驻留覆盖
+	var catalog_knowledge_chars: int = 0
+	var catalog_knowledge_entries: int = 0
+	var scan_rumor_count: int = 0
+	var scan_scent_count: int = 0
+	var plunder_issue_count: int = 0
+	var tavern_standing_chars: int = 0
+	var tavern_total: int = 0
+	var tavern_pop: Dictionary = {}
+	for loc_id: int in ws.map_state.get_all_location_runtime_ids():
+		var l2: Variant = ws.map_state.get_location(loc_id)
+		if l2 != null and l2.location_type == &"tavern":
+			tavern_total += 1
+			tavern_pop[loc_id] = true
+	for chd: Dictionary in ws.characters.to_canonical_array():
+		var c2: Variant = ws.characters.get_character(int(chd["runtime_id"]))
+		if c2 == null or c2.life_state != &"alive":
+			continue
+		if tavern_pop.has(c2.location_runtime_id):
+			tavern_standing_chars += 1
+		if c2.knowledge_state != null:
+			var has_catalog := false
+			for ek: String in c2.knowledge_state.entries.keys():
+				var src: String = String(c2.knowledge_state.entries[ek].get("source", ""))
+				if src == "realm_awakening" or src == "realm_catalog_innate":
+					catalog_knowledge_entries += 1
+					has_catalog = true
+			if has_catalog:
+				catalog_knowledge_chars += 1
+		if c2.decision_state != null and c2.decision_state.cognition != null:
+			for info in c2.decision_state.cognition.info_items:
+				if String(info.source_code) != "scan_storage":
+					continue
+				if info.kind == &"rumor":
+					scan_rumor_count += 1
+				elif info.kind == &"scent":
+					scan_scent_count += 1
+			for iss: Variant in c2.decision_state.issues:
+				if iss.issue_type_id == &"issue_plunder_pursuit":
+					plunder_issue_count += 1
+		# [突破卡死诊断] 已移除：off-by-one 修复后突破已正常触发（breakthrough_ok 已转正）。
 	return {
 		"alive_count": alive_count,
 		"behavior_pillar_acquisition": float(metrics.get("pillar_ratio_acquisition", 0.0)),
@@ -138,6 +186,15 @@ func _run_pilot(seed: int, months: int) -> Dictionary:
 		},
 		"org_end_count": int(metrics.get("organization_count", 0)),
 		"org_start_count": org_start_count,
+		"catalog_knowledge_chars": catalog_knowledge_chars,
+		"catalog_knowledge_entries": catalog_knowledge_entries,
+		"scan_rumor_count": scan_rumor_count,
+		"scan_scent_count": scan_scent_count,
+		"plunder_issue_count": plunder_issue_count,
+		"tavern_total": tavern_total,
+		"tavern_standing_chars": tavern_standing_chars,
+		"breakthrough_ok": breakthrough_ok,
+		"scent_events": scent_events,
 		"outcome_counts": outcome_counts,
 		"outcome_entropy_bits": outcome_entropy_bits,
 		"path_cache_hit_ratio": float(metrics.get("path_cache_hit_ratio", 0.0)),

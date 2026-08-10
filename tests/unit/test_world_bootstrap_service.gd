@@ -22,8 +22,8 @@ func _test_default_scenario_bootstrap(failures: Array[String]) -> void:
 		return
 	_expect_equal(failures, world.scenario_definition_id, &"scenario_m1_default", "建局应记录场景定义ID。")
 	_expect_equal(failures, world.map_state.get_cell_count(), 64, "建局应生成64个格子。")
-	_expect_equal(failures, world.map_state.get_location_count(), 115, "建局应生成115个地点。")
-	_expect_equal(failures, world.map_state.get_route_count(), 163, "建局应生成163条路线。")
+	_expect_equal(failures, world.map_state.get_location_count(), 179, "建局应生成179个地点（含 P3-B 新增 64 酒馆）。")
+	_expect_equal(failures, world.map_state.get_route_count(), 235, "建局应生成235条路线（含 P3-B 新增酒馆连线）。")
 	_expect_equal(failures, world.characters.get_count(), 40, "建局应生成40个人物。")
 	_expect_equal(failures, world.organizations.get_count(), 4, "建局应生成4个宗门。")
 	_expect_equal(failures, world.event_store.get_event_count(), 2, "成功建局应追加一个领域事件。")

@@ -15,6 +15,7 @@ const LIFESPAN_SCRIPT := preload("res://src/sim/characters/lifespan_service.gd")
 const DEATH_SCRIPT := preload("res://src/sim/characters/character_death_service.gd")
 const ASSET_TRANSFER_SCRIPT := preload("res://src/sim/economy/asset_transfer_service.gd")
 const SGS := preload("res://src/sim/state/map/spatial_grid_service.gd")
+const RUMOR_FIELD_SCRIPT := preload("res://src/sim/state/world/rumor_field_state.gd")
 const MINUTES_PER_STANDARD_DAY: int = 1440
 const CULTIVATION_WORKLOAD: int = 30 * MINUTES_PER_STANDARD_DAY
 const CULTIVATION_PROGRESS_GAIN: int = 208  # 每次修炼 Job 的修为增量（30天上限，120年锚点反推）
@@ -36,11 +37,22 @@ const MAX_CARRY_OVER_JOBS_PER_SETTLEMENT: int = 3
 # 而不是把整个步骤判为完成（否则一次采集/挑战要跨两个月两轮规划）。
 const RELOCATION_PRECURSOR_STEP_KINDS: Array[StringName] = [&"move_resource", &"attempt_challenge"]
 
+# P3-B 酒馆（2026-08-10）：每个宏格一座，是"区域消息集散地"。
+# 效果分三层：① 打探成功率更高；② 传闻池按本宏格汇聚（别处发生的事在这里也听得到）；
+# ③ 温和磁石——只有"想干活却无路可走"的信息兜底才会主动往酒馆走，不改变主线行为分布。
+const TAVERN_HEAR_ROLL_THRESHOLD: int = 70      # 酒馆听谣成功率（别处 50）
+const TAVERN_INTEL_ROLL_THRESHOLD: int = 30     # 酒馆具体情报命中率（别处 15）
+const DEFAULT_HEAR_ROLL_THRESHOLD: int = 50
+const DEFAULT_INTEL_ROLL_THRESHOLD: int = 15
+const TAVERN_RUMOR_POOL_SIZE: int = 8           # 酒馆可翻阅的传闻条数（别处 4）
+const TAVERN_SEEK_MAX_HOPS: int = 2             # 找酒馆最多走 2 跳（酒馆挂在本宏格旅行锚点上）
+
 # 经济闭环（最小运行闭环）：消耗侧 + 采集回补。
 # 数值锚点来自 economy_model/config/consumption.csv（标注"待定初值"），须经 1:1:1 行为诊断反复调参。
 const RICE_PER_CULTIVATION: int = 60      # 每次修炼消耗的仙稻口粮（consumption.csv: rice_per_cultivation）
 
 var _event_specs: Array[Dictionary] = []
+var _cell_location_ids_cache: Dictionary = {}  # cell_runtime_id -> Array[int]（地图 bootstrap 后不变，懒加载）
 var _challenge_template_by_id: Dictionary = {}
 var _group_challenge_template: Dictionary = {}
 var _node_group_by_id: Dictionary = {}
@@ -812,11 +824,22 @@ func _create_job_for_current_step(world_state: WorldState, character: Variant) -
 			else:
 				var resource_movement: Dictionary = _select_resource_movement(world_state, character)
 				if resource_movement.is_empty():
-					# 无已知资源路径：改为打听消息（真实信息产出），而非空转
-					job_type = &"information"
-					workload = INFORMATION_WORKLOAD
-					is_fallback = true
-					fallback_reason_code = &"no_known_resource_path"
+					# 无已知资源路径：改为打听消息（真实信息产出），而非空转。
+					# P3-B：本宏格有已知酒馆就先过去打听——酒馆命中率更高、传闻按宏格汇聚，
+					# 顺带把人聚到一起（窥探/结怨/抢夺的前置条件）。
+					var tavern_move: Dictionary = _select_tavern_movement(world_state, character)
+					if tavern_move.is_empty():
+						job_type = &"information"
+						workload = INFORMATION_WORKLOAD
+						is_fallback = true
+						fallback_reason_code = &"no_known_resource_path"
+					else:
+						job_type = &"move"
+						target_location_runtime_id = int(tavern_move["target_location_runtime_id"])
+						route_runtime_id = int(tavern_move["route_runtime_id"])
+						workload = MOVEMENT_FALLBACK_WORKLOAD
+						is_fallback = true
+						fallback_reason_code = &"seeking_tavern_for_information"
 				else:
 					job_type = &"move"
 					target_location_runtime_id = int(resource_movement["target_location_runtime_id"])
@@ -837,10 +860,20 @@ func _create_job_for_current_step(world_state: WorldState, character: Variant) -
 				var to_site: Dictionary = _select_resource_movement(world_state, character)
 				if to_site.is_empty():
 					# 认知里确实没有任何可用资源点（或无已知路径）：打听消息换情报是合理的下一手。
-					job_type = &"information"
-					workload = INFORMATION_WORKLOAD
-					is_fallback = true
-					fallback_reason_code = &"no_known_resource_path"
+					# P3-B：优先去本宏格酒馆打听（命中率更高 + 传闻汇聚 + 人烟聚集）。
+					var tavern_move: Dictionary = _select_tavern_movement(world_state, character)
+					if tavern_move.is_empty():
+						job_type = &"information"
+						workload = INFORMATION_WORKLOAD
+						is_fallback = true
+						fallback_reason_code = &"no_known_resource_path"
+					else:
+						job_type = &"move"
+						target_location_runtime_id = int(tavern_move["target_location_runtime_id"])
+						route_runtime_id = int(tavern_move["route_runtime_id"])
+						workload = MOVEMENT_FALLBACK_WORKLOAD
+						is_fallback = true
+						fallback_reason_code = &"seeking_tavern_for_information"
 				else:
 					# 位移段标记为 fallback：步骤本体（采集）尚未完成，
 					# _complete_job 会把步骤保持 ready，由余量结转在同月接着开采。
@@ -1414,20 +1447,30 @@ func _apply_social_result(world_state: WorldState, character: Variant, target_ru
 func _apply_information_result(world_state: WorldState, character: Variant, target_runtime_id: int) -> bool:
 	# 打听消息：从所在地传播场打探流言（真实信息产出）
 	# 结果：50% 几率获得一条流言（进见闻）；若传播场有物品传闻，额外 15% 几率获得具体情报（谁在某地有某物 → 追猎线索）
+	# P3-B（2026-08-10）：在酒馆打探时，成功率提高（70%/30%），且传闻池按本宏格汇聚——
+	# 酒馆是区域消息集散地，别处发生的事在这里也听得到，这是"人烟聚集点"效果的机制来源。
 	if world_state == null or character == null:
 		return false
 	var gained := false
+	var current_location: Variant = world_state.map_state.get_location(character.location_runtime_id)
+	var at_tavern: bool = current_location != null and current_location.location_type == &"tavern"
 	var field: Variant = world_state.rumor_fields.get_field(character.location_runtime_id)
-	if field != null:
-		var rumors: Array[Dictionary] = field.get_recent_rumors(4)
+	if field != null or at_tavern:
+		var rumors: Array[Dictionary] = (
+			_collect_cell_rumors(world_state, current_location, TAVERN_RUMOR_POOL_SIZE)
+			if at_tavern
+			else field.get_recent_rumors(4)
+		)
+		var hear_threshold: int = TAVERN_HEAR_ROLL_THRESHOLD if at_tavern else DEFAULT_HEAR_ROLL_THRESHOLD
+		var intel_threshold: int = TAVERN_INTEL_ROLL_THRESHOLD if at_tavern else DEFAULT_INTEL_ROLL_THRESHOLD
 		var rumor_roll: int = world_state.draw_random_u32(&"combat_initiation") % 100
-		if rumor_roll < 50 and not rumors.is_empty():
+		if rumor_roll < hear_threshold and not rumors.is_empty():
 			var rumor: Dictionary = rumors[rumor_roll % rumors.size()]
 			character.decision_state.cognition.hear_rumor(world_state, character.runtime_id, rumor)
 			gained = true
 		# 具体情报：从传播场提取"谁持有某物"线索（与追猎/抢夺联动）
 		var intel_roll: int = world_state.draw_random_u32(&"combat_initiation") % 100
-		if intel_roll < 15:
+		if intel_roll < intel_threshold:
 			for candidate: Dictionary in rumors:
 				var item_id := int(candidate.get("item_id", 0))
 				if item_id <= 0:
@@ -1441,10 +1484,123 @@ func _apply_information_result(world_state: WorldState, character: Variant, targ
 				)
 				gained = true
 				break
+	# P3-A 打通（2026-08-10）：打听消息时顺带打量同地之人的储物袋。
+	# 背景：`scan_storage` 作业类型一直存在、结算分支也写好了，但**全代码库没有任何地方创建它**
+	# ——它唯一可能的入口是空闲钩子 `_maybe_create_perception_job`，而那只做 investigate_trace，
+	# 且 DEC-002 修复后空闲人月已归零。窥探因此是彻头彻尾的死代码。
+	# 现在并入打听行为本身：你向人打听消息，本就会顺眼扫一下对方身上带着什么。
+	# 这样窥探沿「需求→信息→线索→追猎→手段」链自然发生，且酒馆人多时自动放大。
+	if _perception != null and world_state.characters != null:
+		var others: Array[int] = []
+		for other_id: int in world_state.characters.get_runtime_ids_at_location(character.location_runtime_id):
+			if other_id == character.runtime_id:
+				continue
+			var other: Variant = world_state.characters.get_character(other_id)
+			if other != null and other.life_state == &"alive":
+				others.append(other_id)
+		if not others.is_empty():
+			others.sort()
+			var pick: int = others[int(world_state.draw_random_u32(&"combat_initiation") % others.size())]
+			var scan: Dictionary = _perception.scan_storage(world_state, character, pick)
+			if bool(scan.get("accepted", false)):
+				_event_specs.append_array(scan.get("event_specs", []))
+				if bool(scan.get("detected", false)):
+					gained = true
 	character.livelihood_state.information_action_count += 1
 	character.livelihood_state.last_result_code = &"information_action_completed"
 	character.livelihood_state.version += 1
 	return gained
+
+
+func _cell_location_ids(world_state: WorldState, cell_runtime_id: int) -> Array[int]:
+	# 地图在 bootstrap 后不再增删地点，宏格→地点索引可安全缓存（避免每次打探全图扫描）。
+	if _cell_location_ids_cache.has(cell_runtime_id):
+		return _cell_location_ids_cache[cell_runtime_id]
+	var ids: Array[int] = []
+	for loc_id: int in world_state.map_state.get_all_location_runtime_ids():
+		var loc: Variant = world_state.map_state.get_location(loc_id)
+		if loc != null and int(loc.cell_runtime_id) == cell_runtime_id:
+			ids.append(loc_id)
+	ids.sort()
+	_cell_location_ids_cache[cell_runtime_id] = ids
+	return ids
+
+
+func _collect_cell_rumors(world_state: WorldState, tavern_location: Variant, max_count: int) -> Array[Dictionary]:
+	# 酒馆传闻汇聚：把本宏格内所有地点的传播场并成一个池，按时间倒序取前 max_count 条。
+	# 确定性：地点 id 升序遍历 + RumorFieldState._rumor_less 全序键排序，无 StringName 比较。
+	var pooled: Array[Dictionary] = []
+	if tavern_location == null:
+		return pooled
+	for loc_id: int in _cell_location_ids(world_state, int(tavern_location.cell_runtime_id)):
+		var f: Variant = world_state.rumor_fields.get_field(loc_id)
+		if f == null:
+			continue
+		for rumor: Dictionary in f.get_recent_rumors(max_count):
+			pooled.append(rumor)
+	pooled.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return RUMOR_FIELD_SCRIPT._rumor_less(b, a)
+	)
+	var result: Array[Dictionary] = []
+	for rumor: Dictionary in pooled:
+		if result.size() >= max_count:
+			break
+		result.append(rumor)
+	return result
+
+
+func _select_tavern_movement(world_state: WorldState, character: Variant) -> Dictionary:
+	# P3-B 温和磁石：只有"想干活却无路可走"的信息兜底才会主动往酒馆走。
+	# 限制：只认**本宏格**的酒馆、最多 2 跳（酒馆挂在本宏格旅行锚点上），
+	# 避免为了打听消息横跨半张图——40×40 世界里一跳可能就是 90 天。
+	var current: Variant = world_state.map_state.get_location(character.location_runtime_id)
+	if current == null or current.location_type == &"tavern":
+		return {}
+	var cognition: Variant = character.decision_state.cognition
+	var cell_id: int = int(current.cell_runtime_id)
+	var here := Vector2i(int(character.subgrid_x), int(character.subgrid_y))
+	var best: Dictionary = {}
+	var best_cost: int = -1
+	var pending: Array[Dictionary] = [{"first_route": 0, "location": character.location_runtime_id, "depth": 0}]
+	var visited: Dictionary = {character.location_runtime_id: true}
+	while not pending.is_empty():
+		var entry: Dictionary = pending.pop_front()
+		if int(entry["depth"]) >= TAVERN_SEEK_MAX_HOPS:
+			continue
+		var location: Variant = world_state.map_state.get_location(int(entry["location"]))
+		if location == null:
+			continue
+		var route_ids: Array[int] = location.route_runtime_ids.duplicate()
+		route_ids.sort()
+		for route_runtime_id: int in route_ids:
+			if not cognition.known_route_runtime_ids.has(route_runtime_id):
+				continue
+			var route: Variant = world_state.map_state.get_route(route_runtime_id)
+			if route == null:
+				continue
+			var neighbor: int = route.to_location_runtime_id if route.from_location_runtime_id == location.runtime_id else route.from_location_runtime_id
+			if visited.has(neighbor) or not cognition.known_location_runtime_ids.has(neighbor):
+				continue
+			visited[neighbor] = true
+			var first_route: int = route_runtime_id if int(entry["first_route"]) == 0 else int(entry["first_route"])
+			var neighbor_loc: Variant = world_state.map_state.get_location(neighbor)
+			if neighbor_loc != null and neighbor_loc.location_type == &"tavern" and int(neighbor_loc.cell_runtime_id) == cell_id:
+				var cost: int = SGS.travel_workload_minutes(
+					here, Vector2i(int(neighbor_loc.subgrid_x), int(neighbor_loc.subgrid_y))
+				)
+				if best_cost < 0 or cost < best_cost or (cost == best_cost and neighbor < int(best.get("tavern_location_runtime_id", 0))):
+					var first: Variant = world_state.map_state.get_route(first_route)
+					if first != null:
+						var next_location: int = first.to_location_runtime_id if first.from_location_runtime_id == character.location_runtime_id else first.from_location_runtime_id
+						best_cost = cost
+						best = {
+							"distance": first.distance,
+							"route_runtime_id": first.runtime_id,
+							"target_location_runtime_id": next_location,
+							"tavern_location_runtime_id": neighbor,
+						}
+			pending.append({"first_route": first_route, "location": neighbor, "depth": int(entry["depth"]) + 1})
+	return best
 
 
 func _resolve_resource_issues(decision: Variant) -> void:

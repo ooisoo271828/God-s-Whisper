@@ -15,6 +15,7 @@ const ITEM_STATE_SCRIPT := preload("res://src/sim/state/items/world_item_state.g
 const SGS := preload("res://src/sim/state/map/spatial_grid_service.gd")
 const COMBAT_STATE_SERVICE_SCRIPT := preload("res://src/sim/combat/combat_state_service.gd")
 const COGNITION_SEEDING := preload("res://src/sim/characters/cognition_seeding_service.gd")
+const REALM_CATALOG_KNOWLEDGE_SCRIPT := preload("res://src/sim/characters/realm_catalog_knowledge_service.gd")
 
 const DEFAULT_SCENARIO_FILE_ID: StringName = &"m1_default_scenario"
 const CATEGORY_ORDER: Array[String] = ["cells", "locations", "routes", "organizations", "characters", "initial_items"]
@@ -25,6 +26,7 @@ const RESOURCE_TARGET_BUFFER: int = 60
 # 让建局早期即可发工资、攒扩地费；稳态收入来自领地生产（territory_production 已对齐模型 45/60/75）。
 const FOUNDING_RESERVE_RICE: int = 1500
 var _combat_state: RefCounted  # CombatStateService（建局期按境界初始化技能槽）
+var _realm_catalog_knowledge: RefCounted  # RealmCatalogKnowledgeService（建局期按初始境界授予本境目录知识）
 const ID_FIELDS := {
 	"cells": "cell_id",
 	"locations": "location_id",
@@ -49,6 +51,8 @@ func bootstrap(world_state: WorldState, catalog: ConfigCatalog, scenario_file_id
 	errors.append_array(authority_service.get_errors())
 	_combat_state = COMBAT_STATE_SERVICE_SCRIPT.new(catalog)
 	errors.append_array(_combat_state.get_errors())
+	_realm_catalog_knowledge = REALM_CATALOG_KNOWLEDGE_SCRIPT.new(catalog)
+	errors.append_array(_realm_catalog_knowledge.get_errors())
 	var sorted_entries: Dictionary = {}
 	var runtime_ids: Dictionary = {}
 	for category: String in CATEGORY_ORDER:
@@ -209,6 +213,12 @@ func _build_characters(world_state: WorldState, entries: Array[Dictionary], runt
 		character.cultivation_state.progress_to_next_realm = _initial_progress_by_realm(character.realm_definition_id)
 		character.cultivation_state.substage_index = _substage_for_progress(character.cultivation_state.progress_to_next_realm)
 		character.cultivation_state.remaining_lifespan_sim_ticks = _initial_lifespan_ticks(character.realm_definition_id, character.birth_year)
+		# P3-A：出生即自带「本境界知识库」。
+		# 本作不设「凡人→胎息」突破，胎息是修行者的起点境界；若只在突破成功时授予，
+		# 胎息单位将终身没有任何目录知识，窥探/认物/抢夺链在底层就断了。
+		# 更高阶层的知识库仍由突破获得（见 cultivation_progression_service._grant_realm_catalog_knowledge）。
+		if _realm_catalog_knowledge != null:
+			_realm_catalog_knowledge.grant_for_realm(world_state, character, character.realm_definition_id, &"realm_catalog_innate")
 		var profile: Dictionary = entry["decision_profile"]
 		character.livelihood_state.basic_resource_units = int(profile.get("basic_resource_units", 3))
 		character.cultivation_state.immortal_rice_units = int(profile.get("immortal_rice_units", RESOURCE_TARGET_BUFFER))

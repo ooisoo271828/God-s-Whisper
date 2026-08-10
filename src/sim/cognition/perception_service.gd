@@ -60,20 +60,33 @@ func scan_storage(world_state: WorldState, character: Variant, target_character_
 	var detected_category := &""
 	for item: Variant in world_state.items.get_items_owned_by(target_character_runtime_id):
 		var cat := _item_category(item)
-		if cat == &"important_manual" or cat == &"challenge_loot":
+		# P3-A：扩展可探测品类——除既有的 important_manual/challenge_loot，亦探测道途功法书与突破材料，
+		# 使升境目录知识能用于"储物背包窥探"发现值得抢的资源。
+		if cat == &"important_manual" or cat == &"challenge_loot" or cat == &"technique_manual" or cat == &"breakthrough_material" or cat == &"realm_breakthrough_material":
 			detected_item_id = int(item.runtime_id)
 			detected_category = cat
 			break
 	if detected_item_id <= 0:
 		return {"accepted": true, "detected": false, "errors": [] as Array[String], "event_specs": [] as Array[Dictionary]}
+	var domain := &"item" if detected_category != &"technique_manual" else &"technique"
+	var def_id := StringName(_item_definition_id(world_state, detected_item_id))
 	var precision := &"detected"
-	if character.knowledge_state != null and character.knowledge_state.get_knowledge_level(&"item", StringName(_item_definition_id(world_state, detected_item_id))) >= 3:
+	if character.knowledge_state != null and character.knowledge_state.get_knowledge_level(domain, def_id) >= 3:
 		precision = &"identified"
+	# 同地窥探即认识对方（你刚扫了人家背包，自然知道是谁），打通 _find_holder_clue 的 known 校验
 	if character.decision_state != null and character.decision_state.cognition != null:
+		character.decision_state.cognition.add_known_character(target_character_runtime_id)
 		character.decision_state.cognition.add_info_item(
 			character.runtime_id, &"scent", target_character_runtime_id, detected_item_id,
 			&"item_scent", &"medium", precision, "目标携带重要物品气息", &"scan_storage",
 			world_state.absolute_sim_tick, world_state.allocate_runtime_id())
+		# P3-A 桥：升境目录知识(>= KNOWN)使单位能辨识该物 → 产出可被抢夺链消费的传闻(rumor)，
+		# 打通"窥探→线索→追猎→战斗"闭环；低知识仅留 scent（不泄露身份，留成长空间）。
+		if character.knowledge_state != null and character.knowledge_state.get_knowledge_level(domain, def_id) >= character.knowledge_state.LEVEL_KNOWN:
+			character.decision_state.cognition.add_info_item(
+				character.runtime_id, &"rumor", target_character_runtime_id, detected_item_id,
+				&"item_scent", &"medium", precision, "目标持有某物", &"scan_storage",
+				world_state.absolute_sim_tick, world_state.allocate_runtime_id())
 	return {
 		"accepted": true,
 		"detected": true,

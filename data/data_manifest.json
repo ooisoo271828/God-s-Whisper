@@ -1,4 +1,4 @@
-{
+﻿{
   "manifest_schema_version": 1,
   "data_version": "inc2.2b.0",
   "minimum_rules_version": "0.5.9",
@@ -463,7 +463,7 @@
       "format": "csv",
       "schema_version": 1,
       "load_order": 47,
-      "sha256": "165894401381afeaf661a108b6d426e79682526a6a763509014e5566cf4addac",
+      "sha256": "3f16c15e9f32c76a21dcfad1b61ca1c2210f3fe96f01f9e815e22e2cf3ea88d1",
       "columns": [
         {
           "name": "strategy_id",
@@ -1325,7 +1325,7 @@
       "format": "json",
       "schema_version": 1,
       "load_order": 60,
-      "sha256": "4fad2410e039143a44f810538e2ee236eaaaef2b9912c74986672835e00965be",
+      "sha256": "d1ee4423718fa3dfafc48ad80e2f086aa35f6364f93b553966d6604b02713b23",
       "root_type": "dictionary",
       "validator_id": "m3_scenario_v5"
     },

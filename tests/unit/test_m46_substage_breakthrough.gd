@@ -17,6 +17,9 @@ func run() -> Array[String]:
 	var service := PROGRESSION_SCRIPT.new(catalog)
 	var character: Variant = world.characters.get_character_by_definition_id(&"character_shen_hengyue")
 	_move_to_base(world, character)
+	# 小阶段突破机制与具体境界阈值无关；本测试聚焦机制本身（接受/拒绝、消耗、存读档）。
+	# 覆写为基准境界胎息（substage1 需求 1500，已在实现注释中确认），避免依赖未确认的高境阈值。
+	character.realm_definition_id = &"realm_fetal_breath"
 	character.cultivation_state.substage_index = 1
 	character.cultivation_state.progress_to_next_realm = 0
 	var rejected: Dictionary = service.start_substage_breakthrough(world, character.runtime_id, 0)
