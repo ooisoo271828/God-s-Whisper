@@ -19,6 +19,11 @@ const STRATEGY_CSV_PATH := "res://data/tables/planning_strategies.csv"
 const PHASES_PER_MONTH: int = 6
 
 # —— 判定阈值（每个都带推导，禁止随手改）——
+## 保命置顶分：评分内核 G2 硬地板 EMERGENCY=1000。当胜出者为此分时，
+## 该决策是"重伤/濒死保命局"，败者落后 950+ 分不代表结构性碾压——
+## 若计入均差，会把常胜策略的 avg_gap 也拉爆（实测 gather_local_resource
+## 入选率 39.8% 却因保命局被判 gap=197）。置顶局一律不计入 avg_gap。
+const EMERGENCY_SCORE: int = 1000
 ## 样本地板：候选出场次数低于此值时不下"僵尸"结论，避免小样本误判。
 ## 取 50：60 月约产生 2300 次决策，出场 50 次≈2% 出场率，低于此已属罕见策略，
 ## 其"不被选中"更可能是罕见触发而非结构性压制。
@@ -26,10 +31,11 @@ const APPEARANCE_FLOOR: int = 50
 ## 近僵尸线：出场充分却入选率低于 2%。
 ## 取 2%：研习链死锁被发现时实测入选率 3.0%，已属重病；2% 作为报警线略保守。
 const NEAR_ZOMBIE_SELECTION_RATE: float = 0.02
-## 结构性碾压线：平均落后胜出者 20 分以上。
-## 取 20：策略基础分全域跨度为 60–100（40 分），落后半个跨度意味着
-## 不是偶然输，而是任何人格/情境扰动都翻不了盘。
-const CRUSHED_AVG_GAP: float = 20.0
+## 结构性碾压线：平均落后胜出者 4 分以上（排除保命置顶局后）。
+## 取 4：Pkg-0 新内核正常分数量纲 0–17（W_need≤7.5 × curve≤1 × 域调制≤1.5 ×
+## 响应boost≤1.5），多数分差在 0–3；落后 ≥4 ≈ 跨度的 1/4，任何人格/情境扰动
+## 基本翻不了盘。旧值 20 基于旧 0–100 分制，在新量纲下永不触发（死阈值）。
+const CRUSHED_AVG_GAP: float = 4.0
 ## 单点堵塞线：某个拒绝原因占全部拒绝的 20% 以上。
 ## 取 20%：当前共约 20 个拒绝码，均匀分布下每码约 5%；达到 4 倍均值即为异常集中。
 const CHOKEPOINT_REJECT_SHARE: float = 0.20
@@ -63,7 +69,7 @@ func _run() -> void:
 		elif arg == "--quiet":
 			quiet = true
 
-	var declared: Dictionary = _load_declared_strategies()
+	var declared: Array[String] = _load_declared_strategies()
 	var session := SimulationSession.new()
 	var errors: Array[String] = session.initialize(seed)
 	if not errors.is_empty():
@@ -153,6 +159,9 @@ func _accumulate_decision(
 		return String(a["strategy_id"]) < String(b["strategy_id"])
 	)
 	var best_score: int = int(sorted[0]["score"])
+	# 保命置顶局（G2 硬地板 EMERGENCY）：败者落后 950+ 分是"保命压全场"，
+	# 不是结构性碾压，不参与 avg_gap 统计（排名照记，供观感参考）。
+	var is_emergency_round: bool = best_score >= EMERGENCY_SCORE
 	for i: int in range(sorted.size()):
 		var c: Dictionary = sorted[i]
 		var sid: String = String(c["strategy_id"])
@@ -167,18 +176,18 @@ func _accumulate_decision(
 		row["rank_sum"] = int(row["rank_sum"]) + i + 1
 		if sid == winner:
 			row["selected"] = int(row["selected"]) + 1
-		else:
+		elif not is_emergency_round:
 			row["gap_sum"] = int(row["gap_sum"]) + (best_score - int(c["score"]))
 			row["gap_count"] = int(row["gap_count"]) + 1
 
 
-func _build_rows(stats: Dictionary, declared: Dictionary) -> Array[Dictionary]:
+func _build_rows(stats: Dictionary, declared: Array[String]) -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
 	var ids: Array[String] = []
-	for sid: String in declared.keys():
+	for sid: String in declared:
 		ids.append(sid)
 	for sid2: String in stats.keys():
-		if not declared.has(sid2):
+		if not ids.has(sid2):
 			ids.append(sid2)
 	ids.sort()
 	for sid3: String in ids:
@@ -191,7 +200,6 @@ func _build_rows(stats: Dictionary, declared: Dictionary) -> Array[Dictionary]:
 			"avg_gap_to_winner": 0.0 if gap_count == 0 else float(s.get("gap_sum", 0)) / float(gap_count),
 			"avg_rank": 0.0 if appear == 0 else float(s.get("rank_sum", 0)) / float(appear),
 			"avg_score": 0.0 if appear == 0 else float(s.get("score_sum", 0)) / float(appear),
-			"base_score": int(declared.get(sid3, -1)),
 			"selected": selected,
 			"selection_rate": 0.0 if appear == 0 else float(selected) / float(appear),
 			"strategy_id": sid3,
@@ -301,28 +309,25 @@ func _top_entries(hist: Dictionary, limit: int) -> Array[Dictionary]:
 	return entries.slice(0, mini(limit, entries.size()))
 
 
-func _load_declared_strategies() -> Dictionary:
-	var result: Dictionary = {}
+func _load_declared_strategies() -> Array[String]:
+	# Pkg-0 后 CSV 已删 base_score 列；此处只需声明表里的策略 id 集合，
+	# 用于把"从未产出"的策略也纳入报表（dead_config 判定）。
+	var result: Array[String] = []
 	var file := FileAccess.open(STRATEGY_CSV_PATH, FileAccess.READ)
 	if file == null:
 		return result
 	var header: PackedStringArray = file.get_csv_line()
 	var id_index: int = -1
-	var base_index: int = -1
 	for i: int in range(header.size()):
 		var name: String = header[i].strip_edges().trim_prefix("\ufeff")
 		if name == "strategy_id":
 			id_index = i
-		elif name == "base_score":
-			base_index = i
+			break
 	while not file.eof_reached():
 		var line: PackedStringArray = file.get_csv_line()
 		if id_index < 0 or line.size() <= id_index or line[id_index].strip_edges().is_empty():
 			continue
-		var base: int = -1
-		if base_index >= 0 and line.size() > base_index:
-			base = int(line[base_index])
-		result[line[id_index].strip_edges()] = base
+		result.append(line[id_index].strip_edges())
 	file.close()
 	return result
 
