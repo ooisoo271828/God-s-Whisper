@@ -4,10 +4,11 @@ const RUN_CONTROLLER_SCRIPT := preload("res://src/app/simulation_run_controller.
 const REGRESSION_SEED: int = 271828
 const TARGET_YEAR_COUNT: int = 10
 const PHASES_PER_MONTH: int = 6
-# 2026-08-10 评分内核重构（Pkg-0）后重冻：事件/ID/哈希随行为分布变化，final_tick 不变。
-const EXPECTED_EVENT_COUNT: int = 4738
-const EXPECTED_NEXT_RUNTIME_ID: int = 30374
-const EXPECTED_STATE_HASH: String = "0de24ae97c5742de920e6131a2297942fdcb01953a2c7723062491818895e4eb"
+# 2026-08-11 m28 expire_due 全局修复（InfoItem 过期清理时机确定化）后重冻：
+# 事件/ID/哈希随行为分布变化，final_tick 不变。跨进程 slow==instant==170effc3…。
+const EXPECTED_EVENT_COUNT: int = 4668
+const EXPECTED_NEXT_RUNTIME_ID: int = 29295
+const EXPECTED_STATE_HASH: String = "170effc3c8193b43c4b7802a616055db95bc5010fa7d9a3bee5f8acd1fdecc72"
 
 
 func run(speed: StringName = &"slow") -> Array[String]:

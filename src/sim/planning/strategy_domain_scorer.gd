@@ -94,16 +94,17 @@ const STEP_KIND_FALLBACK_SLOT: Dictionary = {
 	&"move_explore": &"g4",
 }
 
-# —— W_need 矩阵（§6.3，已拍板 + 按「目的接近度」补全）——
+# —— W_need 矩阵（§6.3，已拍板 + 按「目的接近度」补全 + 2026-08-11 修底座）——
 # 轴线基础权重 [0.2, 3.0]：life_axis → {槽: 权重}；未列槽默认 1.0。
-# 已拍板三轴线照抄文档；support_juniors/preserve_stability/pursue_knowledge
-# 按 §3.4/§3.9 目的归属推导（后辈∈G5、守成安生→G2 高权、求索见闻→G3）。
+# 2026-08-11 修底座（验收实证）：explore_world g4 3.0→2.6（探索叠乘 3.0×1.8×1.5=8.1
+# 碾压修炼 0.86，垄断 45.7%）、g6 0.8→1.2（社交翻倍 2.4）、g1 1.5→1.6（修炼 3.2）；
+# self_ascension g4 1.8→1.4（修炼者不被探索带偏）。三槽分差 9:1 → ~3:1。
 const AXIS_BASE_WEIGHTS: Dictionary = {
-	&"life_axis_self_ascension": {&"g1": 3.0, &"g4": 1.8, &"g3": 1.2, &"g2": 1.0, &"g5": 0.6, &"g6": 0.6},
+	&"life_axis_self_ascension": {&"g1": 3.0, &"g4": 1.4, &"g3": 1.2, &"g2": 1.0, &"g5": 0.6, &"g6": 0.6},
 	&"life_axis_strengthen_organization": {&"g5": 3.0, &"g6": 1.8, &"g1": 1.2, &"g3": 1.0, &"g4": 0.8, &"g2": 1.0},
-	&"life_axis_explore_world": {&"g4": 3.0, &"g1": 1.5, &"g3": 1.5, &"g2": 0.9, &"g5": 0.8, &"g6": 0.8},
+	&"life_axis_explore_world": {&"g4": 2.6, &"g1": 1.6, &"g3": 1.5, &"g2": 0.9, &"g5": 0.8, &"g6": 1.2},
 	# 旧别名兼容（Pkg-2 改名前的存档/数据）
-	&"life_axis_seek_freedom": {&"g4": 3.0, &"g1": 1.5, &"g3": 1.5, &"g2": 0.9, &"g5": 0.8, &"g6": 0.8},
+	&"life_axis_seek_freedom": {&"g4": 2.6, &"g1": 1.6, &"g3": 1.5, &"g2": 0.9, &"g5": 0.8, &"g6": 1.2},
 	&"life_axis_support_juniors": {&"g5": 3.0, &"g6": 2.0, &"g1": 1.2, &"g3": 1.0, &"g4": 0.8, &"g2": 1.0},
 	&"life_axis_preserve_stability": {&"g2": 3.0, &"g1": 1.5, &"g5": 1.2, &"g3": 0.8, &"g6": 1.0, &"g4": 0.6},
 	&"life_axis_pursue_knowledge": {&"g3": 3.0, &"g4": 1.8, &"g1": 1.2, &"g5": 0.8, &"g6": 0.8, &"g2": 1.0},
@@ -201,7 +202,11 @@ func w_need(life_axis: StringName, slot: StringName, personality: Dictionary) ->
 func curve_slot(slot: StringName, gap: float, g1_ready: bool) -> float:
 	match slot:
 		&"g1":
-			return pow(gap, 1.4) + (0.6 if g1_ready else 0.0)
+			# 2026-08-11 修底座第二轮：指数 0.9 → 0.6。第一轮 0.9 实测修炼仅 2.9%
+			# （目标 15-20%）——初始人口修为 75%+（gap=0.25）→ curve=0.287 仍压死，
+			# 修为不涨 → 突破永不达标（死锁）。0.6：gap=0.25→0.435、0.5→0.66、
+			# 0.8→0.87，修为 75% 者修炼分×1.5，配合就绪加成可达冲刺。
+			return pow(gap, 0.6) + (0.6 if g1_ready else 0.0)
 		&"g2":
 			# 硬地板：紧急时由 score() 直接置 EMERGENCY；未触发仅极低权重。
 			return 0.25 * gap

@@ -59,9 +59,11 @@ func run() -> Array[String]:
 			break
 	_expect_true(failures, has_test_rumor, "传播场应持有注入的测试传闻（实际%d条）。" % field_rumors.size())
 
-	# 存档恢复后传播场与人物见闻保持一致
+	# 存档恢复后传播场与人物见闻保持一致。
+	# 路径带进程 ID 后缀：T2 全量套件单进程顺序跑，固定路径会残留/被跨套件干扰
+	# （实测 T2 内 FileAccess.open 失败而单跑 PASS），进程唯一路径从根上消除。
 	var catalog: ConfigCatalog = context["catalog"]
-	var save_path := "user://m5_rumor_test.gwsave"
+	var save_path := "user://m5_rumor_test_%d.gwsave" % OS.get_process_id()
 	var save_errors: Array[String] = SAVE_SCRIPT.new().save_to_file(save_path, world, catalog)
 	if not save_errors.is_empty():
 		failures.append("传播场存档失败：%s" % " | ".join(save_errors))
@@ -71,6 +73,8 @@ func run() -> Array[String]:
 		failures.append("传播场读档失败：%s" % " | ".join(restored_result.get("errors", [])))
 		return failures
 	var restored: WorldState = restored_result["world_state"]
+	if FileAccess.file_exists(save_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
 	var restored_field: Variant = restored.rumor_fields.get_field(location_id)
 	_expect_true(failures, restored_field != null, "读档后应恢复传播场。")
 	if restored_field != null:

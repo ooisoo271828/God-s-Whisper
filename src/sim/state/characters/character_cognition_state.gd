@@ -69,6 +69,12 @@ func hear_rumor(world_state: WorldState, owner_character_runtime_id: int, rumor:
 # 5B 权威入口：新增/合并一个 InfoItem（runtime_id 由世界分配）。同合并键已存在 -> 替换并做寿命继承。
 func add_info_item(owner_character_runtime_id: int, kind: StringName, subject_runtime_id: int, object_runtime_id: int, topic: StringName, value_tier: StringName, precision: StringName, summary: String, source_code: StringName, sim_tick: int, runtime_id: int) -> Variant:
 	var merge_key := "%s:%d:%s" % [String(kind), subject_runtime_id, String(topic)]
+	# 存读档等价性铁律：过期 InfoItem 必须在"每次听闻"时及时清理，而不能等到"下次新增"才清理。
+	# 原实现仅在新增加分支调用 _enforce_capacity（含 expire_due），merge 分支不清理 → 过期项滞留，
+	# 其过期的 acquired_sim_tick 经 merge 的 mini 被粘住；而"下次新增"在两模式发生月份不同 →
+	# 清理时机不同 → 同一传闻 acquired_sim_tick 分歧 → 5+5≠10（角色 513 发薪传闻实证）。
+	# 故每次听闻先 expire_due，使过期项清理时机确定性。
+	expire_due(sim_tick)
 	var earliest_acquired := sim_tick
 	var existing_item: Variant = null
 	for existing: RefCounted in info_items:
@@ -131,7 +137,12 @@ func _enforce_capacity(sim_tick: int) -> void:
 		var b_rank := int(tier_rank.get(b.value_tier, 1))
 		if a_rank != b_rank:
 			return a_rank > b_rank
-		return int(a.acquired_sim_tick) > int(b.acquired_sim_tick)
+		if int(a.acquired_sim_tick) != int(b.acquired_sim_tick):
+			return int(a.acquired_sim_tick) > int(b.acquired_sim_tick)
+		# 全序兜底（存读档等价性铁律）：sort_custom 非稳定，同(价值层,获取时间)条目若不补 runtime_id 兜底，
+		# 淘汰末位的结果会随内存插入序漂移 → 连续运行(插入序)与读档恢复(存档序)淘汰不同条目 →
+		# 同一角色 info_items 集合分歧 → 5+5≠10。runtime_id 小的优先保留，使淘汰结果确定。
+		return int(a.runtime_id) < int(b.runtime_id)
 	)
 	while info_items.size() > MAX_INFO_ITEMS:
 		info_items.pop_back()
@@ -184,6 +195,11 @@ func to_canonical_dict() -> Dictionary:
 func _add_unique(values: Array[int], runtime_id: int) -> void:
 	if runtime_id > 0 and not values.has(runtime_id):
 		values.append(runtime_id)
+		# 存读档等价性铁律：known_* 集合在 to_canonical_dict 中按升序序列化，
+		# 但内存中若按插入序维护，连续运行（插入序）与读档恢复（升序）会得出不同迭代序，
+		# 而 _plunder_need_definition 等按"首个命中"取首元素 → 同世界不同 holder/定义 → 5+5≠10。
+		# 故内存中即保持升序，使 运行态 == 存档态 == 恢复态。
+		values.sort()
 
 
 func _sorted_copy(values: Array[int]) -> Array[int]:

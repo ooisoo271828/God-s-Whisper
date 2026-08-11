@@ -15,10 +15,12 @@ extends RefCounted
 const G3_WEIGHT_KNOWLEDGE: float = 0.4
 const G3_WEIGHT_INFORMATION: float = 0.3
 const G3_WEIGHT_INTEL: float = 0.3
-# 各源覆盖目标（达到即视为"覆盖充分"，可调参数）
+# 各源覆盖目标（达到即视为"覆盖充分"；2026-08-11 修底座：见闻/情报目标调低，
+# 使 G3 gap 提前收敛——角色积攒 4 条见闻 + 3 条情报已是"消息灵通者"，
+# 原 6/4 目标过高导致研习持续 23% 高位垄断）
 const G3_KNOWLEDGE_TARGET: int = 4    # 已掌握章节数（对齐阶段书 QUALIFICATION_COUNT=4）
-const G3_INFO_TARGET: int = 6         # 见闻 InfoItem 条目数
-const G3_INTEL_TARGET: int = 4        # 情报条目数（knowledge_state kind="item" 且 source="intel"）
+const G3_INFO_TARGET: int = 4         # 见闻 InfoItem 条目数
+const G3_INTEL_TARGET: int = 3        # 情报条目数（knowledge_state kind="item" 且 source="intel"）
 
 # —— G6 关系网络 gap 归一化系数（已拍板 5 / 30 / 0.5:0.3:0.2）——
 const G6_WEIGHT_SPARSE: float = 0.5
@@ -65,7 +67,10 @@ func gap_g1(world_state: WorldState, character: Variant) -> float:
 	return clampf(1.0 - progress_fraction, 0.0, 1.0)
 
 
-# G1 突破就绪标志（已拍板：材料+卷章+资源全齐 → true）
+# G1 突破就绪标志（2026-08-11 修底座第二轮拍板：材料+卷章即可，去仙稻）
+# 原口径「材料+卷章+仙稻三齐」导致 30 年 0 人就绪（突破丹/界核掉落本就稀缺，
+# 仙稻再作硬约束等于把冲刺加成永远锁死 → 修炼 curve 无 +0.6、修为涨不动 → 突破死锁）。
+# 仙稻是生活资源（供给生存），非突破刚需；就绪只问"能不能冲"，不问"日子过不过得下去"。
 func breakthrough_ready(world_state: WorldState, character: Variant) -> bool:
 	var cult: Variant = character.cultivation_state
 	var material_ok := false
@@ -74,8 +79,7 @@ func breakthrough_ready(world_state: WorldState, character: Variant) -> bool:
 	else:
 		material_ok = _owns_item(world_state, character, &"item_breakthrough_pill")
 	var books_ok: bool = int(cult.mastered_chapter_ids.size()) >= STAGE_BOOK_QUALIFICATION
-	var rice_ok: bool = int(cult.immortal_rice_units) >= int(character.livelihood_state.target_resource_units)
-	return material_ok and books_ok and rice_ok
+	return material_ok and books_ok
 
 
 # G2 安稳（硬地板）：伤势与寿命缺口的较大者
@@ -113,13 +117,15 @@ func gap_g3(world_state: WorldState, character: Variant) -> float:
 	return clampf(gap, 0.0, 1.0)
 
 
-# G4 天地探索：已知地点占比缺口
+# G4 天地探索：已知地点 vs 探索里程碑（2026-08-11 修底座）
+# 分母从全图地点数改为里程碑 24：全图 179 个地点是凡人不可企及的天文数字，
+# 原口径 gap 恒≈0.95 → 探索 curve 恒≈0.97 → 探索永不满足、垄断决策（45.7%）。
+# 24 ≈ 地图 8×8 宏格的 3 行 × 8 列，是可企及的"探索天地"里程碑；探够即收敛。
+const G4_EXPLORE_TARGET: int = 24
+
 func gap_g4(world_state: WorldState, character: Variant) -> float:
-	var total: int = world_state.map_state.get_location_count()
-	if total <= 0:
-		return 0.0
 	var known: int = character.decision_state.cognition.known_location_runtime_ids.size()
-	return clampf(1.0 - float(known) / float(total), 0.0, 1.0)
+	return clampf(1.0 - float(mini(known, G4_EXPLORE_TARGET)) / float(G4_EXPLORE_TARGET), 0.0, 1.0)
 
 
 # G5 组织发展：议题压力 + 组织成长基线（散修低基、成员高基）
