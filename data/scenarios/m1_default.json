@@ -1,4 +1,4 @@
-﻿{
+{
   "scenario_schema_version": 5,
   "scenario_id": "scenario_m1_default",
   "display_name": "首张可见模拟地图",
@@ -522,30 +522,6 @@
   ],
   "locations": [
     {
-      "location_id": "location_cell_x0_y0_anchor",
-      "cell_id": "cell_x0_y0",
-      "location_type": "travel_anchor",
-      "display_name": "(0,0)旅行锚点",
-      "is_primary": true,
-      "content_tags": []
-    },
-    {
-      "location_id": "location_cell_x1_y0_anchor",
-      "cell_id": "cell_x1_y0",
-      "location_type": "travel_anchor",
-      "display_name": "(1,0)旅行锚点",
-      "is_primary": true,
-      "content_tags": []
-    },
-    {
-      "location_id": "location_cell_x2_y0_anchor",
-      "cell_id": "cell_x2_y0",
-      "location_type": "travel_anchor",
-      "display_name": "(2,0)旅行锚点",
-      "is_primary": true,
-      "content_tags": []
-    },
-    {
       "location_id": "location_cell_x3_y0_anchor",
       "cell_id": "cell_x3_y0",
       "location_type": "travel_anchor",
@@ -574,30 +550,6 @@
       "cell_id": "cell_x6_y0",
       "location_type": "travel_anchor",
       "display_name": "(6,0)旅行锚点",
-      "is_primary": true,
-      "content_tags": []
-    },
-    {
-      "location_id": "location_cell_x7_y0_anchor",
-      "cell_id": "cell_x7_y0",
-      "location_type": "travel_anchor",
-      "display_name": "(7,0)旅行锚点",
-      "is_primary": true,
-      "content_tags": []
-    },
-    {
-      "location_id": "location_cell_x0_y1_anchor",
-      "cell_id": "cell_x0_y1",
-      "location_type": "travel_anchor",
-      "display_name": "(0,1)旅行锚点",
-      "is_primary": true,
-      "content_tags": []
-    },
-    {
-      "location_id": "location_cell_x1_y1_anchor",
-      "cell_id": "cell_x1_y1",
-      "location_type": "travel_anchor",
-      "display_name": "(1,1)旅行锚点",
       "is_primary": true,
       "content_tags": []
     },
@@ -650,26 +602,10 @@
       "content_tags": []
     },
     {
-      "location_id": "location_cell_x0_y2_anchor",
-      "cell_id": "cell_x0_y2",
-      "location_type": "travel_anchor",
-      "display_name": "(0,2)旅行锚点",
-      "is_primary": true,
-      "content_tags": []
-    },
-    {
       "location_id": "location_cell_x1_y2_anchor",
       "cell_id": "cell_x1_y2",
       "location_type": "travel_anchor",
       "display_name": "(1,2)旅行锚点",
-      "is_primary": true,
-      "content_tags": []
-    },
-    {
-      "location_id": "location_cell_x2_y2_anchor",
-      "cell_id": "cell_x2_y2",
-      "location_type": "travel_anchor",
-      "display_name": "(2,2)旅行锚点",
       "is_primary": true,
       "content_tags": []
     },
@@ -706,34 +642,10 @@
       "content_tags": []
     },
     {
-      "location_id": "location_cell_x7_y2_anchor",
-      "cell_id": "cell_x7_y2",
-      "location_type": "travel_anchor",
-      "display_name": "(7,2)旅行锚点",
-      "is_primary": true,
-      "content_tags": []
-    },
-    {
-      "location_id": "location_cell_x0_y3_anchor",
-      "cell_id": "cell_x0_y3",
-      "location_type": "travel_anchor",
-      "display_name": "(0,3)旅行锚点",
-      "is_primary": true,
-      "content_tags": []
-    },
-    {
       "location_id": "location_cell_x1_y3_anchor",
       "cell_id": "cell_x1_y3",
       "location_type": "travel_anchor",
       "display_name": "(1,3)旅行锚点",
-      "is_primary": true,
-      "content_tags": []
-    },
-    {
-      "location_id": "location_cell_x2_y3_anchor",
-      "cell_id": "cell_x2_y3",
-      "location_type": "travel_anchor",
-      "display_name": "(2,3)旅行锚点",
       "is_primary": true,
       "content_tags": []
     },
@@ -778,26 +690,10 @@
       "content_tags": []
     },
     {
-      "location_id": "location_cell_x0_y4_anchor",
-      "cell_id": "cell_x0_y4",
-      "location_type": "travel_anchor",
-      "display_name": "(0,4)旅行锚点",
-      "is_primary": true,
-      "content_tags": []
-    },
-    {
       "location_id": "location_cell_x1_y4_anchor",
       "cell_id": "cell_x1_y4",
       "location_type": "travel_anchor",
       "display_name": "(1,4)旅行锚点",
-      "is_primary": true,
-      "content_tags": []
-    },
-    {
-      "location_id": "location_cell_x2_y4_anchor",
-      "cell_id": "cell_x2_y4",
-      "location_type": "travel_anchor",
-      "display_name": "(2,4)旅行锚点",
       "is_primary": true,
       "content_tags": []
     },
@@ -830,22 +726,6 @@
       "cell_id": "cell_x6_y4",
       "location_type": "travel_anchor",
       "display_name": "(6,4)旅行锚点",
-      "is_primary": true,
-      "content_tags": []
-    },
-    {
-      "location_id": "location_cell_x7_y4_anchor",
-      "cell_id": "cell_x7_y4",
-      "location_type": "travel_anchor",
-      "display_name": "(7,4)旅行锚点",
-      "is_primary": true,
-      "content_tags": []
-    },
-    {
-      "location_id": "location_cell_x0_y5_anchor",
-      "cell_id": "cell_x0_y5",
-      "location_type": "travel_anchor",
-      "display_name": "(0,5)旅行锚点",
       "is_primary": true,
       "content_tags": []
     },
@@ -906,22 +786,6 @@
       "content_tags": []
     },
     {
-      "location_id": "location_cell_x0_y6_anchor",
-      "cell_id": "cell_x0_y6",
-      "location_type": "travel_anchor",
-      "display_name": "(0,6)旅行锚点",
-      "is_primary": true,
-      "content_tags": []
-    },
-    {
-      "location_id": "location_cell_x1_y6_anchor",
-      "cell_id": "cell_x1_y6",
-      "location_type": "travel_anchor",
-      "display_name": "(1,6)旅行锚点",
-      "is_primary": true,
-      "content_tags": []
-    },
-    {
       "location_id": "location_cell_x2_y6_anchor",
       "cell_id": "cell_x2_y6",
       "location_type": "travel_anchor",
@@ -962,42 +826,10 @@
       "content_tags": []
     },
     {
-      "location_id": "location_cell_x7_y6_anchor",
-      "cell_id": "cell_x7_y6",
-      "location_type": "travel_anchor",
-      "display_name": "(7,6)旅行锚点",
-      "is_primary": true,
-      "content_tags": []
-    },
-    {
-      "location_id": "location_cell_x0_y7_anchor",
-      "cell_id": "cell_x0_y7",
-      "location_type": "travel_anchor",
-      "display_name": "(0,7)旅行锚点",
-      "is_primary": true,
-      "content_tags": []
-    },
-    {
-      "location_id": "location_cell_x1_y7_anchor",
-      "cell_id": "cell_x1_y7",
-      "location_type": "travel_anchor",
-      "display_name": "(1,7)旅行锚点",
-      "is_primary": true,
-      "content_tags": []
-    },
-    {
       "location_id": "location_cell_x2_y7_anchor",
       "cell_id": "cell_x2_y7",
       "location_type": "travel_anchor",
       "display_name": "(2,7)旅行锚点",
-      "is_primary": true,
-      "content_tags": []
-    },
-    {
-      "location_id": "location_cell_x3_y7_anchor",
-      "cell_id": "cell_x3_y7",
-      "location_type": "travel_anchor",
-      "display_name": "(3,7)旅行锚点",
       "is_primary": true,
       "content_tags": []
     },
@@ -1010,26 +842,10 @@
       "content_tags": []
     },
     {
-      "location_id": "location_cell_x5_y7_anchor",
-      "cell_id": "cell_x5_y7",
-      "location_type": "travel_anchor",
-      "display_name": "(5,7)旅行锚点",
-      "is_primary": true,
-      "content_tags": []
-    },
-    {
       "location_id": "location_cell_x6_y7_anchor",
       "cell_id": "cell_x6_y7",
       "location_type": "travel_anchor",
       "display_name": "(6,7)旅行锚点",
-      "is_primary": true,
-      "content_tags": []
-    },
-    {
-      "location_id": "location_cell_x7_y7_anchor",
-      "cell_id": "cell_x7_y7",
-      "location_type": "travel_anchor",
-      "display_name": "(7,7)旅行锚点",
       "is_primary": true,
       "content_tags": []
     },
@@ -1071,46 +887,6 @@
       "is_primary": false,
       "content_tags": [
         "organization_liuyun"
-      ]
-    },
-    {
-      "location_id": "location_four_way_post",
-      "cell_id": "cell_x3_y3",
-      "location_type": "travel_anchor",
-      "display_name": "四方驿",
-      "is_primary": false,
-      "content_tags": [
-        "travel_anchor"
-      ]
-    },
-    {
-      "location_id": "location_cloudbreak_pass",
-      "cell_id": "cell_x4_y2",
-      "location_type": "travel_anchor",
-      "display_name": "断云关",
-      "is_primary": false,
-      "content_tags": [
-        "travel_anchor"
-      ]
-    },
-    {
-      "location_id": "location_south_marsh_market",
-      "cell_id": "cell_x3_y6",
-      "location_type": "travel_anchor",
-      "display_name": "南泽集",
-      "is_primary": false,
-      "content_tags": [
-        "travel_anchor"
-      ]
-    },
-    {
-      "location_id": "location_mirror_river_ferry",
-      "cell_id": "cell_x5_y4",
-      "location_type": "travel_anchor",
-      "display_name": "镜河渡",
-      "is_primary": false,
-      "content_tags": [
-        "travel_anchor"
       ]
     },
     {
@@ -1711,7 +1487,7 @@
       "cell_id": "cell_x0_y0",
       "location_type": "tavern",
       "display_name": "(0,0)酒馆",
-      "is_primary": false,
+      "is_primary": true,
       "content_tags": []
     },
     {
@@ -1719,7 +1495,7 @@
       "cell_id": "cell_x1_y0",
       "location_type": "tavern",
       "display_name": "(1,0)酒馆",
-      "is_primary": false,
+      "is_primary": true,
       "content_tags": []
     },
     {
@@ -1727,15 +1503,7 @@
       "cell_id": "cell_x2_y0",
       "location_type": "tavern",
       "display_name": "(2,0)酒馆",
-      "is_primary": false,
-      "content_tags": []
-    },
-    {
-      "location_id": "location_cell_x3_y0_tavern",
-      "cell_id": "cell_x3_y0",
-      "location_type": "tavern",
-      "display_name": "(3,0)酒馆",
-      "is_primary": false,
+      "is_primary": true,
       "content_tags": []
     },
     {
@@ -1747,27 +1515,11 @@
       "content_tags": []
     },
     {
-      "location_id": "location_cell_x5_y0_tavern",
-      "cell_id": "cell_x5_y0",
-      "location_type": "tavern",
-      "display_name": "(5,0)酒馆",
-      "is_primary": false,
-      "content_tags": []
-    },
-    {
-      "location_id": "location_cell_x6_y0_tavern",
-      "cell_id": "cell_x6_y0",
-      "location_type": "tavern",
-      "display_name": "(6,0)酒馆",
-      "is_primary": false,
-      "content_tags": []
-    },
-    {
       "location_id": "location_cell_x7_y0_tavern",
       "cell_id": "cell_x7_y0",
       "location_type": "tavern",
       "display_name": "(7,0)酒馆",
-      "is_primary": false,
+      "is_primary": true,
       "content_tags": []
     },
     {
@@ -1775,7 +1527,7 @@
       "cell_id": "cell_x0_y1",
       "location_type": "tavern",
       "display_name": "(0,1)酒馆",
-      "is_primary": false,
+      "is_primary": true,
       "content_tags": []
     },
     {
@@ -1783,15 +1535,7 @@
       "cell_id": "cell_x1_y1",
       "location_type": "tavern",
       "display_name": "(1,1)酒馆",
-      "is_primary": false,
-      "content_tags": []
-    },
-    {
-      "location_id": "location_cell_x2_y1_tavern",
-      "cell_id": "cell_x2_y1",
-      "location_type": "tavern",
-      "display_name": "(2,1)酒馆",
-      "is_primary": false,
+      "is_primary": true,
       "content_tags": []
     },
     {
@@ -1799,14 +1543,6 @@
       "cell_id": "cell_x3_y1",
       "location_type": "tavern",
       "display_name": "(3,1)酒馆",
-      "is_primary": false,
-      "content_tags": []
-    },
-    {
-      "location_id": "location_cell_x4_y1_tavern",
-      "cell_id": "cell_x4_y1",
-      "location_type": "tavern",
-      "display_name": "(4,1)酒馆",
       "is_primary": false,
       "content_tags": []
     },
@@ -1819,35 +1555,11 @@
       "content_tags": []
     },
     {
-      "location_id": "location_cell_x6_y1_tavern",
-      "cell_id": "cell_x6_y1",
-      "location_type": "tavern",
-      "display_name": "(6,1)酒馆",
-      "is_primary": false,
-      "content_tags": []
-    },
-    {
-      "location_id": "location_cell_x7_y1_tavern",
-      "cell_id": "cell_x7_y1",
-      "location_type": "tavern",
-      "display_name": "(7,1)酒馆",
-      "is_primary": false,
-      "content_tags": []
-    },
-    {
       "location_id": "location_cell_x0_y2_tavern",
       "cell_id": "cell_x0_y2",
       "location_type": "tavern",
       "display_name": "(0,2)酒馆",
-      "is_primary": false,
-      "content_tags": []
-    },
-    {
-      "location_id": "location_cell_x1_y2_tavern",
-      "cell_id": "cell_x1_y2",
-      "location_type": "tavern",
-      "display_name": "(1,2)酒馆",
-      "is_primary": false,
+      "is_primary": true,
       "content_tags": []
     },
     {
@@ -1855,15 +1567,7 @@
       "cell_id": "cell_x2_y2",
       "location_type": "tavern",
       "display_name": "(2,2)酒馆",
-      "is_primary": false,
-      "content_tags": []
-    },
-    {
-      "location_id": "location_cell_x3_y2_tavern",
-      "cell_id": "cell_x3_y2",
-      "location_type": "tavern",
-      "display_name": "(3,2)酒馆",
-      "is_primary": false,
+      "is_primary": true,
       "content_tags": []
     },
     {
@@ -1875,27 +1579,11 @@
       "content_tags": []
     },
     {
-      "location_id": "location_cell_x5_y2_tavern",
-      "cell_id": "cell_x5_y2",
-      "location_type": "tavern",
-      "display_name": "(5,2)酒馆",
-      "is_primary": false,
-      "content_tags": []
-    },
-    {
-      "location_id": "location_cell_x6_y2_tavern",
-      "cell_id": "cell_x6_y2",
-      "location_type": "tavern",
-      "display_name": "(6,2)酒馆",
-      "is_primary": false,
-      "content_tags": []
-    },
-    {
       "location_id": "location_cell_x7_y2_tavern",
       "cell_id": "cell_x7_y2",
       "location_type": "tavern",
       "display_name": "(7,2)酒馆",
-      "is_primary": false,
+      "is_primary": true,
       "content_tags": []
     },
     {
@@ -1903,7 +1591,7 @@
       "cell_id": "cell_x0_y3",
       "location_type": "tavern",
       "display_name": "(0,3)酒馆",
-      "is_primary": false,
+      "is_primary": true,
       "content_tags": []
     },
     {
@@ -1919,7 +1607,7 @@
       "cell_id": "cell_x2_y3",
       "location_type": "tavern",
       "display_name": "(2,3)酒馆",
-      "is_primary": false,
+      "is_primary": true,
       "content_tags": []
     },
     {
@@ -1931,51 +1619,11 @@
       "content_tags": []
     },
     {
-      "location_id": "location_cell_x4_y3_tavern",
-      "cell_id": "cell_x4_y3",
-      "location_type": "tavern",
-      "display_name": "(4,3)酒馆",
-      "is_primary": false,
-      "content_tags": []
-    },
-    {
-      "location_id": "location_cell_x5_y3_tavern",
-      "cell_id": "cell_x5_y3",
-      "location_type": "tavern",
-      "display_name": "(5,3)酒馆",
-      "is_primary": false,
-      "content_tags": []
-    },
-    {
-      "location_id": "location_cell_x6_y3_tavern",
-      "cell_id": "cell_x6_y3",
-      "location_type": "tavern",
-      "display_name": "(6,3)酒馆",
-      "is_primary": false,
-      "content_tags": []
-    },
-    {
-      "location_id": "location_cell_x7_y3_tavern",
-      "cell_id": "cell_x7_y3",
-      "location_type": "tavern",
-      "display_name": "(7,3)酒馆",
-      "is_primary": false,
-      "content_tags": []
-    },
-    {
       "location_id": "location_cell_x0_y4_tavern",
       "cell_id": "cell_x0_y4",
       "location_type": "tavern",
       "display_name": "(0,4)酒馆",
-      "is_primary": false,
-      "content_tags": []
-    },
-    {
-      "location_id": "location_cell_x1_y4_tavern",
-      "cell_id": "cell_x1_y4",
-      "location_type": "tavern",
-      "display_name": "(1,4)酒馆",
-      "is_primary": false,
+      "is_primary": true,
       "content_tags": []
     },
     {
@@ -1983,23 +1631,7 @@
       "cell_id": "cell_x2_y4",
       "location_type": "tavern",
       "display_name": "(2,4)酒馆",
-      "is_primary": false,
-      "content_tags": []
-    },
-    {
-      "location_id": "location_cell_x3_y4_tavern",
-      "cell_id": "cell_x3_y4",
-      "location_type": "tavern",
-      "display_name": "(3,4)酒馆",
-      "is_primary": false,
-      "content_tags": []
-    },
-    {
-      "location_id": "location_cell_x4_y4_tavern",
-      "cell_id": "cell_x4_y4",
-      "location_type": "tavern",
-      "display_name": "(4,4)酒馆",
-      "is_primary": false,
+      "is_primary": true,
       "content_tags": []
     },
     {
@@ -2011,19 +1643,11 @@
       "content_tags": []
     },
     {
-      "location_id": "location_cell_x6_y4_tavern",
-      "cell_id": "cell_x6_y4",
-      "location_type": "tavern",
-      "display_name": "(6,4)酒馆",
-      "is_primary": false,
-      "content_tags": []
-    },
-    {
       "location_id": "location_cell_x7_y4_tavern",
       "cell_id": "cell_x7_y4",
       "location_type": "tavern",
       "display_name": "(7,4)酒馆",
-      "is_primary": false,
+      "is_primary": true,
       "content_tags": []
     },
     {
@@ -2031,7 +1655,7 @@
       "cell_id": "cell_x0_y5",
       "location_type": "tavern",
       "display_name": "(0,5)酒馆",
-      "is_primary": false,
+      "is_primary": true,
       "content_tags": []
     },
     {
@@ -2043,59 +1667,11 @@
       "content_tags": []
     },
     {
-      "location_id": "location_cell_x2_y5_tavern",
-      "cell_id": "cell_x2_y5",
-      "location_type": "tavern",
-      "display_name": "(2,5)酒馆",
-      "is_primary": false,
-      "content_tags": []
-    },
-    {
-      "location_id": "location_cell_x3_y5_tavern",
-      "cell_id": "cell_x3_y5",
-      "location_type": "tavern",
-      "display_name": "(3,5)酒馆",
-      "is_primary": false,
-      "content_tags": []
-    },
-    {
-      "location_id": "location_cell_x4_y5_tavern",
-      "cell_id": "cell_x4_y5",
-      "location_type": "tavern",
-      "display_name": "(4,5)酒馆",
-      "is_primary": false,
-      "content_tags": []
-    },
-    {
-      "location_id": "location_cell_x5_y5_tavern",
-      "cell_id": "cell_x5_y5",
-      "location_type": "tavern",
-      "display_name": "(5,5)酒馆",
-      "is_primary": false,
-      "content_tags": []
-    },
-    {
-      "location_id": "location_cell_x6_y5_tavern",
-      "cell_id": "cell_x6_y5",
-      "location_type": "tavern",
-      "display_name": "(6,5)酒馆",
-      "is_primary": false,
-      "content_tags": []
-    },
-    {
-      "location_id": "location_cell_x7_y5_tavern",
-      "cell_id": "cell_x7_y5",
-      "location_type": "tavern",
-      "display_name": "(7,5)酒馆",
-      "is_primary": false,
-      "content_tags": []
-    },
-    {
       "location_id": "location_cell_x0_y6_tavern",
       "cell_id": "cell_x0_y6",
       "location_type": "tavern",
       "display_name": "(0,6)酒馆",
-      "is_primary": false,
+      "is_primary": true,
       "content_tags": []
     },
     {
@@ -2103,15 +1679,7 @@
       "cell_id": "cell_x1_y6",
       "location_type": "tavern",
       "display_name": "(1,6)酒馆",
-      "is_primary": false,
-      "content_tags": []
-    },
-    {
-      "location_id": "location_cell_x2_y6_tavern",
-      "cell_id": "cell_x2_y6",
-      "location_type": "tavern",
-      "display_name": "(2,6)酒馆",
-      "is_primary": false,
+      "is_primary": true,
       "content_tags": []
     },
     {
@@ -2123,35 +1691,11 @@
       "content_tags": []
     },
     {
-      "location_id": "location_cell_x4_y6_tavern",
-      "cell_id": "cell_x4_y6",
-      "location_type": "tavern",
-      "display_name": "(4,6)酒馆",
-      "is_primary": false,
-      "content_tags": []
-    },
-    {
-      "location_id": "location_cell_x5_y6_tavern",
-      "cell_id": "cell_x5_y6",
-      "location_type": "tavern",
-      "display_name": "(5,6)酒馆",
-      "is_primary": false,
-      "content_tags": []
-    },
-    {
-      "location_id": "location_cell_x6_y6_tavern",
-      "cell_id": "cell_x6_y6",
-      "location_type": "tavern",
-      "display_name": "(6,6)酒馆",
-      "is_primary": false,
-      "content_tags": []
-    },
-    {
       "location_id": "location_cell_x7_y6_tavern",
       "cell_id": "cell_x7_y6",
       "location_type": "tavern",
       "display_name": "(7,6)酒馆",
-      "is_primary": false,
+      "is_primary": true,
       "content_tags": []
     },
     {
@@ -2159,7 +1703,7 @@
       "cell_id": "cell_x0_y7",
       "location_type": "tavern",
       "display_name": "(0,7)酒馆",
-      "is_primary": false,
+      "is_primary": true,
       "content_tags": []
     },
     {
@@ -2167,15 +1711,7 @@
       "cell_id": "cell_x1_y7",
       "location_type": "tavern",
       "display_name": "(1,7)酒馆",
-      "is_primary": false,
-      "content_tags": []
-    },
-    {
-      "location_id": "location_cell_x2_y7_tavern",
-      "cell_id": "cell_x2_y7",
-      "location_type": "tavern",
-      "display_name": "(2,7)酒馆",
-      "is_primary": false,
+      "is_primary": true,
       "content_tags": []
     },
     {
@@ -2183,15 +1719,7 @@
       "cell_id": "cell_x3_y7",
       "location_type": "tavern",
       "display_name": "(3,7)酒馆",
-      "is_primary": false,
-      "content_tags": []
-    },
-    {
-      "location_id": "location_cell_x4_y7_tavern",
-      "cell_id": "cell_x4_y7",
-      "location_type": "tavern",
-      "display_name": "(4,7)酒馆",
-      "is_primary": false,
+      "is_primary": true,
       "content_tags": []
     },
     {
@@ -2199,15 +1727,7 @@
       "cell_id": "cell_x5_y7",
       "location_type": "tavern",
       "display_name": "(5,7)酒馆",
-      "is_primary": false,
-      "content_tags": []
-    },
-    {
-      "location_id": "location_cell_x6_y7_tavern",
-      "cell_id": "cell_x6_y7",
-      "location_type": "tavern",
-      "display_name": "(6,7)酒馆",
-      "is_primary": false,
+      "is_primary": true,
       "content_tags": []
     },
     {
@@ -2215,53 +1735,11 @@
       "cell_id": "cell_x7_y7",
       "location_type": "tavern",
       "display_name": "(7,7)酒馆",
-      "is_primary": false,
+      "is_primary": true,
       "content_tags": []
     }
   ],
   "routes": [
-    {
-      "route_id": "route_cell_x0_y0_to_cell_x1_y0",
-      "from_location_id": "location_cell_x0_y0_anchor",
-      "to_location_id": "location_cell_x1_y0_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x0_y0_to_cell_x0_y1",
-      "from_location_id": "location_cell_x0_y0_anchor",
-      "to_location_id": "location_cell_x0_y1_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x1_y0_to_cell_x2_y0",
-      "from_location_id": "location_cell_x1_y0_anchor",
-      "to_location_id": "location_cell_x2_y0_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x1_y0_to_cell_x1_y1",
-      "from_location_id": "location_cell_x1_y0_anchor",
-      "to_location_id": "location_cell_x1_y1_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x2_y0_to_cell_x3_y0",
-      "from_location_id": "location_cell_x2_y0_anchor",
-      "to_location_id": "location_cell_x3_y0_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x2_y0_to_cell_x2_y1",
-      "from_location_id": "location_cell_x2_y0_anchor",
-      "to_location_id": "location_cell_x2_y1_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
     {
       "route_id": "route_cell_x3_y0_to_cell_x4_y0",
       "from_location_id": "location_cell_x3_y0_anchor",
@@ -2305,13 +1783,6 @@
       "bidirectional": true
     },
     {
-      "route_id": "route_cell_x6_y0_to_cell_x7_y0",
-      "from_location_id": "location_cell_x6_y0_anchor",
-      "to_location_id": "location_cell_x7_y0_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
       "route_id": "route_cell_x6_y0_to_cell_x6_y1",
       "from_location_id": "location_cell_x6_y0_anchor",
       "to_location_id": "location_cell_x6_y1_anchor",
@@ -2319,51 +1790,9 @@
       "bidirectional": true
     },
     {
-      "route_id": "route_cell_x7_y0_to_cell_x7_y1",
-      "from_location_id": "location_cell_x7_y0_anchor",
-      "to_location_id": "location_cell_x7_y1_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x0_y1_to_cell_x1_y1",
-      "from_location_id": "location_cell_x0_y1_anchor",
-      "to_location_id": "location_cell_x1_y1_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x0_y1_to_cell_x0_y2",
-      "from_location_id": "location_cell_x0_y1_anchor",
-      "to_location_id": "location_cell_x0_y2_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x1_y1_to_cell_x2_y1",
-      "from_location_id": "location_cell_x1_y1_anchor",
-      "to_location_id": "location_cell_x2_y1_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x1_y1_to_cell_x1_y2",
-      "from_location_id": "location_cell_x1_y1_anchor",
-      "to_location_id": "location_cell_x1_y2_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
       "route_id": "route_cell_x2_y1_to_cell_x3_y1",
       "from_location_id": "location_cell_x2_y1_anchor",
       "to_location_id": "location_cell_x3_y1_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x2_y1_to_cell_x2_y2",
-      "from_location_id": "location_cell_x2_y1_anchor",
-      "to_location_id": "location_cell_x2_y2_anchor",
       "distance_units": 1000,
       "bidirectional": true
     },
@@ -2424,51 +1853,9 @@
       "bidirectional": true
     },
     {
-      "route_id": "route_cell_x7_y1_to_cell_x7_y2",
-      "from_location_id": "location_cell_x7_y1_anchor",
-      "to_location_id": "location_cell_x7_y2_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x0_y2_to_cell_x1_y2",
-      "from_location_id": "location_cell_x0_y2_anchor",
-      "to_location_id": "location_cell_x1_y2_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x0_y2_to_cell_x0_y3",
-      "from_location_id": "location_cell_x0_y2_anchor",
-      "to_location_id": "location_cell_x0_y3_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x1_y2_to_cell_x2_y2",
-      "from_location_id": "location_cell_x1_y2_anchor",
-      "to_location_id": "location_cell_x2_y2_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
       "route_id": "route_cell_x1_y2_to_cell_x1_y3",
       "from_location_id": "location_cell_x1_y2_anchor",
       "to_location_id": "location_cell_x1_y3_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x2_y2_to_cell_x3_y2",
-      "from_location_id": "location_cell_x2_y2_anchor",
-      "to_location_id": "location_cell_x3_y2_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x2_y2_to_cell_x2_y3",
-      "from_location_id": "location_cell_x2_y2_anchor",
-      "to_location_id": "location_cell_x2_y3_anchor",
       "distance_units": 1000,
       "bidirectional": true
     },
@@ -2515,13 +1902,6 @@
       "bidirectional": true
     },
     {
-      "route_id": "route_cell_x6_y2_to_cell_x7_y2",
-      "from_location_id": "location_cell_x6_y2_anchor",
-      "to_location_id": "location_cell_x7_y2_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
       "route_id": "route_cell_x6_y2_to_cell_x6_y3",
       "from_location_id": "location_cell_x6_y2_anchor",
       "to_location_id": "location_cell_x6_y3_anchor",
@@ -2529,51 +1909,9 @@
       "bidirectional": true
     },
     {
-      "route_id": "route_cell_x7_y2_to_cell_x7_y3",
-      "from_location_id": "location_cell_x7_y2_anchor",
-      "to_location_id": "location_cell_x7_y3_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x0_y3_to_cell_x1_y3",
-      "from_location_id": "location_cell_x0_y3_anchor",
-      "to_location_id": "location_cell_x1_y3_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x0_y3_to_cell_x0_y4",
-      "from_location_id": "location_cell_x0_y3_anchor",
-      "to_location_id": "location_cell_x0_y4_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x1_y3_to_cell_x2_y3",
-      "from_location_id": "location_cell_x1_y3_anchor",
-      "to_location_id": "location_cell_x2_y3_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
       "route_id": "route_cell_x1_y3_to_cell_x1_y4",
       "from_location_id": "location_cell_x1_y3_anchor",
       "to_location_id": "location_cell_x1_y4_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x2_y3_to_cell_x3_y3",
-      "from_location_id": "location_cell_x2_y3_anchor",
-      "to_location_id": "location_cell_x3_y3_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x2_y3_to_cell_x2_y4",
-      "from_location_id": "location_cell_x2_y3_anchor",
-      "to_location_id": "location_cell_x2_y4_anchor",
       "distance_units": 1000,
       "bidirectional": true
     },
@@ -2634,51 +1972,9 @@
       "bidirectional": true
     },
     {
-      "route_id": "route_cell_x7_y3_to_cell_x7_y4",
-      "from_location_id": "location_cell_x7_y3_anchor",
-      "to_location_id": "location_cell_x7_y4_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x0_y4_to_cell_x1_y4",
-      "from_location_id": "location_cell_x0_y4_anchor",
-      "to_location_id": "location_cell_x1_y4_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x0_y4_to_cell_x0_y5",
-      "from_location_id": "location_cell_x0_y4_anchor",
-      "to_location_id": "location_cell_x0_y5_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x1_y4_to_cell_x2_y4",
-      "from_location_id": "location_cell_x1_y4_anchor",
-      "to_location_id": "location_cell_x2_y4_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
       "route_id": "route_cell_x1_y4_to_cell_x1_y5",
       "from_location_id": "location_cell_x1_y4_anchor",
       "to_location_id": "location_cell_x1_y5_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x2_y4_to_cell_x3_y4",
-      "from_location_id": "location_cell_x2_y4_anchor",
-      "to_location_id": "location_cell_x3_y4_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x2_y4_to_cell_x2_y5",
-      "from_location_id": "location_cell_x2_y4_anchor",
-      "to_location_id": "location_cell_x2_y5_anchor",
       "distance_units": 1000,
       "bidirectional": true
     },
@@ -2725,13 +2021,6 @@
       "bidirectional": true
     },
     {
-      "route_id": "route_cell_x6_y4_to_cell_x7_y4",
-      "from_location_id": "location_cell_x6_y4_anchor",
-      "to_location_id": "location_cell_x7_y4_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
       "route_id": "route_cell_x6_y4_to_cell_x6_y5",
       "from_location_id": "location_cell_x6_y4_anchor",
       "to_location_id": "location_cell_x6_y5_anchor",
@@ -2739,37 +2028,9 @@
       "bidirectional": true
     },
     {
-      "route_id": "route_cell_x7_y4_to_cell_x7_y5",
-      "from_location_id": "location_cell_x7_y4_anchor",
-      "to_location_id": "location_cell_x7_y5_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x0_y5_to_cell_x1_y5",
-      "from_location_id": "location_cell_x0_y5_anchor",
-      "to_location_id": "location_cell_x1_y5_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x0_y5_to_cell_x0_y6",
-      "from_location_id": "location_cell_x0_y5_anchor",
-      "to_location_id": "location_cell_x0_y6_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
       "route_id": "route_cell_x1_y5_to_cell_x2_y5",
       "from_location_id": "location_cell_x1_y5_anchor",
       "to_location_id": "location_cell_x2_y5_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x1_y5_to_cell_x1_y6",
-      "from_location_id": "location_cell_x1_y5_anchor",
-      "to_location_id": "location_cell_x1_y6_anchor",
       "distance_units": 1000,
       "bidirectional": true
     },
@@ -2844,41 +2105,6 @@
       "bidirectional": true
     },
     {
-      "route_id": "route_cell_x7_y5_to_cell_x7_y6",
-      "from_location_id": "location_cell_x7_y5_anchor",
-      "to_location_id": "location_cell_x7_y6_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x0_y6_to_cell_x1_y6",
-      "from_location_id": "location_cell_x0_y6_anchor",
-      "to_location_id": "location_cell_x1_y6_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x0_y6_to_cell_x0_y7",
-      "from_location_id": "location_cell_x0_y6_anchor",
-      "to_location_id": "location_cell_x0_y7_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x1_y6_to_cell_x2_y6",
-      "from_location_id": "location_cell_x1_y6_anchor",
-      "to_location_id": "location_cell_x2_y6_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x1_y6_to_cell_x1_y7",
-      "from_location_id": "location_cell_x1_y6_anchor",
-      "to_location_id": "location_cell_x1_y7_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
       "route_id": "route_cell_x2_y6_to_cell_x3_y6",
       "from_location_id": "location_cell_x2_y6_anchor",
       "to_location_id": "location_cell_x3_y6_anchor",
@@ -2896,13 +2122,6 @@
       "route_id": "route_cell_x3_y6_to_cell_x4_y6",
       "from_location_id": "location_cell_x3_y6_anchor",
       "to_location_id": "location_cell_x4_y6_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x3_y6_to_cell_x3_y7",
-      "from_location_id": "location_cell_x3_y6_anchor",
-      "to_location_id": "location_cell_x3_y7_anchor",
       "distance_units": 1000,
       "bidirectional": true
     },
@@ -2928,79 +2147,9 @@
       "bidirectional": true
     },
     {
-      "route_id": "route_cell_x5_y6_to_cell_x5_y7",
-      "from_location_id": "location_cell_x5_y6_anchor",
-      "to_location_id": "location_cell_x5_y7_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x6_y6_to_cell_x7_y6",
-      "from_location_id": "location_cell_x6_y6_anchor",
-      "to_location_id": "location_cell_x7_y6_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
       "route_id": "route_cell_x6_y6_to_cell_x6_y7",
       "from_location_id": "location_cell_x6_y6_anchor",
       "to_location_id": "location_cell_x6_y7_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x7_y6_to_cell_x7_y7",
-      "from_location_id": "location_cell_x7_y6_anchor",
-      "to_location_id": "location_cell_x7_y7_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x0_y7_to_cell_x1_y7",
-      "from_location_id": "location_cell_x0_y7_anchor",
-      "to_location_id": "location_cell_x1_y7_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x1_y7_to_cell_x2_y7",
-      "from_location_id": "location_cell_x1_y7_anchor",
-      "to_location_id": "location_cell_x2_y7_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x2_y7_to_cell_x3_y7",
-      "from_location_id": "location_cell_x2_y7_anchor",
-      "to_location_id": "location_cell_x3_y7_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x3_y7_to_cell_x4_y7",
-      "from_location_id": "location_cell_x3_y7_anchor",
-      "to_location_id": "location_cell_x4_y7_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x4_y7_to_cell_x5_y7",
-      "from_location_id": "location_cell_x4_y7_anchor",
-      "to_location_id": "location_cell_x5_y7_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x5_y7_to_cell_x6_y7",
-      "from_location_id": "location_cell_x5_y7_anchor",
-      "to_location_id": "location_cell_x6_y7_anchor",
-      "distance_units": 1000,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x6_y7_to_cell_x7_y7",
-      "from_location_id": "location_cell_x6_y7_anchor",
-      "to_location_id": "location_cell_x7_y7_anchor",
       "distance_units": 1000,
       "bidirectional": true
     },
@@ -3033,44 +2182,9 @@
       "bidirectional": true
     },
     {
-      "route_id": "route_location_four_way_post_to_anchor",
-      "from_location_id": "location_cell_x3_y3_anchor",
-      "to_location_id": "location_four_way_post",
-      "distance_units": 100,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_location_cloudbreak_pass_to_anchor",
-      "from_location_id": "location_cell_x4_y2_anchor",
-      "to_location_id": "location_cloudbreak_pass",
-      "distance_units": 100,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_location_south_marsh_market_to_anchor",
-      "from_location_id": "location_cell_x3_y6_anchor",
-      "to_location_id": "location_south_marsh_market",
-      "distance_units": 100,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_location_mirror_river_ferry_to_anchor",
-      "from_location_id": "location_cell_x5_y4_anchor",
-      "to_location_id": "location_mirror_river_ferry",
-      "distance_units": 100,
-      "bidirectional": true
-    },
-    {
       "route_id": "route_location_sunken_wood_ruin_to_anchor",
       "from_location_id": "location_cell_x4_y4_anchor",
       "to_location_id": "location_sunken_wood_ruin",
-      "distance_units": 100,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_location_xuansha_mine_to_anchor",
-      "from_location_id": "location_cell_x0_y2_anchor",
-      "to_location_id": "location_xuansha_mine",
       "distance_units": 100,
       "bidirectional": true
     },
@@ -3089,30 +2203,9 @@
       "bidirectional": true
     },
     {
-      "route_id": "route_challenge_a_x0_y7_to_anchor",
-      "from_location_id": "location_cell_x0_y7_anchor",
-      "to_location_id": "location_challenge_a_x0_y7",
-      "distance_units": 100,
-      "bidirectional": true
-    },
-    {
       "route_id": "route_challenge_a_x6_y7_to_anchor",
       "from_location_id": "location_cell_x6_y7_anchor",
       "to_location_id": "location_challenge_a_x6_y7",
-      "distance_units": 100,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_challenge_b_x0_y0_to_anchor",
-      "from_location_id": "location_cell_x0_y0_anchor",
-      "to_location_id": "location_challenge_b_x0_y0",
-      "distance_units": 100,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_challenge_b_x0_y3_to_anchor",
-      "from_location_id": "location_cell_x0_y3_anchor",
-      "to_location_id": "location_challenge_b_x0_y3",
       "distance_units": 100,
       "bidirectional": true
     },
@@ -3141,13 +2234,6 @@
       "route_id": "route_challenge_b_x5_y4_to_anchor",
       "from_location_id": "location_cell_x5_y4_anchor",
       "to_location_id": "location_challenge_b_x5_y4",
-      "distance_units": 100,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_challenge_c_x1_y0_to_anchor",
-      "from_location_id": "location_cell_x1_y0_anchor",
-      "to_location_id": "location_challenge_c_x1_y0",
       "distance_units": 100,
       "bidirectional": true
     },
@@ -3236,13 +2322,6 @@
       "bidirectional": true
     },
     {
-      "route_id": "route_resource_b_x0_y0_to_anchor",
-      "from_location_id": "location_cell_x0_y0_anchor",
-      "to_location_id": "location_resource_b_x0_y0",
-      "distance_units": 100,
-      "bidirectional": true
-    },
-    {
       "route_id": "route_resource_b_x3_y0_to_anchor",
       "from_location_id": "location_cell_x3_y0_anchor",
       "to_location_id": "location_resource_b_x3_y0",
@@ -3260,34 +2339,6 @@
       "route_id": "route_resource_b_x5_y6_to_anchor",
       "from_location_id": "location_cell_x5_y6_anchor",
       "to_location_id": "location_resource_b_x5_y6",
-      "distance_units": 100,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_resource_b_x7_y0_to_anchor",
-      "from_location_id": "location_cell_x7_y0_anchor",
-      "to_location_id": "location_resource_b_x7_y0",
-      "distance_units": 100,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_resource_b_x7_y7_to_anchor",
-      "from_location_id": "location_cell_x7_y7_anchor",
-      "to_location_id": "location_resource_b_x7_y7",
-      "distance_units": 100,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_resource_c_x0_y4_to_anchor",
-      "from_location_id": "location_cell_x0_y4_anchor",
-      "to_location_id": "location_resource_c_x0_y4",
-      "distance_units": 100,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_resource_c_x0_y6_to_anchor",
-      "from_location_id": "location_cell_x0_y6_anchor",
-      "to_location_id": "location_resource_c_x0_y6",
       "distance_units": 100,
       "bidirectional": true
     },
@@ -3418,79 +2469,9 @@
       "bidirectional": true
     },
     {
-      "route_id": "route_cell_x0_y0_tavern_to_anchor",
-      "from_location_id": "location_cell_x0_y0_tavern",
-      "to_location_id": "location_cell_x0_y0_anchor",
-      "distance_units": 300,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x1_y0_tavern_to_anchor",
-      "from_location_id": "location_cell_x1_y0_tavern",
-      "to_location_id": "location_cell_x1_y0_anchor",
-      "distance_units": 300,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x2_y0_tavern_to_anchor",
-      "from_location_id": "location_cell_x2_y0_tavern",
-      "to_location_id": "location_cell_x2_y0_anchor",
-      "distance_units": 300,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x3_y0_tavern_to_anchor",
-      "from_location_id": "location_cell_x3_y0_tavern",
-      "to_location_id": "location_cell_x3_y0_anchor",
-      "distance_units": 300,
-      "bidirectional": true
-    },
-    {
       "route_id": "route_cell_x4_y0_tavern_to_anchor",
       "from_location_id": "location_cell_x4_y0_tavern",
       "to_location_id": "location_cell_x4_y0_anchor",
-      "distance_units": 300,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x5_y0_tavern_to_anchor",
-      "from_location_id": "location_cell_x5_y0_tavern",
-      "to_location_id": "location_cell_x5_y0_anchor",
-      "distance_units": 300,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x6_y0_tavern_to_anchor",
-      "from_location_id": "location_cell_x6_y0_tavern",
-      "to_location_id": "location_cell_x6_y0_anchor",
-      "distance_units": 300,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x7_y0_tavern_to_anchor",
-      "from_location_id": "location_cell_x7_y0_tavern",
-      "to_location_id": "location_cell_x7_y0_anchor",
-      "distance_units": 300,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x0_y1_tavern_to_anchor",
-      "from_location_id": "location_cell_x0_y1_tavern",
-      "to_location_id": "location_cell_x0_y1_anchor",
-      "distance_units": 300,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x1_y1_tavern_to_anchor",
-      "from_location_id": "location_cell_x1_y1_tavern",
-      "to_location_id": "location_cell_x1_y1_anchor",
-      "distance_units": 300,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x2_y1_tavern_to_anchor",
-      "from_location_id": "location_cell_x2_y1_tavern",
-      "to_location_id": "location_cell_x2_y1_anchor",
       "distance_units": 300,
       "bidirectional": true
     },
@@ -3502,93 +2483,9 @@
       "bidirectional": true
     },
     {
-      "route_id": "route_cell_x4_y1_tavern_to_anchor",
-      "from_location_id": "location_cell_x4_y1_tavern",
-      "to_location_id": "location_cell_x4_y1_anchor",
-      "distance_units": 300,
-      "bidirectional": true
-    },
-    {
       "route_id": "route_cell_x5_y1_tavern_to_anchor",
       "from_location_id": "location_cell_x5_y1_tavern",
       "to_location_id": "location_cell_x5_y1_anchor",
-      "distance_units": 300,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x6_y1_tavern_to_anchor",
-      "from_location_id": "location_cell_x6_y1_tavern",
-      "to_location_id": "location_cell_x6_y1_anchor",
-      "distance_units": 300,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x7_y1_tavern_to_anchor",
-      "from_location_id": "location_cell_x7_y1_tavern",
-      "to_location_id": "location_cell_x7_y1_anchor",
-      "distance_units": 300,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x0_y2_tavern_to_anchor",
-      "from_location_id": "location_cell_x0_y2_tavern",
-      "to_location_id": "location_cell_x0_y2_anchor",
-      "distance_units": 300,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x1_y2_tavern_to_anchor",
-      "from_location_id": "location_cell_x1_y2_tavern",
-      "to_location_id": "location_cell_x1_y2_anchor",
-      "distance_units": 300,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x2_y2_tavern_to_anchor",
-      "from_location_id": "location_cell_x2_y2_tavern",
-      "to_location_id": "location_cell_x2_y2_anchor",
-      "distance_units": 300,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x3_y2_tavern_to_anchor",
-      "from_location_id": "location_cell_x3_y2_tavern",
-      "to_location_id": "location_cell_x3_y2_anchor",
-      "distance_units": 300,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x4_y2_tavern_to_anchor",
-      "from_location_id": "location_cell_x4_y2_tavern",
-      "to_location_id": "location_cloudbreak_pass",
-      "distance_units": 300,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x5_y2_tavern_to_anchor",
-      "from_location_id": "location_cell_x5_y2_tavern",
-      "to_location_id": "location_cell_x5_y2_anchor",
-      "distance_units": 300,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x6_y2_tavern_to_anchor",
-      "from_location_id": "location_cell_x6_y2_tavern",
-      "to_location_id": "location_cell_x6_y2_anchor",
-      "distance_units": 300,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x7_y2_tavern_to_anchor",
-      "from_location_id": "location_cell_x7_y2_tavern",
-      "to_location_id": "location_cell_x7_y2_anchor",
-      "distance_units": 300,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x0_y3_tavern_to_anchor",
-      "from_location_id": "location_cell_x0_y3_tavern",
-      "to_location_id": "location_cell_x0_y3_anchor",
       "distance_units": 300,
       "bidirectional": true
     },
@@ -3600,111 +2497,6 @@
       "bidirectional": true
     },
     {
-      "route_id": "route_cell_x2_y3_tavern_to_anchor",
-      "from_location_id": "location_cell_x2_y3_tavern",
-      "to_location_id": "location_cell_x2_y3_anchor",
-      "distance_units": 300,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x3_y3_tavern_to_anchor",
-      "from_location_id": "location_cell_x3_y3_tavern",
-      "to_location_id": "location_four_way_post",
-      "distance_units": 300,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x4_y3_tavern_to_anchor",
-      "from_location_id": "location_cell_x4_y3_tavern",
-      "to_location_id": "location_cell_x4_y3_anchor",
-      "distance_units": 300,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x5_y3_tavern_to_anchor",
-      "from_location_id": "location_cell_x5_y3_tavern",
-      "to_location_id": "location_cell_x5_y3_anchor",
-      "distance_units": 300,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x6_y3_tavern_to_anchor",
-      "from_location_id": "location_cell_x6_y3_tavern",
-      "to_location_id": "location_cell_x6_y3_anchor",
-      "distance_units": 300,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x7_y3_tavern_to_anchor",
-      "from_location_id": "location_cell_x7_y3_tavern",
-      "to_location_id": "location_cell_x7_y3_anchor",
-      "distance_units": 300,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x0_y4_tavern_to_anchor",
-      "from_location_id": "location_cell_x0_y4_tavern",
-      "to_location_id": "location_cell_x0_y4_anchor",
-      "distance_units": 300,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x1_y4_tavern_to_anchor",
-      "from_location_id": "location_cell_x1_y4_tavern",
-      "to_location_id": "location_cell_x1_y4_anchor",
-      "distance_units": 300,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x2_y4_tavern_to_anchor",
-      "from_location_id": "location_cell_x2_y4_tavern",
-      "to_location_id": "location_cell_x2_y4_anchor",
-      "distance_units": 300,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x3_y4_tavern_to_anchor",
-      "from_location_id": "location_cell_x3_y4_tavern",
-      "to_location_id": "location_cell_x3_y4_anchor",
-      "distance_units": 300,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x4_y4_tavern_to_anchor",
-      "from_location_id": "location_cell_x4_y4_tavern",
-      "to_location_id": "location_cell_x4_y4_anchor",
-      "distance_units": 300,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x5_y4_tavern_to_anchor",
-      "from_location_id": "location_cell_x5_y4_tavern",
-      "to_location_id": "location_mirror_river_ferry",
-      "distance_units": 300,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x6_y4_tavern_to_anchor",
-      "from_location_id": "location_cell_x6_y4_tavern",
-      "to_location_id": "location_cell_x6_y4_anchor",
-      "distance_units": 300,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x7_y4_tavern_to_anchor",
-      "from_location_id": "location_cell_x7_y4_tavern",
-      "to_location_id": "location_cell_x7_y4_anchor",
-      "distance_units": 300,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x0_y5_tavern_to_anchor",
-      "from_location_id": "location_cell_x0_y5_tavern",
-      "to_location_id": "location_cell_x0_y5_anchor",
-      "distance_units": 300,
-      "bidirectional": true
-    },
-    {
       "route_id": "route_cell_x1_y5_tavern_to_anchor",
       "from_location_id": "location_cell_x1_y5_tavern",
       "to_location_id": "location_cell_x1_y5_anchor",
@@ -3712,157 +2504,556 @@
       "bidirectional": true
     },
     {
-      "route_id": "route_cell_x2_y5_tavern_to_anchor",
-      "from_location_id": "location_cell_x2_y5_tavern",
-      "to_location_id": "location_cell_x2_y5_anchor",
-      "distance_units": 300,
+      "route_id": "route_location_xuansha_mine_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_xuansha_mine",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 1,
       "bidirectional": true
     },
     {
-      "route_id": "route_cell_x3_y5_tavern_to_anchor",
-      "from_location_id": "location_cell_x3_y5_tavern",
-      "to_location_id": "location_cell_x3_y5_anchor",
-      "distance_units": 300,
+      "route_id": "route_location_xuansha_mine_to_location_cell_x4_y0_anchor",
+      "from_location_id": "location_xuansha_mine",
+      "to_location_id": "location_cell_x4_y0_anchor",
+      "distance_units": 1,
       "bidirectional": true
     },
     {
-      "route_id": "route_cell_x4_y5_tavern_to_anchor",
-      "from_location_id": "location_cell_x4_y5_tavern",
-      "to_location_id": "location_cell_x4_y5_anchor",
-      "distance_units": 300,
+      "route_id": "route_location_burning_wind_platform_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_burning_wind_platform",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 1,
       "bidirectional": true
     },
     {
-      "route_id": "route_cell_x5_y5_tavern_to_anchor",
-      "from_location_id": "location_cell_x5_y5_tavern",
-      "to_location_id": "location_cell_x5_y5_anchor",
-      "distance_units": 300,
+      "route_id": "route_location_hanyuan_pool_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_hanyuan_pool",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 1,
       "bidirectional": true
     },
     {
-      "route_id": "route_cell_x6_y5_tavern_to_anchor",
-      "from_location_id": "location_cell_x6_y5_tavern",
-      "to_location_id": "location_cell_x6_y5_anchor",
-      "distance_units": 300,
+      "route_id": "route_location_challenge_a_x0_y7_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_challenge_a_x0_y7",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 43,
       "bidirectional": true
     },
     {
-      "route_id": "route_cell_x7_y5_tavern_to_anchor",
-      "from_location_id": "location_cell_x7_y5_tavern",
-      "to_location_id": "location_cell_x7_y5_anchor",
-      "distance_units": 300,
+      "route_id": "route_location_challenge_a_x0_y7_to_location_cell_x4_y0_anchor",
+      "from_location_id": "location_challenge_a_x0_y7",
+      "to_location_id": "location_cell_x4_y0_anchor",
+      "distance_units": 43,
       "bidirectional": true
     },
     {
-      "route_id": "route_cell_x0_y6_tavern_to_anchor",
-      "from_location_id": "location_cell_x0_y6_tavern",
-      "to_location_id": "location_cell_x0_y6_anchor",
-      "distance_units": 300,
+      "route_id": "route_location_challenge_a_x6_y7_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_challenge_a_x6_y7",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 73,
       "bidirectional": true
     },
     {
-      "route_id": "route_cell_x1_y6_tavern_to_anchor",
-      "from_location_id": "location_cell_x1_y6_tavern",
-      "to_location_id": "location_cell_x1_y6_anchor",
-      "distance_units": 300,
+      "route_id": "route_location_challenge_b_x0_y0_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_challenge_b_x0_y0",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 8,
       "bidirectional": true
     },
     {
-      "route_id": "route_cell_x2_y6_tavern_to_anchor",
-      "from_location_id": "location_cell_x2_y6_tavern",
-      "to_location_id": "location_cell_x2_y6_anchor",
-      "distance_units": 300,
+      "route_id": "route_location_challenge_b_x0_y0_to_location_cell_x4_y0_anchor",
+      "from_location_id": "location_challenge_b_x0_y0",
+      "to_location_id": "location_cell_x4_y0_anchor",
+      "distance_units": 8,
       "bidirectional": true
     },
     {
-      "route_id": "route_cell_x3_y6_tavern_to_anchor",
+      "route_id": "route_location_challenge_b_x0_y3_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_challenge_b_x0_y3",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 23,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_challenge_b_x0_y3_to_location_cell_x4_y0_anchor",
+      "from_location_id": "location_challenge_b_x0_y3",
+      "to_location_id": "location_cell_x4_y0_anchor",
+      "distance_units": 23,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_challenge_b_x3_y3_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_challenge_b_x3_y3",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 38,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_challenge_b_x3_y6_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_challenge_b_x3_y6",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 53,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_challenge_b_x4_y0_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_challenge_b_x4_y0",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 28,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_challenge_b_x5_y4_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_challenge_b_x5_y4",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 53,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_challenge_c_x1_y0_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_challenge_c_x1_y0",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 13,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_challenge_c_x1_y0_to_location_cell_x4_y0_anchor",
+      "from_location_id": "location_challenge_c_x1_y0",
+      "to_location_id": "location_cell_x4_y0_anchor",
+      "distance_units": 13,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_challenge_c_x1_y2_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_challenge_c_x1_y2",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 23,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_challenge_c_x1_y4_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_challenge_c_x1_y4",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 33,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_challenge_c_x2_y5_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_challenge_c_x2_y5",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 43,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_challenge_c_x2_y7_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_challenge_c_x2_y7",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 53,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_challenge_c_x4_y5_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_challenge_c_x4_y5",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 53,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_challenge_c_x4_y7_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_challenge_c_x4_y7",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 63,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_challenge_c_x5_y2_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_challenge_c_x5_y2",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 43,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_challenge_c_x5_y6_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_challenge_c_x5_y6",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 63,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_challenge_c_x6_y0_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_challenge_c_x6_y0",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 38,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_challenge_c_x7_y3_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_challenge_c_x7_y3",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 58,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_challenge_c_x7_y5_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_challenge_c_x7_y5",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 68,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_resource_a_x5_y2_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_resource_a_x5_y2",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 39,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_resource_b_x0_y0_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_resource_b_x0_y0",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 4,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_resource_b_x0_y0_to_location_cell_x4_y0_anchor",
+      "from_location_id": "location_resource_b_x0_y0",
+      "to_location_id": "location_cell_x4_y0_anchor",
+      "distance_units": 4,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_resource_b_x3_y0_to_location_cell_x4_y0_anchor",
+      "from_location_id": "location_resource_b_x3_y0",
+      "to_location_id": "location_cell_x4_y0_anchor",
+      "distance_units": 19,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_resource_b_x3_y4_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_resource_b_x3_y4",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 39,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_resource_b_x5_y6_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_resource_b_x5_y6",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 59,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_resource_b_x7_y0_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_resource_b_x7_y0",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 39,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_resource_b_x7_y0_to_location_cell_x4_y0_anchor",
+      "from_location_id": "location_resource_b_x7_y0",
+      "to_location_id": "location_cell_x4_y0_anchor",
+      "distance_units": 39,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_resource_b_x7_y7_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_resource_b_x7_y7",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 74,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_resource_b_x7_y7_to_location_cell_x4_y0_anchor",
+      "from_location_id": "location_resource_b_x7_y7",
+      "to_location_id": "location_cell_x4_y0_anchor",
+      "distance_units": 74,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_resource_c_x0_y4_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_resource_c_x0_y4",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 24,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_resource_c_x0_y4_to_location_cell_x4_y0_anchor",
+      "from_location_id": "location_resource_c_x0_y4",
+      "to_location_id": "location_cell_x4_y0_anchor",
+      "distance_units": 24,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_resource_c_x0_y6_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_resource_c_x0_y6",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 34,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_resource_c_x0_y6_to_location_cell_x4_y0_anchor",
+      "from_location_id": "location_resource_c_x0_y6",
+      "to_location_id": "location_cell_x4_y0_anchor",
+      "distance_units": 34,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_resource_c_x1_y3_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_resource_c_x1_y3",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 24,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_resource_c_x2_y5_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_resource_c_x2_y5",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 39,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_resource_c_x3_y2_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_resource_c_x3_y2",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 29,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_resource_c_x4_y1_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_resource_c_x4_y1",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 29,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_resource_c_x4_y3_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_resource_c_x4_y3",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 39,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_resource_c_x5_y0_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_resource_c_x5_y0",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 29,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_resource_c_x5_y4_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_resource_c_x5_y4",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 49,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_resource_c_x6_y1_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_resource_c_x6_y1",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 39,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_resource_c_x7_y3_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_resource_c_x7_y3",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 54,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_resource_c_x7_y5_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_resource_c_x7_y5",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 64,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_cell_x4_y2_tavern_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_cell_x4_y2_tavern",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 1,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_cell_x3_y3_tavern_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_cell_x3_y3_tavern",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 1,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_cell_x5_y4_tavern_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_cell_x5_y4_tavern",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 1,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_cell_x3_y6_tavern_to_location_cell_x3_y0_anchor",
       "from_location_id": "location_cell_x3_y6_tavern",
-      "to_location_id": "location_south_marsh_market",
-      "distance_units": 300,
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 1,
       "bidirectional": true
     },
     {
-      "route_id": "route_cell_x4_y6_tavern_to_anchor",
-      "from_location_id": "location_cell_x4_y6_tavern",
-      "to_location_id": "location_cell_x4_y6_anchor",
-      "distance_units": 300,
+      "route_id": "route_location_cell_x0_y1_tavern_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_cell_x0_y1_tavern",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 1,
       "bidirectional": true
     },
     {
-      "route_id": "route_cell_x5_y6_tavern_to_anchor",
-      "from_location_id": "location_cell_x5_y6_tavern",
-      "to_location_id": "location_cell_x5_y6_anchor",
-      "distance_units": 300,
+      "route_id": "route_location_cell_x0_y5_tavern_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_cell_x0_y5_tavern",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 1,
       "bidirectional": true
     },
     {
-      "route_id": "route_cell_x6_y6_tavern_to_anchor",
-      "from_location_id": "location_cell_x6_y6_tavern",
-      "to_location_id": "location_cell_x6_y6_anchor",
-      "distance_units": 300,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x7_y6_tavern_to_anchor",
-      "from_location_id": "location_cell_x7_y6_tavern",
-      "to_location_id": "location_cell_x7_y6_anchor",
-      "distance_units": 300,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x0_y7_tavern_to_anchor",
+      "route_id": "route_location_cell_x0_y7_tavern_to_location_cell_x3_y0_anchor",
       "from_location_id": "location_cell_x0_y7_tavern",
-      "to_location_id": "location_cell_x0_y7_anchor",
-      "distance_units": 300,
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 1,
       "bidirectional": true
     },
     {
-      "route_id": "route_cell_x1_y7_tavern_to_anchor",
+      "route_id": "route_location_cell_x1_y7_tavern_to_location_cell_x3_y0_anchor",
       "from_location_id": "location_cell_x1_y7_tavern",
-      "to_location_id": "location_cell_x1_y7_anchor",
-      "distance_units": 300,
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 1,
       "bidirectional": true
     },
     {
-      "route_id": "route_cell_x2_y7_tavern_to_anchor",
-      "from_location_id": "location_cell_x2_y7_tavern",
-      "to_location_id": "location_cell_x2_y7_anchor",
-      "distance_units": 300,
+      "route_id": "route_location_cell_x2_y0_tavern_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_cell_x2_y0_tavern",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 1,
       "bidirectional": true
     },
     {
-      "route_id": "route_cell_x3_y7_tavern_to_anchor",
+      "route_id": "route_location_cell_x3_y7_tavern_to_location_cell_x3_y0_anchor",
       "from_location_id": "location_cell_x3_y7_tavern",
-      "to_location_id": "location_cell_x3_y7_anchor",
-      "distance_units": 300,
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 1,
       "bidirectional": true
     },
     {
-      "route_id": "route_cell_x4_y7_tavern_to_anchor",
-      "from_location_id": "location_cell_x4_y7_tavern",
-      "to_location_id": "location_cell_x4_y7_anchor",
-      "distance_units": 300,
-      "bidirectional": true
-    },
-    {
-      "route_id": "route_cell_x5_y7_tavern_to_anchor",
+      "route_id": "route_location_cell_x5_y7_tavern_to_location_cell_x3_y0_anchor",
       "from_location_id": "location_cell_x5_y7_tavern",
-      "to_location_id": "location_cell_x5_y7_anchor",
-      "distance_units": 300,
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 1,
       "bidirectional": true
     },
     {
-      "route_id": "route_cell_x6_y7_tavern_to_anchor",
-      "from_location_id": "location_cell_x6_y7_tavern",
-      "to_location_id": "location_cell_x6_y7_anchor",
-      "distance_units": 300,
+      "route_id": "route_location_cell_x7_y0_tavern_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_cell_x7_y0_tavern",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 1,
       "bidirectional": true
     },
     {
-      "route_id": "route_cell_x7_y7_tavern_to_anchor",
+      "route_id": "route_location_cell_x7_y2_tavern_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_cell_x7_y2_tavern",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 1,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_cell_x7_y4_tavern_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_cell_x7_y4_tavern",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 1,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_cell_x7_y6_tavern_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_cell_x7_y6_tavern",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 1,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_cell_x7_y7_tavern_to_location_cell_x3_y0_anchor",
       "from_location_id": "location_cell_x7_y7_tavern",
-      "to_location_id": "location_cell_x7_y7_anchor",
-      "distance_units": 300,
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 1,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_cell_x0_y0_tavern_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_cell_x0_y0_tavern",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 1,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_cell_x0_y2_tavern_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_cell_x0_y2_tavern",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 1,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_cell_x0_y3_tavern_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_cell_x0_y3_tavern",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 1,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_cell_x0_y4_tavern_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_cell_x0_y4_tavern",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 1,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_cell_x0_y6_tavern_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_cell_x0_y6_tavern",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 1,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_cell_x1_y0_tavern_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_cell_x1_y0_tavern",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 1,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_cell_x1_y1_tavern_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_cell_x1_y1_tavern",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 1,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_cell_x1_y6_tavern_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_cell_x1_y6_tavern",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 1,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_cell_x2_y2_tavern_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_cell_x2_y2_tavern",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 1,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_cell_x2_y3_tavern_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_cell_x2_y3_tavern",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 1,
+      "bidirectional": true
+    },
+    {
+      "route_id": "route_location_cell_x2_y4_tavern_to_location_cell_x3_y0_anchor",
+      "from_location_id": "location_cell_x2_y4_tavern",
+      "to_location_id": "location_cell_x3_y0_anchor",
+      "distance_units": 1,
       "bidirectional": true
     }
   ],
@@ -4168,7 +3359,7 @@
       "realm_id": "realm_foundation",
       "life_state": "alive",
       "cell_id": "cell_x2_y0",
-      "location_id": "location_cell_x2_y0_anchor",
+      "location_id": "location_cell_x2_y0_tavern",
       "organization_id": "organization_taiheng",
       "is_focus_character": false,
       "decision_profile": {
@@ -4198,7 +3389,7 @@
       "realm_id": "realm_foundation",
       "life_state": "alive",
       "cell_id": "cell_x2_y0",
-      "location_id": "location_cell_x2_y0_anchor",
+      "location_id": "location_cell_x2_y0_tavern",
       "organization_id": "organization_taiheng",
       "is_focus_character": false,
       "decision_profile": {
@@ -4228,7 +3419,7 @@
       "realm_id": "realm_qi_refining",
       "life_state": "alive",
       "cell_id": "cell_x1_y1",
-      "location_id": "location_cell_x1_y1_anchor",
+      "location_id": "location_cell_x1_y1_tavern",
       "organization_id": "organization_taiheng",
       "is_focus_character": false,
       "decision_profile": {
@@ -4258,7 +3449,7 @@
       "realm_id": "realm_qi_refining",
       "life_state": "alive",
       "cell_id": "cell_x1_y1",
-      "location_id": "location_cell_x1_y1_anchor",
+      "location_id": "location_cell_x1_y1_tavern",
       "organization_id": "organization_taiheng",
       "is_focus_character": false,
       "decision_profile": {
@@ -4348,7 +3539,7 @@
       "realm_id": "realm_fetal_breath",
       "life_state": "alive",
       "cell_id": "cell_x2_y2",
-      "location_id": "location_cell_x2_y2_anchor",
+      "location_id": "location_cell_x2_y2_tavern",
       "organization_id": "organization_taiheng",
       "is_focus_character": false,
       "decision_profile": {
@@ -4378,7 +3569,7 @@
       "realm_id": "realm_fetal_breath",
       "life_state": "alive",
       "cell_id": "cell_x2_y2",
-      "location_id": "location_cell_x2_y2_anchor",
+      "location_id": "location_cell_x2_y2_tavern",
       "organization_id": "organization_taiheng",
       "is_focus_character": false,
       "decision_profile": {
@@ -4498,7 +3689,7 @@
       "realm_id": "realm_qi_refining",
       "life_state": "alive",
       "cell_id": "cell_x0_y5",
-      "location_id": "location_cell_x0_y5_anchor",
+      "location_id": "location_cell_x0_y5_tavern",
       "organization_id": "organization_qinglan",
       "is_focus_character": false,
       "decision_profile": {
@@ -4528,7 +3719,7 @@
       "realm_id": "realm_qi_refining",
       "life_state": "alive",
       "cell_id": "cell_x0_y5",
-      "location_id": "location_cell_x0_y5_anchor",
+      "location_id": "location_cell_x0_y5_tavern",
       "organization_id": "organization_qinglan",
       "is_focus_character": false,
       "decision_profile": {
@@ -4558,7 +3749,7 @@
       "realm_id": "realm_fetal_breath",
       "life_state": "alive",
       "cell_id": "cell_x1_y6",
-      "location_id": "location_cell_x1_y6_anchor",
+      "location_id": "location_cell_x1_y6_tavern",
       "organization_id": "organization_qinglan",
       "is_focus_character": false,
       "decision_profile": {
@@ -4588,7 +3779,7 @@
       "realm_id": "realm_fetal_breath",
       "life_state": "alive",
       "cell_id": "cell_x1_y6",
-      "location_id": "location_cell_x1_y6_anchor",
+      "location_id": "location_cell_x1_y6_tavern",
       "organization_id": "organization_qinglan",
       "is_focus_character": false,
       "decision_profile": {
@@ -4768,7 +3959,7 @@
       "realm_id": "realm_fetal_breath",
       "life_state": "alive",
       "cell_id": "cell_x7_y4",
-      "location_id": "location_cell_x7_y4_anchor",
+      "location_id": "location_cell_x7_y4_tavern",
       "organization_id": "organization_chixiao",
       "is_focus_character": false,
       "decision_profile": {
@@ -4798,7 +3989,7 @@
       "realm_id": "realm_fetal_breath",
       "life_state": "alive",
       "cell_id": "cell_x7_y4",
-      "location_id": "location_cell_x7_y4_anchor",
+      "location_id": "location_cell_x7_y4_tavern",
       "organization_id": "organization_chixiao",
       "is_focus_character": false,
       "decision_profile": {
@@ -4978,7 +4169,7 @@
       "realm_id": "realm_qi_refining",
       "life_state": "alive",
       "cell_id": "cell_x3_y3",
-      "location_id": "location_four_way_post",
+      "location_id": "location_cell_x3_y3_anchor",
       "organization_id": null,
       "is_focus_character": false,
       "decision_profile": {
@@ -5038,7 +4229,7 @@
       "realm_id": "realm_qi_refining",
       "life_state": "alive",
       "cell_id": "cell_x4_y2",
-      "location_id": "location_cloudbreak_pass",
+      "location_id": "location_cell_x4_y2_anchor",
       "organization_id": null,
       "is_focus_character": false,
       "decision_profile": {
@@ -5068,7 +4259,7 @@
       "realm_id": "realm_fetal_breath",
       "life_state": "alive",
       "cell_id": "cell_x3_y6",
-      "location_id": "location_south_marsh_market",
+      "location_id": "location_cell_x3_y6_anchor",
       "organization_id": null,
       "is_focus_character": false,
       "decision_profile": {
@@ -5098,7 +4289,7 @@
       "realm_id": "realm_fetal_breath",
       "life_state": "alive",
       "cell_id": "cell_x5_y4",
-      "location_id": "location_mirror_river_ferry",
+      "location_id": "location_cell_x5_y4_anchor",
       "organization_id": null,
       "is_focus_character": false,
       "decision_profile": {
@@ -5188,7 +4379,7 @@
       "realm_id": "realm_fetal_breath",
       "life_state": "alive",
       "cell_id": "cell_x3_y3",
-      "location_id": "location_four_way_post",
+      "location_id": "location_cell_x3_y3_anchor",
       "organization_id": null,
       "is_focus_character": false,
       "decision_profile": {
@@ -5218,7 +4409,7 @@
       "realm_id": "realm_fetal_breath",
       "life_state": "alive",
       "cell_id": "cell_x3_y6",
-      "location_id": "location_south_marsh_market",
+      "location_id": "location_cell_x3_y6_anchor",
       "organization_id": null,
       "is_focus_character": false,
       "decision_profile": {
@@ -5335,7 +4526,7 @@
       "realm_id": "realm_foundation",
       "life_state": "alive",
       "cell_id": "cell_x3_y0",
-      "location_id": "location_cell_x3_y0_tavern",
+      "location_id": "location_cell_x3_y0_anchor",
       "is_focus_character": false,
       "decision_profile": {
         "personality_base": {
@@ -5393,7 +4584,7 @@
       "realm_id": "realm_qi_refining",
       "life_state": "alive",
       "cell_id": "cell_x5_y0",
-      "location_id": "location_cell_x5_y0_tavern",
+      "location_id": "location_cell_x5_y0_anchor",
       "is_focus_character": false,
       "decision_profile": {
         "personality_base": {
@@ -5422,7 +4613,7 @@
       "realm_id": "realm_qi_refining",
       "life_state": "alive",
       "cell_id": "cell_x6_y0",
-      "location_id": "location_cell_x6_y0_tavern",
+      "location_id": "location_cell_x6_y0_anchor",
       "is_focus_character": false,
       "decision_profile": {
         "personality_base": {
@@ -5538,7 +4729,7 @@
       "realm_id": "realm_qi_refining",
       "life_state": "alive",
       "cell_id": "cell_x2_y1",
-      "location_id": "location_cell_x2_y1_tavern",
+      "location_id": "location_cell_x2_y1_anchor",
       "is_focus_character": false,
       "decision_profile": {
         "personality_base": {
@@ -5596,7 +4787,7 @@
       "realm_id": "realm_qi_refining",
       "life_state": "alive",
       "cell_id": "cell_x4_y1",
-      "location_id": "location_cell_x4_y1_tavern",
+      "location_id": "location_cell_x4_y1_anchor",
       "is_focus_character": false,
       "decision_profile": {
         "personality_base": {
@@ -5654,7 +4845,7 @@
       "realm_id": "realm_fetal_breath",
       "life_state": "alive",
       "cell_id": "cell_x6_y1",
-      "location_id": "location_cell_x6_y1_tavern",
+      "location_id": "location_cell_x6_y1_anchor",
       "is_focus_character": false,
       "decision_profile": {
         "personality_base": {
@@ -5683,7 +4874,7 @@
       "realm_id": "realm_foundation",
       "life_state": "alive",
       "cell_id": "cell_x7_y1",
-      "location_id": "location_cell_x7_y1_tavern",
+      "location_id": "location_cell_x7_y1_anchor",
       "is_focus_character": false,
       "decision_profile": {
         "personality_base": {
@@ -5741,7 +4932,7 @@
       "realm_id": "realm_qi_refining",
       "life_state": "alive",
       "cell_id": "cell_x1_y2",
-      "location_id": "location_cell_x1_y2_tavern",
+      "location_id": "location_cell_x1_y2_anchor",
       "is_focus_character": false,
       "decision_profile": {
         "personality_base": {
@@ -5799,7 +4990,7 @@
       "realm_id": "realm_fetal_breath",
       "life_state": "alive",
       "cell_id": "cell_x3_y2",
-      "location_id": "location_cell_x3_y2_tavern",
+      "location_id": "location_cell_x3_y2_anchor",
       "is_focus_character": false,
       "decision_profile": {
         "personality_base": {

@@ -124,6 +124,8 @@ func _build_cells(world_state: WorldState, entries: Array[Dictionary], runtime_i
 
 func _build_locations(world_state: WorldState, entries: Array[Dictionary], runtime_ids: Dictionary, catalog: ConfigCatalog, errors: Array[String]) -> void:
 	var cell_location_count: Dictionary = {}
+	# 每宏格地点运行ID列表（用于仓储兜底：锚点优先，无锚点则取同格任一地点）。
+	var cell_location_ids: Dictionary = {}
 	# 节点经济：预读群组表，初始化每点 remaining_uses（uses_min~uses_max 确定性随机，避免同步枯竭）。
 	var group_rows: Dictionary = {}
 	for group_row: Dictionary in catalog.get_csv_rows(&"node_groups"):
@@ -165,9 +167,21 @@ func _build_locations(world_state: WorldState, entries: Array[Dictionary], runti
 				cell_location_count[location.cell_runtime_id] = cnt + 1
 		if not world_state.map_state.add_location(location):
 			errors.append("地点运行状态加入失败：%s。" % location.definition_id)
-		elif location.location_type == &"travel_anchor":
-			if cell != null and cell.storage_location_runtime_id <= 0:
+		else:
+			if location.location_type == &"travel_anchor" and cell != null and cell.storage_location_runtime_id <= 0:
 				cell.storage_location_runtime_id = location.runtime_id
+			if cell != null:
+				var cell_lids: Array = cell_location_ids.get(cell.runtime_id, [])
+				cell_lids.append(location.runtime_id)
+				cell_location_ids[cell.runtime_id] = cell_lids
+	# 仓储兜底：拓扑收缩后部分宏格无 travel_anchor，退化为同格任一地点（锚点优先语义保留）。
+	for cell_runtime_id: int in cell_location_ids:
+		var cell_v: Variant = world_state.map_state.get_cell(cell_runtime_id)
+		if cell_v == null or cell_v.storage_location_runtime_id > 0:
+			continue
+		var cell_lids: Array = cell_location_ids.get(cell_runtime_id, [])
+		if not cell_lids.is_empty():
+			cell_v.storage_location_runtime_id = int(cell_lids[0])
 
 
 func _next_group_uses(world_state: WorldState, uses_min: int, uses_max: int) -> int:

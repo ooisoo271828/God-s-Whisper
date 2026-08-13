@@ -59,9 +59,9 @@ static func validate(document: Variant, catalog: ConfigCatalog) -> Array[String]
 		errors.append("M1默认场景地图必须严格为8×8。")
 
 	var cells := _require_array(root, "cells", 64, errors)
-	var locations := _require_array(root, "locations", 179, errors)
-	# 171 = 原163条 + DEC-002批D2新增的8条「宗门基地直连采集/挑战点」路线。
-	var routes := _require_array(root, "routes", 235, errors)
+	var locations := _require_array(root, "locations", 120, errors)
+	# 188 = E锚·尺② D 拓扑手术（2026-08-13）：酒馆64→32、锚点68→41、产出点提度≥2 后 routes 数。
+	var routes := _require_array(root, "routes", 188, errors)
 	var organizations := _require_array(root, "organizations", 4, errors)
 	# 2026-08-12 C3 人口扩容：40 → 60（+20 散修初始驻酒馆，缓解人烟密度）。
 	var characters := _require_array(root, "characters", 60, errors)
