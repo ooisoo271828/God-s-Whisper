@@ -277,11 +277,14 @@ func _open_task_for_decision(organization: Variant, decision_runtime_id: int) ->
 	return null
 
 
-# 任务自愈：① 招募任务目标已不可用（死亡/入宗）→ 立即失败（不等 deadline）；
-# ② 开放任务超过 deadline 仍未完成 → 标记失败。均释放相关席位与成员承诺，避免悬挂任务堆积触发健康审计。
+# 任务自愈：① 招募任务目标已不可用（死亡/入宗）→ 立即失败；
+# ② 执行者失效（in_progress 任务的承诺归属者死亡/离宗）→ 立即失败；
+# ③ in_progress 任务无进展超时（age≥24 标准月，与审计 LONG_RUNNING 阈值对齐）→ 失败；
+# ④ 开放任务超过 deadline 仍未完成 → 失败。均释放相关席位与成员承诺，避免悬挂任务堆积触发健康审计。
 func expire_due_tasks(world_state: WorldState, organization: Variant) -> void:
 	if world_state == null or organization == null:
 		return
+	const STALLED_THRESHOLD_TICKS: int = 24 * 30 * 1440
 	for task: RefCounted in organization.tasks:
 		if not task.is_open():
 			continue
@@ -290,6 +293,23 @@ func expire_due_tasks(world_state: WorldState, organization: Variant) -> void:
 			var tchar: Variant = world_state.characters.get_character(task.target_character_runtime_id)
 			if tchar == null or tchar.life_state != &"alive" or int(tchar.organization_runtime_id) != 0:
 				result_code = &"recruit_target_no_longer_available"
+		if result_code.is_empty() and task.status == &"in_progress":
+			var executor_valid := false
+			for character_runtime_id: int in organization.member_character_runtime_ids:
+				var c: Variant = world_state.characters.get_character(character_runtime_id)
+				if c == null or c.decision_state == null or c.life_state != &"alive" or int(c.organization_runtime_id) != organization.runtime_id:
+					continue
+				for commitment: RefCounted in c.decision_state.organization_task_commitments:
+					if commitment.organization_task_runtime_id == task.runtime_id and commitment.status == &"active":
+						executor_valid = true
+						break
+				if executor_valid:
+					break
+			if not executor_valid:
+				result_code = &"task_executor_no_longer_available"
+		if result_code.is_empty() and task.status == &"in_progress" \
+				and world_state.absolute_sim_tick - task.created_sim_tick >= STALLED_THRESHOLD_TICKS:
+			result_code = &"task_stalled_overdue"
 		if result_code.is_empty():
 			if task.deadline_sim_tick <= 0 or world_state.absolute_sim_tick <= task.deadline_sim_tick:
 				continue

@@ -67,10 +67,10 @@ func filter(world_state: WorldState, character: Variant, candidates: Array[Dicti
 				reason = &"substage_target_invalid"
 			elif character.cultivation_state.progress_to_next_realm < _substage_required(character.cultivation_state.substage_index):
 				reason = &"cultivation_progress_insufficient"
-		elif not _owns_item(world_state, character, MATERIAL_REALM_MAP.pill_for_realm(character.realm_definition_id)):
-			reason = &"breakthrough_material_missing"
-		elif character.vital_state.health < 60:
-			reason = &"health_insufficient"
+			elif not _owns_item(world_state, character, MATERIAL_REALM_MAP.pill_for_realm(character.realm_definition_id)):
+				reason = &"breakthrough_material_missing"
+			elif character.vital_state.health < 60:
+				reason = &"health_insufficient"
 		elif StringName(candidate["plan_step_kind"]) == &"realm_breakthrough":
 			if character.cultivation_state.substage_index != 3:
 				reason = &"substage_not_late"
@@ -78,10 +78,10 @@ func filter(world_state: WorldState, character: Variant, candidates: Array[Dicti
 				reason = &"realm_progress_insufficient"
 			elif int(_stage_books.progress(character)["mastered_count"]) < STAGE_BOOK_SCRIPT.QUALIFICATION_COUNT:
 				reason = &"current_stage_techniques_insufficient"
-		elif not _owns_item(world_state, character, MATERIAL_REALM_MAP.core_for_next_realm(MATERIAL_REALM_MAP.next_realm_of(character.realm_definition_id))):
-			reason = &"breakthrough_material_missing"
-		elif character.vital_state.health < 80:
-			reason = &"health_insufficient"
+			elif not _owns_item(world_state, character, MATERIAL_REALM_MAP.core_for_next_realm(MATERIAL_REALM_MAP.next_realm_of(character.realm_definition_id))):
+				reason = &"breakthrough_material_missing"
+			elif character.vital_state.health < 80:
+				reason = &"health_insufficient"
 		elif StringName(candidate["plan_step_kind"]) == &"use_lifespan_pill":
 			# 仅当确实持有寿元丹才合法；CD/加寿上限由评分 gap 自然抑制（不持有则永不入选）。
 			# 服用动作本身零前置资源，故合法性闸门只问"有没有丹"。
