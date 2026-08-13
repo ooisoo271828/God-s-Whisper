@@ -4,11 +4,12 @@ const RUN_CONTROLLER_SCRIPT := preload("res://src/app/simulation_run_controller.
 const REGRESSION_SEED: int = 271828
 const TARGET_YEAR_COUNT: int = 10
 const PHASES_PER_MONTH: int = 6
-# 2026-08-11 m28 expire_due 全局修复（InfoItem 过期清理时机确定化）后重冻：
-# 事件/ID/哈希随行为分布变化，final_tick 不变。跨进程 slow==instant==170effc3…。
-const EXPECTED_EVENT_COUNT: int = 4668
-const EXPECTED_NEXT_RUNTIME_ID: int = 29295
-const EXPECTED_STATE_HASH: String = "170effc3c8193b43c4b7802a616055db95bc5010fa7d9a3bee5f8acd1fdecc72"
+# 2026-08-12 W1-W17 全量落地后重冻：决策行为动力学改良（议题生成 route B / 行为选择 / no_valid 治理等）
+# 改变行为分布，事件/ID/哈希随之变化；final_tick 仍为 5271840（SimClock 整月推进不变）。
+# 跨进程 slow==instant==35537342…7e43（tools/run_m1_determinism.py 已验证一致）。
+const EXPECTED_EVENT_COUNT: int = 4615
+const EXPECTED_NEXT_RUNTIME_ID: int = 29103
+const EXPECTED_STATE_HASH: String = "3553734222780ac7dde5833cf88d15469bfd96a38c90f892ce359e4ba63d7e43"
 
 
 func run(speed: StringName = &"slow") -> Array[String]:

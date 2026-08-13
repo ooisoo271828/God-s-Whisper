@@ -1,7 +1,0 @@
-﻿entry_id,book_realm_id,node_tier,annual_new_books,resource_share,challenge_share,rotation_years
-to_qi,realm_qi_refining,C,2.5,0.85,0.15,16.0
-terminal_qi_books,realm_qi_refining,B,0.6,0.7,0.3,20.0
-to_foundation,realm_foundation,B,1.4,0.7,0.3,20.0
-terminal_foundation_books,realm_foundation,A,0.3429,0.45,0.55,35.0
-to_zifu,realm_zifu,A,0.4571,0.45,0.55,35.0
-terminal_zifu_books,realm_zifu,A,0.25,0.2,0.8,64.0

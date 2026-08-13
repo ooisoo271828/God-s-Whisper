@@ -12,6 +12,9 @@ var speed: int = 10
 # 法力（批次7：技能消耗的统一战斗资源）
 var max_mana: int = 20
 var current_mana: int = 20
+# 2026-08-12 战斗留活口机制：昏迷截止 sim tick（0=清醒）。昏迷角色保持 life_state=alive，
+# 但不参与规划/行动（由 character_planning_system 检查跳过），到期苏醒（health 部分恢复）。
+var unconscious_until_sim_tick: int = 0
 var state_version: int = 0
 
 
@@ -35,4 +38,4 @@ func validate(context: String) -> Array[String]:
 
 
 func to_canonical_dict() -> Dictionary:
-	return {"health": health, "injury_severity": injury_severity, "max_hp": max_hp, "current_hp": current_hp, "attack": attack, "defense": defense, "speed": speed, "max_mana": max_mana, "current_mana": current_mana, "state_version": state_version}
+	return {"health": health, "injury_severity": injury_severity, "max_hp": max_hp, "current_hp": current_hp, "attack": attack, "defense": defense, "speed": speed, "max_mana": max_mana, "current_mana": current_mana, "unconscious_until_sim_tick": unconscious_until_sim_tick, "state_version": state_version}

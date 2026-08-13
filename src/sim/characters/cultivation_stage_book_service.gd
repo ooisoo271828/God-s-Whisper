@@ -5,6 +5,7 @@ const QUALIFICATION_COUNT: int = 4
 
 var _technique_by_chapter: Dictionary = {}
 var _chapter_by_technique: Dictionary = {}
+var _all_chapters_by_technique: Dictionary = {}  # 功法 -> [全部 chapter_id]（按章节序），W6 全章掌握判定用
 var _realm_rank: Dictionary = {}
 var _realm_by_rank: Dictionary = {}
 var _path_max_rank: Dictionary = {}
@@ -31,6 +32,9 @@ func _init(catalog: ConfigCatalog = null) -> void:
 		_technique_by_chapter[chapter_id] = technique
 		if not _chapter_by_technique.has(technique_id):
 			_chapter_by_technique[technique_id] = chapter_id
+		if not _all_chapters_by_technique.has(technique_id):
+			_all_chapters_by_technique[technique_id] = []
+		_all_chapters_by_technique[technique_id].append(chapter_id)
 	for row: Dictionary in catalog.get_csv_rows(&"stage_book_pool_entries"):
 		var technique_id := StringName(row["technique_id"])
 		if not _chapter_by_technique.has(technique_id):
@@ -68,20 +72,51 @@ func current_stage_entries(character: Variant) -> Array[Dictionary]:
 	return result
 
 
+# 某章节是否为「本角色当前阶段池缺书」：已掌握全章技术数未达标，且该书章节属于当前阶段池且本人尚未掌握。
+# 用于抢书/交易精确化——只在目标书能推进自身成长阶梯时才视为抢夺/交换目标。
+func is_current_stage_missing(character: Variant, chapter_id: StringName) -> bool:
+	if int(progress(character)["mastered_count"]) >= QUALIFICATION_COUNT:
+		return false
+	if character.cultivation_state.mastered_chapter_ids.has(chapter_id):
+		return false
+	return _is_current_stage_chapter(character, chapter_id)
+
+
+# 章节是否属于角色当前阶段池（任意当前阶段功法的全章之一）。
+func _is_current_stage_chapter(character: Variant, chapter_id: StringName) -> bool:
+	for entry: Dictionary in current_stage_entries(character):
+		if _all_chapters_by_technique.get(StringName(entry["technique_id"]), []).has(chapter_id):
+			return true
+	return false
+
+
+# W6 全章掌握口径：一个功法只有"全部章节都掌握"才算 mastered。
+# 返回的 mastered_count = 当前阶段池中"全章掌握"的功法数；missing_chapter_ids = 每个未全掌
+# 握功法的"下一本未研习章节"（链式顺序：先 1 后 2…，供研习/抢夺/交易目标精确化）。
 func progress(character: Variant) -> Dictionary:
 	var mastered_lookup: Dictionary = {}
 	for chapter_id: StringName in character.cultivation_state.mastered_chapter_ids:
-		var technique: Dictionary = _technique_by_chapter.get(chapter_id, {})
-		if not technique.is_empty():
-			mastered_lookup[StringName(technique["technique_id"])] = true
+		mastered_lookup[chapter_id] = true
+	var seen_tech: Dictionary = {}
 	var mastered: Array[StringName] = []
 	var missing: Array[StringName] = []
 	for entry: Dictionary in current_stage_entries(character):
 		var technique_id := StringName(entry["technique_id"])
-		if mastered_lookup.has(technique_id):
+		if seen_tech.has(technique_id):
+			continue
+		seen_tech[technique_id] = true
+		var chs: Array = _all_chapters_by_technique.get(technique_id, [])
+		var all_mastered := true
+		var next_missing: StringName = &""
+		for ch: StringName in chs:
+			if not mastered_lookup.has(ch):
+				all_mastered = false
+				if next_missing == &"":
+					next_missing = ch
+		if all_mastered:
 			mastered.append(technique_id)
-		else:
-			missing.append(StringName(entry["chapter_id"]))
+		elif next_missing != &"":
+			missing.append(next_missing)
 	return {
 		"next_realm_id": next_realm_id(character),
 		"pool_total": mastered.size() + missing.size(),
@@ -93,14 +128,28 @@ func progress(character: Variant) -> Dictionary:
 
 
 func select_accessible_missing_current_stage_book(world_state: WorldState, character: Variant) -> Dictionary:
+	var mastered_lookup: Dictionary = {}
+	for chapter_id: StringName in character.cultivation_state.mastered_chapter_ids:
+		mastered_lookup[chapter_id] = true
+	var seen_tech: Dictionary = {}
 	for entry: Dictionary in current_stage_entries(character):
-		var chapter_id := StringName(entry["chapter_id"])
-		if character.cultivation_state.mastered_chapter_ids.has(chapter_id):
+		var technique_id := StringName(entry["technique_id"])
+		if seen_tech.has(technique_id):
+			continue
+		seen_tech[technique_id] = true
+		# 取该功法"下一本未研习章节"（链式顺序），作为研习目标
+		var chs: Array = _all_chapters_by_technique.get(technique_id, [])
+		var target: StringName = &""
+		for ch: StringName in chs:
+			if not mastered_lookup.has(ch):
+				target = ch
+				break
+		if target == &"":
 			continue
 		for raw_item: Dictionary in world_state.items.to_canonical_array():
 			var item: Variant = world_state.items.get_item(int(raw_item["runtime_id"]))
-			if _item_available(item) and _item_accessible(world_state, character, item) and item.content_chapter_ids.has(chapter_id):
-				return {"item_runtime_id": item.runtime_id, "chapter_id": chapter_id, "technique_id": entry["technique_id"]}
+			if _item_available(item) and _item_accessible(world_state, character, item) and item.content_chapter_ids.has(target):
+				return {"item_runtime_id": item.runtime_id, "chapter_id": target, "technique_id": technique_id}
 	return {}
 
 
@@ -184,7 +233,7 @@ func _base_has_missing_book(world_state: WorldState, character: Variant, base_id
 
 func _owns_available_core(world_state: WorldState, character: Variant) -> bool:
 	for item: Variant in world_state.items.get_items_owned_by(character.runtime_id):
-		if item.definition_id == &"item_realm_core" and _item_available(item):
+		if String(item.definition_id).begins_with("item_realm_core") and _item_available(item):
 			return true
 	return false
 

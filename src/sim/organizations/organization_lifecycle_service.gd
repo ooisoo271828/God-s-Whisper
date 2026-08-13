@@ -1,24 +1,24 @@
 class_name OrganizationLifecycleService
 extends RefCounted
 
-## #94 宗门覆灭链路——宗门生命周期的唯一权威。
-## 二段因果：濒危(alive_members <= 阈值 或 掌门空悬无人可继) → declining → 宽限期未复苏 → dissolved。
+## 宗门生命周期的唯一权威。
+## 状态机：active ↔ declining → dissolved。declining 为纯状态标记（由"成员≤阈值 或 掌门空缺"派生），无副作用。
 ## 覆灭结算：成员散伙、领地释放、任职终止、任务/预留/上架撤销、宗产化为无主（可被 pickup_item 回收）。
-## 反塌空：活跃宗门数低于下限时，允许持有功法传承的高境界散修在无主格立宗（"rise" 弧的源头）。
+## 立宗（rise 源头）：降低门槛——境界≥练气 + 掌握功法传承 + 身处无主宏格的散修即可立宗，受 MAX_ORGANIZATIONS 上限约束。
 
 const ORGANIZATION_SCRIPT := preload("res://src/sim/state/organizations/organization_state.gd")
 const APPOINTMENT_SCRIPT := preload("res://src/sim/state/organizations/organization_position_appointment_state.gd")
 const ASSET_TRANSFER_SCRIPT := preload("res://src/sim/economy/asset_transfer_service.gd")
 const MINUTES_PER_STANDARD_MONTH: int = 30 * 1440
 
-# 濒危判定：在世成员不超过此数即进入 declining。
-const DECLINE_ALIVE_MEMBER_THRESHOLD: int = 2
-# 宽限期：连续处于 declining 且未复苏满该月数即覆灭。
+# 濒危判定：在世成员不超过此数即进入 declining（仅作状态派生阈值，declining 退回纯标记，无副作用）。
+const DECLINE_ALIVE_MEMBER_THRESHOLD: int = 3
+# 宽限期：连续处于 declining 且未复苏满该月数即覆灭（覆灭清算保留，见 _dissolve）。
 const DECLINE_GRACE_MONTHS: int = 36
 # 复苏阈值：在世成员回到该数以上则脱离 declining。
 const RECOVERY_ALIVE_MEMBER_THRESHOLD: int = 4
-# 活跃宗门数低于此下限时才允许散修立宗，避免宗门数无限膨胀。
-const MIN_ACTIVE_ORGANIZATIONS: int = 3
+# 全球宗门上限（当前版本阶段）：仅当"当前非覆灭宗门数 < 10"且 founder 资格满足才允许立宗。
+const MAX_ORGANIZATIONS: int = 10
 # 立宗门槛：境界 rank（练气=2）。
 const FOUNDING_MIN_REALM_RANK: int = 2
 const FOUNDING_STREAM: StringName = &"organization"  # 复用既有随机流，避免随机快照 schema 变更
@@ -273,17 +273,18 @@ func _release_organization_assets(world_state: WorldState, organization: Variant
 	return released
 
 
-## 反塌空：活跃宗门不足下限时，持有功法传承的高境界散修可在无主格立宗。
+## 立宗（rise 源头）：降低门槛——任何在世散修，只要境界≥练气、认知掌握至少一门功法传承、
+## 且身处一块无主宏格，即可立宗（认领该整块无主宏格）。立宗数受全局上限 MAX_ORGANIZATIONS 约束。
+## 不再要求"物理持书 + 无主格"的苛刻组合，也不依赖全局宗门计数门。
 func _maybe_found_organization(world_state: WorldState) -> Array[Dictionary]:
 	var event_specs: Array[Dictionary] = []
-	var active_count: int = 0
+	var non_dissolved_count: int = 0
 	for organization_runtime_id: int in world_state.organizations.get_runtime_ids():
 		var organization: Variant = world_state.organizations.get_organization(organization_runtime_id)
-		if organization != null and organization.is_operational():
-			active_count += 1
-	if active_count >= MIN_ACTIVE_ORGANIZATIONS:
+		if organization != null and not organization.is_dissolved():
+			non_dissolved_count += 1
+	if non_dissolved_count >= MAX_ORGANIZATIONS:
 		return event_specs
-	var manuals_by_character: Dictionary = _unbound_manuals_by_character(world_state)
 	var founder: Variant = null
 	var founder_key: Array = []
 	for character_runtime_id: int in world_state.characters.get_runtime_ids():
@@ -292,24 +293,24 @@ func _maybe_found_organization(world_state: WorldState) -> Array[Dictionary]:
 			continue
 		if _realm_rank(candidate) < FOUNDING_MIN_REALM_RANK:
 			continue
-		var manuals: Array = manuals_by_character.get(character_runtime_id, [])
-		if manuals.is_empty():
+		# 认知层已掌握至少一门功法传承（"传承认知"），不再要求物理持有 manual item。
+		if candidate.cultivation_state.mastered_chapter_ids.is_empty():
 			continue
 		var cell: Variant = world_state.map_state.get_cell(candidate.cell_runtime_id)
 		if cell == null or cell.owner_organization_runtime_id > 0:
 			continue
 		if world_state.map_state.get_location(candidate.location_runtime_id) == null:
 			continue
-		var key: Array = [_realm_rank(candidate), manuals.size(), -candidate.runtime_id]
+		var key: Array = [_realm_rank(candidate), -candidate.runtime_id]
 		if founder == null or _is_greater_key(key, founder_key):
 			founder = candidate
 			founder_key = key
 	if founder == null:
 		return event_specs
-	return _found_organization(world_state, founder, manuals_by_character.get(founder.runtime_id, []))
+	return _found_organization(world_state, founder)
 
 
-func _found_organization(world_state: WorldState, founder: Variant, manual_item_ids: Array) -> Array[Dictionary]:
+func _found_organization(world_state: WorldState, founder: Variant) -> Array[Dictionary]:
 	var event_specs: Array[Dictionary] = []
 	var organization := ORGANIZATION_SCRIPT.new()
 	organization.runtime_id = world_state.allocate_runtime_id()
@@ -347,22 +348,12 @@ func _found_organization(world_state: WorldState, founder: Variant, manual_item_
 		return event_specs
 	var cell: Variant = world_state.map_state.get_cell(founder.cell_runtime_id)
 	world_state.organizations.claim_unowned_cell(organization.runtime_id, cell, world_state.absolute_sim_tick)
-	var claimed_manual_ids: Array[int] = []
-	for raw_item_id: Variant in manual_item_ids:
-		var item: Variant = world_state.items.get_item(int(raw_item_id))
-		if item == null:
-			continue
-		item.claimant_kind = &"organization"
-		item.claimant_runtime_id = organization.runtime_id
-		claimed_manual_ids.append(item.runtime_id)
-	claimed_manual_ids.sort()
 	founder.decision_state.cognition.add_known_organization(organization.runtime_id)
 	event_specs.append({
 		"actor_ids": [founder.runtime_id],
 		"event_type": &"organization_founded",
 		"payload": {
 			"base_location_runtime_id": organization.base_location_runtime_id,
-			"claimed_manual_item_runtime_ids": claimed_manual_ids,
 			"founder_character_runtime_id": founder.runtime_id,
 			"organization_runtime_id": organization.runtime_id,
 			"territory_cell_runtime_id": founder.cell_runtime_id,
@@ -372,22 +363,6 @@ func _found_organization(world_state: WorldState, founder: Variant, manual_item_
 		"target_ids": [organization.runtime_id, founder.runtime_id],
 	})
 	return event_specs
-
-
-func _unbound_manuals_by_character(world_state: WorldState) -> Dictionary:
-	var result: Dictionary = {}
-	for item_data: Dictionary in world_state.items.to_canonical_array():
-		if StringName(item_data["claimant_kind"]) != &"character":
-			continue
-		if int(item_data["reserved_trade_runtime_id"]) > 0 or int(item_data["reserved_job_runtime_id"]) > 0:
-			continue
-		if (item_data["content_chapter_ids"] as Array).is_empty():
-			continue
-		var holder_runtime_id: int = int(item_data["claimant_runtime_id"])
-		if not result.has(holder_runtime_id):
-			result[holder_runtime_id] = [] as Array[int]
-		(result[holder_runtime_id] as Array[int]).append(int(item_data["runtime_id"]))
-	return result
 
 
 func _alive_member_count(world_state: WorldState, organization: Variant) -> int:

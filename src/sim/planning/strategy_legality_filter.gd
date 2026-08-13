@@ -2,12 +2,14 @@ class_name StrategyLegalityFilter
 extends RefCounted
 
 const STAGE_BOOK_SCRIPT := preload("res://src/sim/characters/cultivation_stage_book_service.gd")
+const MATERIAL_REALM_MAP := preload("res://src/sim/config/material_realm_map.gd")
 
 const SUPPORTED_PLAN_STEP_KINDS: Array[StringName] = [
 	&"cultivate", &"recover", &"mentor", &"socialize", &"inquire", &"organization_support", &"move_explore", &"move_resource",
 	&"gather_resource", &"maintain", &"study",
 	&"attempt_challenge", &"substage_breakthrough", &"realm_breakthrough", &"study_technique", &"move_base",
-	&"move_hunt",
+	&"move_hunt", &"use_lifespan_pill", &"write_technique",
+	&"travel_apply_join", &"travel_recruit", &"travel_attack_array",
 ]
 
 var _chapter_technique: Dictionary = {}  # chapter_id -> {compatible_path_ids, realm_id}
@@ -65,10 +67,10 @@ func filter(world_state: WorldState, character: Variant, candidates: Array[Dicti
 				reason = &"substage_target_invalid"
 			elif character.cultivation_state.progress_to_next_realm < _substage_required(character.cultivation_state.substage_index):
 				reason = &"cultivation_progress_insufficient"
-			elif not _owns_item(world_state, character, &"item_breakthrough_pill"):
-				reason = &"breakthrough_material_missing"
-			elif character.vital_state.health < 60:
-				reason = &"health_insufficient"
+		elif not _owns_item(world_state, character, MATERIAL_REALM_MAP.pill_for_realm(character.realm_definition_id)):
+			reason = &"breakthrough_material_missing"
+		elif character.vital_state.health < 60:
+			reason = &"health_insufficient"
 		elif StringName(candidate["plan_step_kind"]) == &"realm_breakthrough":
 			if character.cultivation_state.substage_index != 3:
 				reason = &"substage_not_late"
@@ -76,15 +78,24 @@ func filter(world_state: WorldState, character: Variant, candidates: Array[Dicti
 				reason = &"realm_progress_insufficient"
 			elif int(_stage_books.progress(character)["mastered_count"]) < STAGE_BOOK_SCRIPT.QUALIFICATION_COUNT:
 				reason = &"current_stage_techniques_insufficient"
-			elif not _owns_item(world_state, character, &"item_realm_core"):
-				reason = &"breakthrough_material_missing"
-			elif character.vital_state.health < 80:
-				reason = &"health_insufficient"
+		elif not _owns_item(world_state, character, MATERIAL_REALM_MAP.core_for_next_realm(MATERIAL_REALM_MAP.next_realm_of(character.realm_definition_id))):
+			reason = &"breakthrough_material_missing"
+		elif character.vital_state.health < 80:
+			reason = &"health_insufficient"
+		elif StringName(candidate["plan_step_kind"]) == &"use_lifespan_pill":
+			# 仅当确实持有寿元丹才合法；CD/加寿上限由评分 gap 自然抑制（不持有则永不入选）。
+			# 服用动作本身零前置资源，故合法性闸门只问"有没有丹"。
+			if not _owns_lifespan_pill(world_state, character):
+				reason = &"lifespan_pill_not_owned"
 		elif StringName(candidate["plan_step_kind"]) == &"study_technique":
 			if not _has_active_study_job(character) and not _has_studyable_technique(world_state, character):
 				reason = &"no_studyable_technique_available"
 			else:
 				growth_ladder_blocked = _is_growth_ladder_blocked(world_state, character)
+		elif StringName(candidate["plan_step_kind"]) == &"write_technique":
+			# 抄录（传布）：须已掌握≥1 当前阶段章，才有可传抄的内容；未掌握则无书可抄。
+			if int(_stage_books.progress(character)["mastered_count"]) < 1:
+				reason = &"no_mastered_current_stage_technique"
 		elif StringName(candidate["plan_step_kind"]) == &"move_base":
 			if _at_org_base(world_state, character):
 				reason = &"already_at_org_base"
@@ -134,9 +145,11 @@ func _has_active_study_job(character: Variant) -> bool:
 
 
 func _has_studyable_technique(world_state: WorldState, character: Variant) -> bool:
-	# 人物可物理访问、本道途兼容、境界可达且未掌握的功法书章节。
+	# 四把尺拍板①·破 P3 错书死循环：只认「当前阶段书」(select_accessible_missing_current_stage_book)，
+	# 不再接受任意兼容章节。这样研习只会实装当前阶段书，掌握数(阶段池)与突破门槛口径对齐，
+	# 角色不会陷入"反复研读与阶梯无关的书、掌握数永不增长"的死循环。
 	if _stage_books != null:
-		return not _stage_books.select_accessible_missing_compatible_book(world_state, character).is_empty()
+		return not _stage_books.select_accessible_missing_current_stage_book(world_state, character).is_empty()
 	if _chapter_technique.is_empty():
 		return false
 	for raw_item: Dictionary in world_state.items.to_canonical_array():
@@ -204,6 +217,15 @@ func _owns_item(world_state: WorldState, character: Variant, definition_id: Stri
 		return false
 	for item: Variant in world_state.items.get_items_owned_by(character.runtime_id):
 		if item.definition_id == definition_id:
+			return true
+	return false
+
+
+func _owns_lifespan_pill(world_state: WorldState, character: Variant) -> bool:
+	if world_state == null or world_state.items == null:
+		return false
+	for item: Variant in world_state.items.get_items_owned_by(character.runtime_id):
+		if String(item.definition_id).begins_with("item_lifespan_pill_"):
 			return true
 	return false
 

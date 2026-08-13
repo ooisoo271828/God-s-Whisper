@@ -3868,12 +3868,6 @@
   ],
   "initial_items": [
     {
-      "item_instance_id": "item_taiheng_foundation_manual_instance",
-      "item_definition_id": "item_foundation_manual_taixu",
-      "location_id": "location_cell_x2_y0_anchor",
-      "quantity": 1
-    },
-    {
       "item_instance_id": "item_chixiao_formation_core_instance",
       "item_definition_id": "item_formation_core",
       "location_id": "location_chixiao_fort",
@@ -3928,12 +3922,12 @@
       "manager_position_id": "position_sect_leader",
       "initial_reports": [
         {
-          "report_id": "report_taiheng_manual_outpost",
-          "domain_id": "resource_logistics",
+          "report_id": "report_taiheng_initial_status",
+          "domain_id": "internal_governance",
           "reporter_character_id": "character_shen_hengyue",
-          "subject_kind": "item",
-          "subject_id": "item_taiheng_foundation_manual_instance",
-          "fact_summary_code": "important_item_at_outpost",
+          "subject_kind": "organization",
+          "subject_id": "organization_taiheng",
+          "fact_summary_code": "initial_organization_status",
           "created_sim_tick": 0,
           "delivered_sim_tick": 0,
           "expires_sim_tick": 5271840
@@ -5241,6 +5235,586 @@
         "initial_goal_type_id": "goal_type_support_juniors",
         "next_life_review_year_index": 10,
         "next_life_review_month_sequence": 3
+      }
+    },
+    {
+      "character_id": "character_gu_changfeng_ext1",
+      "display_name": "顾长风·游1",
+      "birth_year_offset": -166,
+      "birth_lunar_month": 7,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 12,
+      "path_id": "path_taixu_sword",
+      "realm_id": "realm_zifu",
+      "life_state": "alive",
+      "cell_id": "cell_x0_y0",
+      "location_id": "location_cell_x0_y0_tavern",
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 28,
+          "ambition": 63,
+          "time_preference": 78,
+          "promise_keeping": 65,
+          "harm_attitude": 52,
+          "suspicion": 50,
+          "sociability": 50
+        },
+        "life_axis_id": "life_axis_support_juniors",
+        "initial_goal_type_id": "goal_type_advance_cultivation",
+        "next_life_review_year_index": 2,
+        "next_life_review_month_sequence": 5
+      }
+    },
+    {
+      "character_id": "character_luo_jingchen_ext2",
+      "display_name": "罗景辰·游2",
+      "birth_year_offset": -54,
+      "birth_lunar_month": 9,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 6,
+      "path_id": "path_taixu_sword",
+      "realm_id": "realm_qi_refining",
+      "life_state": "alive",
+      "cell_id": "cell_x1_y0",
+      "location_id": "location_cell_x1_y0_tavern",
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 27,
+          "ambition": 45,
+          "time_preference": 56,
+          "promise_keeping": 26,
+          "harm_attitude": 65,
+          "suspicion": 52,
+          "sociability": 50
+        },
+        "life_axis_id": "life_axis_self_ascension",
+        "initial_goal_type_id": "goal_type_advance_cultivation",
+        "next_life_review_year_index": 1,
+        "next_life_review_month_sequence": 11
+      }
+    },
+    {
+      "character_id": "character_han_song_ext3",
+      "display_name": "韩嵩·游3",
+      "birth_year_offset": -100,
+      "birth_lunar_month": 5,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 20,
+      "path_id": "path_taixu_sword",
+      "realm_id": "realm_foundation",
+      "life_state": "alive",
+      "cell_id": "cell_x2_y0",
+      "location_id": "location_cell_x2_y0_tavern",
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 48,
+          "ambition": 27,
+          "time_preference": 73,
+          "promise_keeping": 48,
+          "harm_attitude": 76,
+          "suspicion": 76,
+          "sociability": 50
+        },
+        "life_axis_id": "life_axis_preserve_stability",
+        "initial_goal_type_id": "goal_type_advance_cultivation",
+        "next_life_review_year_index": 7,
+        "next_life_review_month_sequence": 12
+      }
+    },
+    {
+      "character_id": "character_zhao_yanshi_ext4",
+      "display_name": "赵岩石·游4",
+      "birth_year_offset": -99,
+      "birth_lunar_month": 11,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 3,
+      "path_id": "path_xuanyue_body",
+      "realm_id": "realm_foundation",
+      "life_state": "alive",
+      "cell_id": "cell_x3_y0",
+      "location_id": "location_cell_x3_y0_tavern",
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 25,
+          "ambition": 25,
+          "time_preference": 31,
+          "promise_keeping": 25,
+          "harm_attitude": 72,
+          "suspicion": 36,
+          "sociability": 50
+        },
+        "life_axis_id": "life_axis_preserve_stability",
+        "initial_goal_type_id": "goal_type_advance_cultivation",
+        "next_life_review_year_index": 2,
+        "next_life_review_month_sequence": 8
+      }
+    },
+    {
+      "character_id": "character_lin_qingya_ext5",
+      "display_name": "林清崖·游5",
+      "birth_year_offset": -58,
+      "birth_lunar_month": 2,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 15,
+      "path_id": "path_taixu_sword",
+      "realm_id": "realm_qi_refining",
+      "life_state": "alive",
+      "cell_id": "cell_x4_y0",
+      "location_id": "location_cell_x4_y0_tavern",
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 60,
+          "ambition": 55,
+          "time_preference": 37,
+          "promise_keeping": 79,
+          "harm_attitude": 41,
+          "suspicion": 54,
+          "sociability": 50
+        },
+        "life_axis_id": "life_axis_self_ascension",
+        "initial_goal_type_id": "goal_type_advance_cultivation",
+        "next_life_review_year_index": 2,
+        "next_life_review_month_sequence": 9
+      }
+    },
+    {
+      "character_id": "character_qin_muyan_ext6",
+      "display_name": "秦暮岩·游6",
+      "birth_year_offset": -57,
+      "birth_lunar_month": 8,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 22,
+      "path_id": "path_taixu_sword",
+      "realm_id": "realm_qi_refining",
+      "life_state": "alive",
+      "cell_id": "cell_x5_y0",
+      "location_id": "location_cell_x5_y0_tavern",
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 25,
+          "ambition": 56,
+          "time_preference": 27,
+          "promise_keeping": 74,
+          "harm_attitude": 27,
+          "suspicion": 76,
+          "sociability": 50
+        },
+        "life_axis_id": "life_axis_self_ascension",
+        "initial_goal_type_id": "goal_type_advance_cultivation",
+        "next_life_review_year_index": 5,
+        "next_life_review_month_sequence": 11
+      }
+    },
+    {
+      "character_id": "character_xie_gang_ext7",
+      "display_name": "谢罡·游7",
+      "birth_year_offset": -73,
+      "birth_lunar_month": 4,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 9,
+      "path_id": "path_xuanyue_body",
+      "realm_id": "realm_qi_refining",
+      "life_state": "alive",
+      "cell_id": "cell_x6_y0",
+      "location_id": "location_cell_x6_y0_tavern",
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 50,
+          "ambition": 69,
+          "time_preference": 42,
+          "promise_keeping": 25,
+          "harm_attitude": 32,
+          "suspicion": 32,
+          "sociability": 50
+        },
+        "life_axis_id": "life_axis_self_ascension",
+        "initial_goal_type_id": "goal_type_advance_cultivation",
+        "next_life_review_year_index": 8,
+        "next_life_review_month_sequence": 8
+      }
+    },
+    {
+      "character_id": "character_duan_feihe_ext8",
+      "display_name": "段飞鹤·游8",
+      "birth_year_offset": -59,
+      "birth_lunar_month": 10,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 17,
+      "path_id": "path_xuanyue_body",
+      "realm_id": "realm_qi_refining",
+      "life_state": "alive",
+      "cell_id": "cell_x7_y0",
+      "location_id": "location_cell_x7_y0_tavern",
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 41,
+          "ambition": 44,
+          "time_preference": 28,
+          "promise_keeping": 55,
+          "harm_attitude": 32,
+          "suspicion": 37,
+          "sociability": 50
+        },
+        "life_axis_id": "life_axis_self_ascension",
+        "initial_goal_type_id": "goal_type_advance_cultivation",
+        "next_life_review_year_index": 8,
+        "next_life_review_month_sequence": 9
+      }
+    },
+    {
+      "character_id": "character_ye_zhiming_ext9",
+      "display_name": "叶知明·游9",
+      "birth_year_offset": -49,
+      "birth_lunar_month": 6,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 11,
+      "path_id": "path_taixu_sword",
+      "realm_id": "realm_fetal_breath",
+      "life_state": "alive",
+      "cell_id": "cell_x0_y1",
+      "location_id": "location_cell_x0_y1_tavern",
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 77,
+          "ambition": 80,
+          "time_preference": 48,
+          "promise_keeping": 55,
+          "harm_attitude": 23,
+          "suspicion": 35,
+          "sociability": 50
+        },
+        "life_axis_id": "life_axis_self_ascension",
+        "initial_goal_type_id": "goal_type_advance_cultivation",
+        "next_life_review_year_index": 6,
+        "next_life_review_month_sequence": 12
+      }
+    },
+    {
+      "character_id": "character_tang_an_ext10",
+      "display_name": "唐安·游10",
+      "birth_year_offset": -48,
+      "birth_lunar_month": 12,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 5,
+      "path_id": "path_xuanyue_body",
+      "realm_id": "realm_fetal_breath",
+      "life_state": "alive",
+      "cell_id": "cell_x1_y1",
+      "location_id": "location_cell_x1_y1_tavern",
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 22,
+          "ambition": 33,
+          "time_preference": 31,
+          "promise_keeping": 41,
+          "harm_attitude": 57,
+          "suspicion": 50,
+          "sociability": 50
+        },
+        "life_axis_id": "life_axis_self_ascension",
+        "initial_goal_type_id": "goal_type_advance_cultivation",
+        "next_life_review_year_index": 8,
+        "next_life_review_month_sequence": 6
+      }
+    },
+    {
+      "character_id": "character_mu_lingzhi_ext11",
+      "display_name": "穆灵芝·游11",
+      "birth_year_offset": -79,
+      "birth_lunar_month": 4,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 21,
+      "path_id": "path_qingmu_vitality",
+      "realm_id": "realm_qi_refining",
+      "life_state": "alive",
+      "cell_id": "cell_x2_y1",
+      "location_id": "location_cell_x2_y1_tavern",
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 48,
+          "ambition": 71,
+          "time_preference": 51,
+          "promise_keeping": 44,
+          "harm_attitude": 58,
+          "suspicion": 39,
+          "sociability": 50
+        },
+        "life_axis_id": "life_axis_self_ascension",
+        "initial_goal_type_id": "goal_type_explore_world",
+        "next_life_review_year_index": 8,
+        "next_life_review_month_sequence": 3
+      }
+    },
+    {
+      "character_id": "character_wen_sucheng_ext12",
+      "display_name": "温素成·游12",
+      "birth_year_offset": -77,
+      "birth_lunar_month": 10,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 7,
+      "path_id": "path_qingmu_vitality",
+      "realm_id": "realm_qi_refining",
+      "life_state": "alive",
+      "cell_id": "cell_x3_y1",
+      "location_id": "location_cell_x3_y1_tavern",
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 36,
+          "ambition": 39,
+          "time_preference": 45,
+          "promise_keeping": 78,
+          "harm_attitude": 34,
+          "suspicion": 42,
+          "sociability": 50
+        },
+        "life_axis_id": "life_axis_self_ascension",
+        "initial_goal_type_id": "goal_type_explore_world",
+        "next_life_review_year_index": 6,
+        "next_life_review_month_sequence": 9
+      }
+    },
+    {
+      "character_id": "character_ning_caowei_ext13",
+      "display_name": "宁草微·游13",
+      "birth_year_offset": -72,
+      "birth_lunar_month": 1,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 25,
+      "path_id": "path_qingmu_vitality",
+      "realm_id": "realm_qi_refining",
+      "life_state": "alive",
+      "cell_id": "cell_x4_y1",
+      "location_id": "location_cell_x4_y1_tavern",
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 54,
+          "ambition": 23,
+          "time_preference": 45,
+          "promise_keeping": 43,
+          "harm_attitude": 67,
+          "suspicion": 27,
+          "sociability": 50
+        },
+        "life_axis_id": "life_axis_preserve_stability",
+        "initial_goal_type_id": "goal_type_explore_world",
+        "next_life_review_year_index": 4,
+        "next_life_review_month_sequence": 9
+      }
+    },
+    {
+      "character_id": "character_bai_xiaoman_ext14",
+      "display_name": "白小满·游14",
+      "birth_year_offset": -62,
+      "birth_lunar_month": 7,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 16,
+      "path_id": "path_qingmu_vitality",
+      "realm_id": "realm_fetal_breath",
+      "life_state": "alive",
+      "cell_id": "cell_x5_y1",
+      "location_id": "location_cell_x5_y1_tavern",
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 36,
+          "ambition": 34,
+          "time_preference": 45,
+          "promise_keeping": 31,
+          "harm_attitude": 78,
+          "suspicion": 36,
+          "sociability": 50
+        },
+        "life_axis_id": "life_axis_self_ascension",
+        "initial_goal_type_id": "goal_type_explore_world",
+        "next_life_review_year_index": 7,
+        "next_life_review_month_sequence": 10
+      }
+    },
+    {
+      "character_id": "character_he_yuan_ext15",
+      "display_name": "何远·游15",
+      "birth_year_offset": -62,
+      "birth_lunar_month": 11,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 8,
+      "path_id": "path_qingmu_vitality",
+      "realm_id": "realm_fetal_breath",
+      "life_state": "alive",
+      "cell_id": "cell_x6_y1",
+      "location_id": "location_cell_x6_y1_tavern",
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 24,
+          "ambition": 50,
+          "time_preference": 74,
+          "promise_keeping": 28,
+          "harm_attitude": 60,
+          "suspicion": 26,
+          "sociability": 50
+        },
+        "life_axis_id": "life_axis_self_ascension",
+        "initial_goal_type_id": "goal_type_explore_world",
+        "next_life_review_year_index": 7,
+        "next_life_review_month_sequence": 12
+      }
+    },
+    {
+      "character_id": "character_fang_chilie_ext16",
+      "display_name": "方赤烈·游16",
+      "birth_year_offset": -130,
+      "birth_lunar_month": 12,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 19,
+      "path_id": "path_chixiao_fire",
+      "realm_id": "realm_foundation",
+      "life_state": "alive",
+      "cell_id": "cell_x7_y1",
+      "location_id": "location_cell_x7_y1_tavern",
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 27,
+          "ambition": 44,
+          "time_preference": 33,
+          "promise_keeping": 73,
+          "harm_attitude": 21,
+          "suspicion": 51,
+          "sociability": 50
+        },
+        "life_axis_id": "life_axis_self_ascension",
+        "initial_goal_type_id": "goal_type_preserve_stable_life",
+        "next_life_review_year_index": 4,
+        "next_life_review_month_sequence": 3
+      }
+    },
+    {
+      "character_id": "character_lu_yan_ext17",
+      "display_name": "陆焰·游17",
+      "birth_year_offset": -95,
+      "birth_lunar_month": 9,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 23,
+      "path_id": "path_chixiao_fire",
+      "realm_id": "realm_qi_refining",
+      "life_state": "alive",
+      "cell_id": "cell_x0_y2",
+      "location_id": "location_cell_x0_y2_tavern",
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 27,
+          "ambition": 42,
+          "time_preference": 45,
+          "promise_keeping": 34,
+          "harm_attitude": 58,
+          "suspicion": 68,
+          "sociability": 50
+        },
+        "life_axis_id": "life_axis_self_ascension",
+        "initial_goal_type_id": "goal_type_preserve_stable_life",
+        "next_life_review_year_index": 2,
+        "next_life_review_month_sequence": 11
+      }
+    },
+    {
+      "character_id": "character_shi_zheng_ext18",
+      "display_name": "石铮·游18",
+      "birth_year_offset": -85,
+      "birth_lunar_month": 5,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 10,
+      "path_id": "path_chixiao_fire",
+      "realm_id": "realm_qi_refining",
+      "life_state": "alive",
+      "cell_id": "cell_x1_y2",
+      "location_id": "location_cell_x1_y2_tavern",
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 80,
+          "ambition": 22,
+          "time_preference": 40,
+          "promise_keeping": 40,
+          "harm_attitude": 79,
+          "suspicion": 25,
+          "sociability": 50
+        },
+        "life_axis_id": "life_axis_preserve_stability",
+        "initial_goal_type_id": "goal_type_preserve_stable_life",
+        "next_life_review_year_index": 9,
+        "next_life_review_month_sequence": 7
+      }
+    },
+    {
+      "character_id": "character_gao_huo_ext19",
+      "display_name": "高火·游19",
+      "birth_year_offset": -76,
+      "birth_lunar_month": 1,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 17,
+      "path_id": "path_chixiao_fire",
+      "realm_id": "realm_fetal_breath",
+      "life_state": "alive",
+      "cell_id": "cell_x2_y2",
+      "location_id": "location_cell_x2_y2_tavern",
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 49,
+          "ambition": 69,
+          "time_preference": 32,
+          "promise_keeping": 21,
+          "harm_attitude": 54,
+          "suspicion": 78,
+          "sociability": 50
+        },
+        "life_axis_id": "life_axis_self_ascension",
+        "initial_goal_type_id": "goal_type_strengthen_organization",
+        "next_life_review_year_index": 5,
+        "next_life_review_month_sequence": 11
+      }
+    },
+    {
+      "character_id": "character_meng_lian_ext20",
+      "display_name": "孟炼·游20",
+      "birth_year_offset": -76,
+      "birth_lunar_month": 8,
+      "birth_is_leap_month": false,
+      "birth_lunar_day": 3,
+      "path_id": "path_chixiao_fire",
+      "realm_id": "realm_fetal_breath",
+      "life_state": "alive",
+      "cell_id": "cell_x3_y2",
+      "location_id": "location_cell_x3_y2_tavern",
+      "is_focus_character": false,
+      "decision_profile": {
+        "personality_base": {
+          "risk_taking": 37,
+          "ambition": 74,
+          "time_preference": 50,
+          "promise_keeping": 72,
+          "harm_attitude": 55,
+          "suspicion": 29,
+          "sociability": 50
+        },
+        "life_axis_id": "life_axis_self_ascension",
+        "initial_goal_type_id": "goal_type_strengthen_organization",
+        "next_life_review_year_index": 6,
+        "next_life_review_month_sequence": 4
       }
     }
   ]

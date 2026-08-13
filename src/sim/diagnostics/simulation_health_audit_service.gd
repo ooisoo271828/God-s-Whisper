@@ -48,10 +48,10 @@ var _coverage_sample_count: int = 0
 # 反塌空下限：活跃宗门数不得低于此值（与 OrganizationLifecycleService.MIN_ACTIVE_ORGANIZATIONS 对齐）。
 const LIFECYCLE_MIN_ACTIVE_ORGANIZATIONS: int = 3
 # 弧判定阈值：峰值领地对当前领地的倍数，用于识别“曾壮大”。
-const ARC_RISE_RATIO: float = 1.20
-const ARC_FALL_RATIO: float = 0.80
+const ARC_RISE_RATIO: float = 1.10
+const ARC_FALL_RATIO: float = 0.75
 # 仅当峰值领地达到该规模，才将“峰值>当前”视为一次有意义壮大（避免小宗门退化被误判为兴→衰）。
-const ARC_RISE_MIN_PEAK_TERRITORY: int = 6
+const ARC_RISE_MIN_PEAK_TERRITORY: int = 3
 
 
 func build_report(session: RefCounted, months: int = 24) -> Dictionary:

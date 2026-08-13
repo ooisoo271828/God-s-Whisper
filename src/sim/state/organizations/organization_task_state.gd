@@ -21,6 +21,7 @@ var publisher_appointment_runtime_id: int = 0
 var permission_basis_ids: Array[StringName] = []
 var objective_code: StringName = &""
 var target_item_runtime_id: int = 0
+var target_character_runtime_id: int = 0
 var source_location_runtime_id: int = 0
 var target_location_runtime_id: int = 0
 var target_cell_runtime_id: int = 0
@@ -62,8 +63,13 @@ func validate(context: String) -> Array[String]:
 		errors.append("%s任务发布方式或范围非法。" % context)
 	if publisher_character_runtime_id <= 0 or publisher_appointment_runtime_id <= 0 or permission_basis_ids.is_empty():
 		errors.append("%s任务必须引用真实发布者、任职和权限。" % context)
-	if target_item_runtime_id <= 0 or source_location_runtime_id <= 0 or target_location_runtime_id <= 0:
-		errors.append("%s任务必须引用真实目标物品和起止地点。" % context)
+	# 招募任务（recruit_disciple）无物品预留，改为要求目标散修与起止地点。
+	if task_type == &"recruit_disciple":
+		if target_character_runtime_id <= 0 or source_location_runtime_id <= 0 or target_location_runtime_id <= 0:
+			errors.append("%s招募任务必须引用真实目标散修与起止地点。" % context)
+	else:
+		if target_item_runtime_id <= 0 or source_location_runtime_id <= 0 or target_location_runtime_id <= 0:
+			errors.append("%s任务必须引用真实目标物品和起止地点。" % context)
 	if task_type == &"territory_establishment" and target_cell_runtime_id <= 0:
 		errors.append("%s领地建立任务必须引用目标格。" % context)
 	if authorized_reservation_runtime_ids.is_empty() or participant_slot_runtime_ids.is_empty() or required_slot_count <= 0:
@@ -127,4 +133,5 @@ func to_canonical_dict() -> Dictionary:
 		"task_type": String(task_type),
 		"template_id": String(template_id),
 		"token_reward": token_reward,
+		"target_character_runtime_id": target_character_runtime_id,
 	}

@@ -36,6 +36,8 @@ var traces: Variant  # PerceptibleTraceCollection（批次5 / 5E 可感知点）
 var combat_enabled: bool = false  # 默认关闭；真实模拟入口（SimulationSession）开启，固定场景测试保持关闭
 var hatred_entries: Array[Dictionary] = []  # 复仇仇恨表 {hater_runtime_id, target_runtime_id, established_sim_tick, reason}
 var pending_divine_commands: Array[DC] = []  # 月报后窗口提交、下月 start_month 时应用的神灵干预命令队列
+var territory_wars: Dictionary = {}  # 领地争夺战运行时态（按 cell_runtime_id 索引）；不入 data_manifest 契约
+var territory_protection_until: Dictionary = {}  # 领地保护期（按 cell_runtime_id → tick）
 
 var absolute_sim_tick: int:
 	get:

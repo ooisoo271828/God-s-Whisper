@@ -7,8 +7,6 @@ const GOAL_SCRIPT := preload("res://src/sim/state/characters/long_term_goal_stat
 const COGNITION_SEEDING := preload("res://src/sim/characters/cognition_seeding_service.gd")
 const REALM_CATALOG_KNOWLEDGE_SCRIPT := preload("res://src/sim/characters/realm_catalog_knowledge_service.gd")
 const STREAM: StringName = &"population_recruitment"
-# #94：将死宗门（declining）的缺口得分权重，由常态 10000 降至此值，削弱补员托底使其可自然覆灭。
-const DECLINING_GAP_WEIGHT: int = 500
 const MINUTES_PER_YEAR: int = 365 * 1440
 const RECRUIT_REALM_LIFESPAN_YEARS: int = 55
 const SURNAMES: Array[String] = ["顾", "江", "林", "陆", "宁", "沈", "苏", "唐", "温", "叶", "云", "赵"]
@@ -106,7 +104,7 @@ func settle_due_batches(world_state: WorldState) -> Dictionary:
 func _settle_batch(world_state: WorldState, batch_year: int) -> Dictionary:
 	var alive_before: int = _alive_population(world_state)
 	var band: String = _population_band(alive_before)
-	# 动态补齐：按“目标人口 − 当前在世人口”的缺口，补齐其千分数；濒危时保底。
+	# 动态补齐：按"目标人口 − 当前在世人口"的缺口，补齐其千分数；濒危时保底。
 	var target: int = int(_rule["population_target"])
 	var deficit: int = maxi(0, target - alive_before)
 	var permille: int = int(_rule["deficit_fill_permille"])
@@ -117,28 +115,16 @@ func _settle_batch(world_state: WorldState, batch_year: int) -> Dictionary:
 	newcomer_count = maxi(0, newcomer_count)
 	var event_specs: Array[Dictionary] = []
 	var created_ids: Array[int] = []
-	var reviews_by_organization: Dictionary = _build_organization_reviews(world_state, batch_year)
+	# 2026-08-12 重构（1.7 + 1.2）：新投胎人口全部以散修身份进入世界（organization_runtime_id=0）；
+	# 入宗走自愿申请/被招募路径（1.8），系统不再按分数把新人硬分配给宗门。
 	for sequence: int in range(newcomer_count):
-		var opportunity: Dictionary = _select_organization_opportunity(world_state, reviews_by_organization)
-		var path_id: StringName = _random_path(world_state) if opportunity.is_empty() else StringName(opportunity["path_id"])
-		var organization: Variant = world_state.organizations.get_organization(int(opportunity.get("organization_runtime_id", 0)))
-		var location: Variant = _entry_location(world_state, organization)
-		var character: Variant = _create_character(world_state, batch_year, sequence, path_id, organization, location)
+		var path_id: StringName = _random_path(world_state)
+		var location: Variant = _entry_location(world_state)
+		var character: Variant = _create_character(world_state, batch_year, sequence, path_id, location)
 		created_ids.append(character.runtime_id)
 		event_specs.append(_event(&"newcomer_entered_world", &"newcomer_generated", character, {
 			"absolute_year": batch_year, "age_years": batch_year - character.birth_year, "path_definition_id": String(path_id),
 		}))
-		if organization != null:
-			_apply_organization_admission(world_state, character, organization, opportunity, reviews_by_organization)
-			event_specs.append(_event(&"newcomer_joined_organization", &"organization_admission_approved", character, {
-				"absolute_year": batch_year, "manager_character_runtime_id": organization.manager_character_runtime_id, "organization_runtime_id": organization.runtime_id,
-			}))
-			event_specs.append(_event(&"technique_inheritance_assigned", &"physical_manual_access_assigned", character, {
-				"chapter_id": String(character.cultivation_state.assigned_inheritance_chapter_id), "item_runtime_id": character.cultivation_state.assigned_inheritance_item_runtime_id, "organization_runtime_id": organization.runtime_id,
-			}))
-	for organization_runtime_id: int in world_state.organizations.get_runtime_ids():
-		var organization: Variant = world_state.organizations.get_organization(organization_runtime_id)
-		organization.last_recruitment_review = Dictionary(reviews_by_organization.get(organization_runtime_id, {})).duplicate(true)
 	event_specs.append({
 		"actor_ids": created_ids.duplicate(), "event_type": &"recruitment_batch_completed",
 		"payload": {"absolute_year": batch_year, "alive_population_before": alive_before, "created_character_runtime_ids": created_ids.duplicate(), "population_band": band},
@@ -147,68 +133,13 @@ func _settle_batch(world_state: WorldState, batch_year: int) -> Dictionary:
 	return {"event_specs": event_specs, "created_character_runtime_ids": created_ids}
 
 
-func _build_organization_reviews(world_state: WorldState, batch_year: int) -> Dictionary:
-	var result: Dictionary = {}
-	for organization_runtime_id: int in world_state.organizations.get_runtime_ids():
-		var organization: Variant = world_state.organizations.get_organization(organization_runtime_id)
-		var manager: Variant = world_state.characters.get_character(organization.manager_character_runtime_id)
-		var alive_members: int = _alive_organization_members(world_state, organization)
-		var opportunities: Array[Dictionary] = _manual_opportunities(world_state, organization)
-		var reasons: Array[String] = []
-		if manager == null or manager.life_state != &"alive": reasons.append("manager_unavailable")
-		if alive_members >= int(_rule["organization_target_alive_members"]): reasons.append("alive_member_target_reached")
-		if int(organization.resources.get("immortal_rice_units", 0)) < int(_rule["onboarding_rice_cost"]) or int(organization.resources.get("immortal_qi_units", 0)) < int(_rule["onboarding_qi_cost"]): reasons.append("onboarding_resources_insufficient")
-		if opportunities.is_empty(): reasons.append("no_physical_technique_inheritance")
-		result[organization_runtime_id] = {
-			"accepted_character_runtime_ids": [] as Array[int], "alive_member_count": alive_members, "batch_absolute_year": batch_year,
-			"eligible": reasons.is_empty(), "manager_character_runtime_id": organization.manager_character_runtime_id,
-			"manual_opportunities": opportunities, "organization_runtime_id": organization.runtime_id, "rejection_reasons": reasons,
-		}
-	return result
+# 2026-08-12 重构（1.7 + 1.2）：废除"按分数把新人分配给宗门"整套逻辑——
+#   _build_organization_reviews / _select_organization_opportunity / _apply_organization_admission /
+#   _manual_opportunities / _alive_organization_members 全部删除。
+# 新人进入世界全为散修（organization_runtime_id=0），入宗走 1.8 自愿申请/被招募路径。
 
 
-func _select_organization_opportunity(world_state: WorldState, reviews: Dictionary) -> Dictionary:
-	var candidates: Array[Dictionary] = []
-	for organization_runtime_id: int in world_state.organizations.get_runtime_ids():
-		var review: Dictionary = reviews[organization_runtime_id]
-		if not bool(review["eligible"]): continue
-		var organization: Variant = world_state.organizations.get_organization(organization_runtime_id)
-		var gap: int = int(_rule["organization_target_alive_members"]) - int(review["alive_member_count"])
-		# #94：将死宗门（已进入 declining）的缺口吸引力大幅削弱，使其不再被补员无限托住，
-		# 从而能自然走完“濒危 → 覆灭”弧线；残余权重仅保留微弱梯度，避免并列退化。
-		var gap_weight: int = DECLINING_GAP_WEIGHT if organization.lifecycle_status == &"declining" else 10000
-		for opportunity: Dictionary in review["manual_opportunities"]:
-			var candidate := opportunity.duplicate(true)
-			candidate["organization_runtime_id"] = organization.runtime_id
-			candidate["score"] = gap * gap_weight + organization.territory_cell_runtime_ids.size() * 100 + int(organization.resources.get("immortal_qi_units", 0)) + int(organization.resources.get("immortal_rice_units", 0))
-			candidates.append(candidate)
-	candidates.sort_custom(func(left: Dictionary, right: Dictionary) -> bool:
-		if int(left["score"]) != int(right["score"]): return int(left["score"]) > int(right["score"])
-		if int(left["organization_runtime_id"]) != int(right["organization_runtime_id"]): return int(left["organization_runtime_id"]) < int(right["organization_runtime_id"])
-		return int(left["item_runtime_id"]) < int(right["item_runtime_id"])
-	)
-	return {} if candidates.is_empty() else candidates[0]
-
-
-func _apply_organization_admission(world_state: WorldState, character: Variant, organization: Variant, opportunity: Dictionary, reviews: Dictionary) -> void:
-	organization.resources["immortal_rice_units"] = int(organization.resources.get("immortal_rice_units", 0)) - int(_rule["onboarding_rice_cost"])
-	organization.resources["immortal_qi_units"] = int(organization.resources.get("immortal_qi_units", 0)) - int(_rule["onboarding_qi_cost"])
-	organization.member_character_runtime_ids.append(character.runtime_id)
-	organization.member_character_runtime_ids.sort()
-	character.organization_runtime_id = organization.runtime_id
-	character.cultivation_state.assigned_inheritance_item_runtime_id = int(opportunity["item_runtime_id"])
-	character.cultivation_state.assigned_inheritance_chapter_id = StringName(opportunity["chapter_id"])
-	character.cultivation_state.inheritance_assigned_sim_tick = world_state.absolute_sim_tick
-	character.decision_state.cognition.add_known_organization(organization.runtime_id)
-	character.decision_state.cognition.add_known_character(organization.manager_character_runtime_id)
-	var review: Dictionary = reviews[organization.runtime_id]
-	(review["accepted_character_runtime_ids"] as Array[int]).append(character.runtime_id)
-	review["alive_member_count"] = int(review["alive_member_count"]) + 1
-	if int(review["alive_member_count"]) >= int(_rule["organization_target_alive_members"]): review["eligible"] = false
-	if int(organization.resources.get("immortal_rice_units", 0)) < int(_rule["onboarding_rice_cost"]) or int(organization.resources.get("immortal_qi_units", 0)) < int(_rule["onboarding_qi_cost"]): review["eligible"] = false
-
-
-func _create_character(world_state: WorldState, batch_year: int, sequence: int, path_id: StringName, organization: Variant, location: Variant) -> Variant:
+func _create_character(world_state: WorldState, batch_year: int, sequence: int, path_id: StringName, location: Variant) -> Variant:
 	var character := CHARACTER_SCRIPT.new()
 	character.runtime_id = world_state.allocate_runtime_id()
 	character.definition_id = StringName("character_recruit_%d_%d_%d" % [batch_year, sequence + 1, character.runtime_id])
@@ -218,7 +149,8 @@ func _create_character(world_state: WorldState, batch_year: int, sequence: int, 
 	character.birth_month = 1; character.birth_day = 1
 	character.path_definition_id = path_id; character.realm_definition_id = &"realm_fetal_breath"
 	character.location_runtime_id = location.runtime_id; character.cell_runtime_id = location.cell_runtime_id
-	character.organization_runtime_id = 0 if organization == null else organization.runtime_id
+	# 新投胎人口一律散修（无宗门）。
+	character.organization_runtime_id = 0
 	character.cultivation_state.remaining_lifespan_sim_ticks = maxi(5, RECRUIT_REALM_LIFESPAN_YEARS - age) * MINUTES_PER_YEAR
 	character.cultivation_state.last_lifespan_settled_sim_tick = world_state.absolute_sim_tick
 	character.livelihood_state.basic_resource_units = 3
@@ -228,7 +160,7 @@ func _create_character(world_state: WorldState, batch_year: int, sequence: int, 
 	for key: String in ["risk_taking", "ambition", "time_preference", "promise_keeping", "harm_attitude", "suspicion", "sociability"]:
 		personality[key] = world_state.random_streams.next_int_range(STREAM, 20, 81)
 	character.decision_state.personality.innate_base.set_from_dict(personality)
-	var initial_profile: Dictionary = _roll_initial_goal_profile(world_state, organization)
+	var initial_profile: Dictionary = _roll_initial_goal_profile(world_state)
 	character.decision_state.life_axis_definition_id = StringName(initial_profile["life_axis_id"])
 	character.decision_state.life_axis_started_sim_tick = world_state.absolute_sim_tick
 	character.decision_state.next_life_review_year_index = batch_year + 5
@@ -247,8 +179,9 @@ func _create_character(world_state: WorldState, batch_year: int, sequence: int, 
 
 
 ## DEC-002 批C：按权重抽取新人的初始长期目标 + 配套生命轴（六类目标与六条生命轴一一对应）。
-## 无宗门的散修抽到"壮大宗门"时回退为"推进个人修行"，避免生成无所指的目标。
-func _roll_initial_goal_profile(world_state: WorldState, organization: Variant) -> Dictionary:
+## 所有新人均为散修（无宗门），抽到"壮大宗门"时回退为"推进个人修行"，避免生成无所指的目标。
+## 后续若想入宗，走 1.8 自愿申请/被招募路径（由行为与信息动力学驱动，非出生硬指派）。
+func _roll_initial_goal_profile(world_state: WorldState) -> Dictionary:
 	var pick: int = world_state.random_streams.next_int_range(STREAM, 0, INITIAL_GOAL_WEIGHT_TOTAL)
 	var chosen: Dictionary = INITIAL_GOAL_WEIGHTS[0]
 	for entry: Dictionary in INITIAL_GOAL_WEIGHTS:
@@ -256,35 +189,20 @@ func _roll_initial_goal_profile(world_state: WorldState, organization: Variant) 
 		if pick < 0:
 			chosen = entry
 			break
-	if organization == null and StringName(chosen["goal_type_id"]) == &"goal_type_strengthen_organization":
+	if StringName(chosen["goal_type_id"]) == &"goal_type_strengthen_organization":
 		return INITIAL_GOAL_WEIGHTS[0]
 	return chosen
 
 
 ## DEC-002 批C/批D′-1：新人入世认知起点由"仅自身地点"补齐到共享播种口径（默认 2 跳邻域）。
-## 旧实现只登记自身地点，新人开局对整张图一无所知，合法性过滤直接判掉所有 move_resource 候选。
+## 旧实现只登记自身地点，新人开局对整张图一无所知，合法性闸 _has_hunt_target 直接判掉所有 move_resource 候选。
 ## 与 job_scheduler._learn_arrival_surroundings、world_bootstrap_service 走同一条 CognitionSeedingService。
 func _seed_entry_cognition(world_state: WorldState, character: Variant, location: Variant) -> void:
 	COGNITION_SEEDING.seed_surroundings(world_state, character, location)
 
 
-func _manual_opportunities(world_state: WorldState, organization: Variant) -> Array[Dictionary]:
-	var result: Array[Dictionary] = []
-	for item_data: Dictionary in world_state.items.to_canonical_array():
-		if StringName(item_data["claimant_kind"]) != &"organization" or int(item_data["claimant_runtime_id"]) != organization.runtime_id: continue
-		for raw_chapter_id: Variant in item_data["content_chapter_ids"]:
-			var chapter_id := StringName(String(raw_chapter_id)); var technique: Dictionary = _technique_by_chapter.get(chapter_id, {})
-			for raw_path: String in String(technique.get("compatible_path_ids", "")).split("|", false):
-				result.append({"chapter_id": String(chapter_id), "item_runtime_id": int(item_data["runtime_id"]), "path_id": raw_path})
-	result.sort_custom(func(left: Dictionary, right: Dictionary) -> bool:
-		if int(left["item_runtime_id"]) != int(right["item_runtime_id"]): return int(left["item_runtime_id"]) < int(right["item_runtime_id"])
-		return String(left["chapter_id"]) < String(right["chapter_id"])
-	)
-	return result
-
-
-func _entry_location(world_state: WorldState, organization: Variant) -> Variant:
-	if organization != null: return world_state.map_state.get_location(organization.base_location_runtime_id)
+func _entry_location(world_state: WorldState) -> Variant:
+	# 散修入世落点：优先无主 travel_anchor（中立聚集点），其余回退首地点。
 	for data: Dictionary in world_state.map_state.to_canonical_dict()["locations"]:
 		var cell: Variant = world_state.map_state.get_cell(int(data["cell_runtime_id"]))
 		if StringName(data["location_type"]) == &"travel_anchor" and cell != null and cell.owner_organization_runtime_id == 0:
@@ -300,14 +218,6 @@ func _alive_population(world_state: WorldState) -> int:
 	var result := 0
 	for runtime_id: int in world_state.characters.get_runtime_ids():
 		if world_state.characters.get_character(runtime_id).life_state == &"alive": result += 1
-	return result
-
-
-func _alive_organization_members(world_state: WorldState, organization: Variant) -> int:
-	var result := 0
-	for runtime_id: int in organization.member_character_runtime_ids:
-		var character: Variant = world_state.characters.get_character(runtime_id)
-		if character != null and character.life_state == &"alive": result += 1
 	return result
 
 

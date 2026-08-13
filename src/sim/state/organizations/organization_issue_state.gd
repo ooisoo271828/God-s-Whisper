@@ -48,8 +48,11 @@ func validate(context: String) -> Array[String]:
 		errors.append("%s宗门议题出现时刻非法。" % context)
 	if deadline_sim_tick < -1 or revision <= 0 or occurrence_count <= 0:
 		errors.append("%s宗门议题期限、修订号或出现次数非法。" % context)
-	if source_report_runtime_ids.is_empty() or eligible_candidates.is_empty():
-		errors.append("%s宗门议题必须保留来源报告和至少一个合法候选。" % context)
+	if eligible_candidates.is_empty():
+		errors.append("%s宗门议题必须保留至少一个合法候选。" % context)
+	# 招募议题（recruit_disciple）由宗门事务服务直接生成，不依赖前线报告，故放开来源报告硬性要求。
+	if source_report_runtime_ids.is_empty() and issue_type_id != &"recruit_disciple":
+		errors.append("%s宗门议题必须保留来源报告。" % context)
 	return errors
 
 

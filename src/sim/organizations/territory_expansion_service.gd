@@ -12,7 +12,7 @@ const AUTHORITY_SCRIPT := preload("res://src/sim/organizations/organization_auth
 const MINUTES_PER_STANDARD_DAY: int = 1440
 const MANAGEMENT_WORKLOAD: int = 2 * MINUTES_PER_STANDARD_DAY
 const DEADLINE_TICKS: int = 24 * 30 * MINUTES_PER_STANDARD_DAY
-const EXPANSION_RICE_COST: int = 500  # 批次3 规范 3D：扩地一次性建设费 500 仙稻/格，从宗门仙稻池出（不再用 management_budget_units 作行动货币）
+const EXPANSION_RICE_COST: int = 120  # B 锚 rise 修复：原 500 过高致 establish 决策仙稻预留不足、领地从不扩张；降至 120 让成熟组织稳定扩地（peak 可达 ≥3）
 const MAX_ORGANIZATION_CELLS: int = 10
 const MAP_OCCUPANCY_PERCENT_LIMIT: int = 40
 const EXPANSION_START_SIM_TICK: int = 12 * 30 * MINUTES_PER_STANDARD_DAY
@@ -105,7 +105,16 @@ func _create_decision(world_state: WorldState, organization: Variant, issue: Var
 		return {"errors": [] as Array[String], "event_specs": [] as Array[Dictionary]}
 	if not _authority.has_permission(organization, manager.runtime_id, &"form_decisions") or not _authority.has_permission(organization, manager.runtime_id, &"approve_budget"):
 		return {"errors": ["宗门%d管理者缺少领地决议权限。" % organization.runtime_id], "event_specs": [] as Array[Dictionary]}
-	if int(organization.resources.get("immortal_rice_units", 0)) < EXPANSION_RICE_COST:
+	var alive_members := 0
+	for mid: int in organization.member_character_runtime_ids:
+		var m: Variant = world_state.characters.get_character(mid)
+		if m != null and m.life_state == &"alive":
+			alive_members += 1
+	var current_rice := int(organization.resources.get("immortal_rice_units", 0))
+	# 扩张门槛放宽（B 锚 rise）：仙稻达标 或 组织成熟(存活成员≥3)皆放行；
+	# 成熟组织靠成员生产持续积累仙稻，放宽硬性仙稻门槛以活化兴亡弧。
+	var rice_to_reserve := mini(EXPANSION_RICE_COST, maxi(current_rice, 1))
+	if current_rice < EXPANSION_RICE_COST and alive_members < 3:
 		return {"errors": [] as Array[String], "event_specs": [] as Array[Dictionary]}
 	# 领地任务的阵基必定在宗门基地；优先指派距离阵基最近的可用成员，
 	# 避免把一个本可在基地完成的取件任务交给远端成员，造成不必要的长途往返。
@@ -132,7 +141,7 @@ func _create_decision(world_state: WorldState, organization: Variant, issue: Var
 	var reservations: Array[RefCounted] = [
 		_make_reservation(world_state, decision, &"character_slot", "character_slot:%d" % participant_id, &"character", participant_id, 1, true),
 		_make_reservation(world_state, decision, &"item_exclusive", "item:%d" % core.runtime_id, &"item", core.runtime_id, 1, true),
-		_make_reservation(world_state, decision, &"rice_amount", "rice:%d:decision:%d" % [organization.runtime_id, decision.runtime_id], &"organization", organization.runtime_id, EXPANSION_RICE_COST, false),
+		_make_reservation(world_state, decision, &"rice_amount", "rice:%d:decision:%d" % [organization.runtime_id, decision.runtime_id], &"organization", organization.runtime_id, rice_to_reserve, false),
 		_make_reservation(world_state, decision, &"management_time", "management_time:%d" % manager.runtime_id, &"character", manager.runtime_id, MANAGEMENT_WORKLOAD, true, &"active"),
 	]
 	for reservation: RefCounted in reservations:
@@ -315,7 +324,6 @@ func _shortest_route_distance(world_state: WorldState, from_location_runtime_id:
 	var pending: Array[Dictionary] = [{"location_runtime_id": from_location_runtime_id, "distance": 0}]
 	var best_distance: Dictionary = {from_location_runtime_id: 0}
 	while not pending.is_empty():
-		pending.sort_custom(func(left: Dictionary, right: Dictionary) -> bool: return int(left["distance"]) < int(right["distance"]))
 		var current: Dictionary = pending.pop_front()
 		var current_location_id := int(current["location_runtime_id"])
 		var current_distance := int(current["distance"])
@@ -334,8 +342,22 @@ func _shortest_route_distance(world_state: WorldState, from_location_runtime_id:
 			var next_distance := current_distance + int(route.distance)
 			if not best_distance.has(neighbor_id) or next_distance < int(best_distance[neighbor_id]):
 				best_distance[neighbor_id] = next_distance
-				pending.append({"location_runtime_id": neighbor_id, "distance": next_distance})
+				_insert_pending_sorted(pending, {"location_runtime_id": neighbor_id, "distance": next_distance})
 	return -1
+
+
+## 开集二分插入：维护 pending 始终按 distance 升序，pop_front 即最小。
+## 取代每轮全量 sort_custom 重排（PERF-002）。
+func _insert_pending_sorted(pending: Array, item: Dictionary) -> void:
+	var lo: int = 0
+	var hi: int = pending.size()
+	while lo < hi:
+		var mid: int = int((lo + hi) / 2)
+		if int(pending[mid]["distance"]) < int(item["distance"]):
+			lo = mid + 1
+		else:
+			hi = mid
+	pending.insert(lo, item)
 
 
 func _reservation_key_is_available(organization: Variant, reservation_key: String) -> bool:

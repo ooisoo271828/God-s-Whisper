@@ -21,16 +21,16 @@ const EXPECTED_TERRITORY_COUNTS := {
 	"organization_liuyun": 1,
 }
 const EXPECTED_REALM_COUNTS := {
-	"realm_fetal_breath": 14,
-	"realm_qi_refining": 16,
-	"realm_foundation": 7,
-	"realm_zifu": 3,
+	"realm_fetal_breath": 20,
+	"realm_qi_refining": 26,
+	"realm_foundation": 10,
+	"realm_zifu": 4,
 }
 const EXPECTED_PATH_COUNTS := {
-	"path_taixu_sword": 8,
-	"path_qingmu_vitality": 8,
-	"path_xuanyue_body": 6,
-	"path_chixiao_fire": 8,
+	"path_taixu_sword": 14,
+	"path_qingmu_vitality": 13,
+	"path_xuanyue_body": 10,
+	"path_chixiao_fire": 13,
 	"path_liuyun_talisman": 5,
 	"path_hanyuan_water": 5,
 }
@@ -63,8 +63,10 @@ static func validate(document: Variant, catalog: ConfigCatalog) -> Array[String]
 	# 171 = 原163条 + DEC-002批D2新增的8条「宗门基地直连采集/挑战点」路线。
 	var routes := _require_array(root, "routes", 235, errors)
 	var organizations := _require_array(root, "organizations", 4, errors)
-	var characters := _require_array(root, "characters", 40, errors)
-	var initial_items := _require_array(root, "initial_items", 5, errors)
+	# 2026-08-12 C3 人口扩容：40 → 60（+20 散修初始驻酒馆，缓解人烟密度）。
+	var characters := _require_array(root, "characters", 60, errors)
+	# 2026-08-12 缺陷#5：initial_items 4 条（4 阵核；太虚基础功法书随建局无主书一并清除）
+	var initial_items := _require_array(root, "initial_items", 4, errors)
 	if not errors.is_empty():
 		return errors
 
@@ -191,6 +193,7 @@ static func validate(document: Variant, catalog: ConfigCatalog) -> Array[String]
 			errors.append("%s引用未知管理职位：%s。" % [organization_id, manager_position_id])
 		if not _is_integer(organization.get("management_budget_units")) or int(organization.get("management_budget_units", -1)) < 0:
 			errors.append("%s的management_budget_units必须是非负整数。" % organization_id)
+		# 2026-08-12 缺陷#5：太衡宗初始报告主题从被清除的太虚书改为宗门自身状态；每宗门恰 1 条下限不变。
 		var initial_reports := _require_array(organization, "initial_reports", 1, errors)
 		for report_index: int in range(initial_reports.size()):
 			var raw_report: Variant = initial_reports[report_index]
@@ -285,8 +288,9 @@ static func validate(document: Variant, catalog: ConfigCatalog) -> Array[String]
 		if not _is_integer(character.get("birth_lunar_day")) or int(character.get("birth_lunar_day", 0)) < 1 or int(character.get("birth_lunar_day", 0)) > 29:
 			errors.append("characters[%d]出生日期非法。" % index)
 		_validate_decision_profile(character.get("decision_profile"), index, catalog, errors)
-	if scatter_count != 10 or focus_count != 8:
-		errors.append("M1默认场景必须有10名散修和8名重点人物。")
+	# 2026-08-12 C3 人口扩容：散修 10→30（+20 游散驻酒馆），重点人物 8 不变。
+	if scatter_count != 30 or focus_count != 8:
+		errors.append("M1默认场景必须有30名散修和8名重点人物。")
 	if realm_counts != EXPECTED_REALM_COUNTS:
 		errors.append("M1默认场景境界人数不符合基线。")
 	if path_counts != EXPECTED_PATH_COUNTS:
@@ -305,8 +309,9 @@ static func validate(document: Variant, catalog: ConfigCatalog) -> Array[String]
 		var manager_id := String(organization_managers.get(organization_id, ""))
 		if not actual_members.has(manager_id) or character_life_state.get(manager_id) != "alive":
 			errors.append("%s管理者必须存在、属于本宗门且存活。" % organization_id)
+		# 2026-08-12 缺陷#5：太衡宗初始报告已删除，报告人校验仅在有报告时执行。
 		var initial_reporter_id := String(organization_initial_reporters.get(organization_id, ""))
-		if not actual_members.has(initial_reporter_id) or character_life_state.get(initial_reporter_id) != "alive":
+		if not initial_reporter_id.is_empty() and (not actual_members.has(initial_reporter_id) or character_life_state.get(initial_reporter_id) != "alive"):
 			errors.append("%s初始报告人必须存在、属于本宗门且存活。" % organization_id)
 	return errors
 

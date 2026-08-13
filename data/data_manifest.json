@@ -224,7 +224,7 @@
       "format": "csv",
       "schema_version": 1,
       "load_order": 42,
-      "sha256": "237e44fe1a35d6268f622a426f09dc21a882ce83294ecea5ab02f19feb832054",
+      "sha256": "8efb4df680e0b7ae377ff30b3ea77537a38640ed55eee95b09c963d3a45ca091",
       "columns": [
         {
           "name": "technique_id",
@@ -277,7 +277,7 @@
       "format": "csv",
       "schema_version": 1,
       "load_order": 43,
-      "sha256": "e10a489167d77a33c35fe63d62498365f7f8f703486c71fb3a32d4584cf64763",
+      "sha256": "c9a2f6990f9949e67077a2c23ba018a0d2d86da2a7ee4f5226f07e4709cf500d",
       "columns": [
         {
           "name": "chapter_id",
@@ -463,7 +463,7 @@
       "format": "csv",
       "schema_version": 1,
       "load_order": 47,
-      "sha256": "06017a3ceb7139c75f8ef14b6d002a29f72d9a696d7b278f2e34b55878654663",
+      "sha256": "c6a70aae8cc185fed801270a6ded7a5a9181ec528aef4e7680e73be3814c0ef4",
       "columns": [
         {
           "name": "strategy_id",
@@ -546,7 +546,7 @@
       "format": "csv",
       "schema_version": 2,
       "load_order": 48,
-      "sha256": "32aa753121b14452dbe5b0256cb475ca1ce4a0d9202bb211a5340a1834417870",
+      "sha256": "56260c6d1492203078d304dee7ea949547ddc1e6c752383f40ffd8bf49b459ba",
       "columns": [
         {
           "name": "item_id",
@@ -750,7 +750,7 @@
       "format": "csv",
       "schema_version": 1,
       "load_order": 52,
-      "sha256": "7594875399ddcbf9df7dd0d0dcc16f72698f91cf0fc92935d52635397d6086a9",
+      "sha256": "0a17acf200c100f93a7d660d9e6f415f235df1d9308a8888b9579fbdf387a44d",
       "columns": [
         {
           "name": "candidate_id",
@@ -802,7 +802,7 @@
       "format": "csv",
       "schema_version": 1,
       "load_order": 53,
-      "sha256": "541729537d15dd38578cf21401fbeef85c546dd37fc48db8efafb8b03cefe7ff",
+      "sha256": "0ffd5b4c830d9581c9a76fc539c74dbf1cd72e7fbcb7c2614ee5298030e7db68",
       "columns": [
         {
           "name": "template_id",
@@ -1023,7 +1023,7 @@
       "format": "csv",
       "schema_version": 1,
       "load_order": 55,
-      "sha256": "35124f168a9ae3aa9062fc164a77060a565fcdb6b88dae34dba00696a50fbfe2",
+      "sha256": "f2fbd1aa85531b5e6e039e0a305fe2bf61411c66336c11a4c2ddf0394541cafa",
       "columns": [
         {
           "name": "pool_id",
@@ -1319,7 +1319,7 @@
       "format": "json",
       "schema_version": 1,
       "load_order": 60,
-      "sha256": "854498f26517aebc5fb7332bdb808b43f0dc101bbb664bb4dfd87a4ebc1934b3",
+      "sha256": "bfc5ae2592346e5725d80df196efc785b62b74fd1e5b739fd70bc83f1d9ead88",
       "root_type": "dictionary",
       "validator_id": "m3_scenario_v5"
     },
@@ -1357,7 +1357,7 @@
       "format": "csv",
       "schema_version": 1,
       "load_order": 62,
-      "sha256": "5f177a8608e791eafee0c9ed539b606f49370afbb531cdec62362536b2ec2b7a",
+      "sha256": "f694319606291016cd925ae71df72f37d46c444478477f6e5ae264b22d3121fc",
       "columns": [
         {
           "name": "skill_id",
@@ -1384,7 +1384,8 @@
             "heal",
             "control",
             "buff",
-            "retreat"
+            "retreat",
+            "special"
           ]
         },
         {
@@ -1639,7 +1640,7 @@
       "format": "csv",
       "schema_version": 1,
       "load_order": 66,
-      "sha256": "a0ecfa8ac1a23ddff6a89f9c673a31d1d15b0469c035321682b2209369bf183f",
+      "sha256": "62e8c66288172cdd5ef8a37c80caecb1d72d306e8d90b8f3bf14be804350f8fc",
       "columns": [
         {
           "name": "pool_id",

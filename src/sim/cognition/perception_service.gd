@@ -62,7 +62,7 @@ func scan_storage(world_state: WorldState, character: Variant, target_character_
 		var cat := _item_category(item)
 		# P3-A：扩展可探测品类——除既有的 important_manual/challenge_loot，亦探测道途功法书与突破材料，
 		# 使升境目录知识能用于"储物背包窥探"发现值得抢的资源。
-		if cat == &"important_manual" or cat == &"challenge_loot" or cat == &"technique_manual" or cat == &"breakthrough_material" or cat == &"realm_breakthrough_material":
+		if cat == &"important_manual" or cat == &"challenge_loot" or cat == &"technique_manual" or cat == &"breakthrough_material" or cat == &"realm_breakthrough_material" or cat == &"lifespan_pill":
 			detected_item_id = int(item.runtime_id)
 			detected_category = cat
 			break

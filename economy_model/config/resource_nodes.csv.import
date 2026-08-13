@@ -6,10 +6,10 @@ uid="uid://b3eqwia4wt6hc"
 
 [deps]
 
-files=["res://economy_model/config/resource_nodes.rice.translation", "res://economy_model/config/resource_nodes.qi.translation", "res://economy_model/config/resource_nodes.gather.translation", "res://economy_model/config/resource_nodes.gather.translation", "res://economy_model/config/resource_nodes.respawn.translation"]
+files=["res://economy_model/config/resource_nodes.node.translation", "res://economy_model/config/resource_nodes.rice.translation", "res://economy_model/config/resource_nodes.qi.translation", "res://economy_model/config/resource_nodes.gather.translation", "res://economy_model/config/resource_nodes.gather.translation", "res://economy_model/config/resource_nodes.respawn.translation"]
 
 source_file="res://economy_model/config/resource_nodes.csv"
-dest_files=["res://economy_model/config/resource_nodes.rice.translation", "res://economy_model/config/resource_nodes.qi.translation", "res://economy_model/config/resource_nodes.gather.translation", "res://economy_model/config/resource_nodes.gather.translation", "res://economy_model/config/resource_nodes.respawn.translation"]
+dest_files=["res://economy_model/config/resource_nodes.node.translation", "res://economy_model/config/resource_nodes.rice.translation", "res://economy_model/config/resource_nodes.qi.translation", "res://economy_model/config/resource_nodes.gather.translation", "res://economy_model/config/resource_nodes.gather.translation", "res://economy_model/config/resource_nodes.respawn.translation"]
 
 [params]
 

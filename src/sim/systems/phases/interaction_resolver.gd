@@ -3,14 +3,21 @@ extends RefCounted
 
 const TRADE_SCRIPT := preload("res://src/sim/economy/trade_service.gd")
 const SGS := preload("res://src/sim/state/map/spatial_grid_service.gd")
+const LIFESPAN_PILL_CONFIG := preload("res://src/sim/config/lifespan_pill_config.gd")
+const STAGE_BOOK_SCRIPT := preload("res://src/sim/characters/cultivation_stage_book_service.gd")
 const COMBAT_INITIATION_CHANCE: int = 5  # 5% 随机冲突（调参：5→3→5，唤醒 0 干预下的自然张力）
 const RUMOR_WINDOW_TICKS: int = 30 * 1440 * 2  # 2 个标准月内的新事件进入传播场
+const TRADE_BOOK_PRICE: int = 10  # 单本功法书交易灵石价
+const TRADE_DURATION_TICKS: int = 30 * 1440  # 挂牌有效期（1 标准月）
 
 var _trades: RefCounted
+var _stage_books: RefCounted
 
 
 func _init(catalog: ConfigCatalog = null) -> void:
 	_trades = TRADE_SCRIPT.new(catalog)
+	if catalog != null:
+		_stage_books = STAGE_BOOK_SCRIPT.new(catalog)
 
 
 func execute(world_state: WorldState) -> Array[String]:
@@ -18,6 +25,7 @@ func execute(world_state: WorldState) -> Array[String]:
 	if errors.is_empty():
 		_trades.expire_due_offers(world_state)
 	_attempt_combat_initiations(world_state)
+	_attempt_benign_trades(world_state)
 	_propagate_rumors(world_state)
 	_characters_hear_rumors(world_state)
 	return errors
@@ -112,6 +120,9 @@ func _attempt_combat_initiations(world_state: WorldState) -> void:
 		var character: Variant = world_state.characters.get_character(character_runtime_id)
 		if character == null or character.life_state != &"alive":
 			continue
+		# 2026-08-12 昏迷保护：昏迷角色不参战、不被攻击（无意识者不被二次击杀）。
+		if int(character.vital_state.unconscious_until_sim_tick) > world_state.absolute_sim_tick:
+			continue
 		var loc_id := int(character.location_runtime_id)
 		if not characters_by_location.has(loc_id):
 			characters_by_location[loc_id] = []
@@ -138,13 +149,14 @@ func _attempt_combat_initiations(world_state: WorldState) -> void:
 		)
 		for i in range(chars.size()):
 			var attacker: Variant = chars[i]
-			if attacker.decision_state.foreground_job_runtime_id > 0:
-				continue  # Busy characters don't start fights
+			# 2026-08-12 批次C修复：去掉「忙碌者不打」gate——角色全年 100% 有 foreground job（DEC-002 连续作业），
+			# 原 gate 导致人-人战斗/抢夺/复仇 60 月归零。战斗与任务并行推进（combat_service 独立结算），
+			# 袭击不需要目标空闲（真实冲突即打断）。
 			if _has_active_combat(world_state, attacker.runtime_id):
 				continue
 			for j in range(i + 1, chars.size()):
 				var target: Variant = chars[j]
-				if target.decision_state.foreground_job_runtime_id > 0:
+				if _has_active_combat(world_state, target.runtime_id):
 					continue
 				var eff: Dictionary = attacker.decision_state.personality.get_effective_values()
 				var risk: int = int(eff.get("risk_taking", 50))
@@ -168,7 +180,8 @@ func _attempt_vengeance_combat(world_state: WorldState, chars: Array) -> void:
 		if _has_active_combat(world_state, p.runtime_id):
 			already_combat[p.runtime_id] = true
 	for avenger: Variant in chars:
-		if avenger.decision_state.foreground_job_runtime_id > 0 or already_combat.has(avenger.runtime_id):
+		# 2026-08-12 批次C修复：复仇不要求空闲（同随机战斗，见 _attempt_combat_initiations 注）。
+		if already_combat.has(avenger.runtime_id):
 			continue
 		var target_id := 0
 		for hatred: Dictionary in world_state.hatred_entries:
@@ -206,7 +219,8 @@ func _attempt_motivated_plunder(world_state: WorldState, chars: Array) -> void:
 		if _has_active_combat(world_state, p.runtime_id):
 			already_combat[p.runtime_id] = true
 	for attacker: Variant in chars:
-		if attacker.decision_state.foreground_job_runtime_id > 0 or already_combat.has(attacker.runtime_id):
+		# 2026-08-12 批次C修复：动机抢夺不要求空闲（见 _attempt_combat_initiations 注）。
+		if already_combat.has(attacker.runtime_id):
 			continue
 		var needed_definition := _plunder_need(world_state, attacker)
 		if needed_definition.is_empty():
@@ -218,6 +232,10 @@ func _attempt_motivated_plunder(world_state: WorldState, chars: Array) -> void:
 		var risk: int = int(eff.get("risk_taking", 50))
 		var harm: int = int(eff.get("harm_attitude", 50))
 		var base_chance := 40  # 有明确需求时的抢夺倾向（调参：70→35→25→40，沿抢资源行为链唤醒自然冲突）
+		# 2026-08-12 缺陷#1-E 酒馆加成：酒馆=牛仔猎场（龙蛇混杂、见财起意），动手冲动 +20。
+		var here: Variant = world_state.map_state.get_location(attacker.location_runtime_id)
+		if here != null and here.location_type == &"tavern":
+			base_chance += 20
 		if risk < 40:
 			base_chance -= 15
 		if harm < 30:
@@ -231,18 +249,120 @@ func _attempt_motivated_plunder(world_state: WorldState, chars: Array) -> void:
 			already_combat[attacker.runtime_id] = true
 
 
-# 人物最急需的抢夺物：优先大阶段核心，其次小阶段丹
+# 良性交换（尺① Tier4）：同地人物间，持有「已掌握功法书」者将冗余书出让给「当前阶段缺该书」且付得起灵石者。
+# 原子式 create_offer + accept_offer（同地完成），不走双边计划协调，复用既有 TradeService。
+func _attempt_benign_trades(world_state: WorldState) -> void:
+	if _trades == null or _stage_books == null:
+		return
+	var by_loc: Dictionary = {}
+	for cid: int in world_state.characters.get_runtime_ids():
+		var c: Variant = world_state.characters.get_character(cid)
+		if c == null or c.life_state != &"alive":
+			continue
+		if int(c.vital_state.unconscious_until_sim_tick) > world_state.absolute_sim_tick:
+			continue  # 2026-08-12 昏迷者不参与交易
+		var loc := int(c.location_runtime_id)
+		if not by_loc.has(loc):
+			by_loc[loc] = []
+		(by_loc[loc] as Array).append(c)
+	var loc_ids: Array = by_loc.keys()
+	loc_ids.sort()
+	for loc_id: int in loc_ids:
+		var chars: Array = by_loc[loc_id]
+		if chars.size() < 2:
+			continue
+		var traded_sellers: Dictionary = {}
+		for seller: Variant in chars:
+			if traded_sellers.has(seller.runtime_id):
+				continue
+			var offer_book: Dictionary = _find_surplus_tradable_book(world_state, seller)
+			if offer_book.is_empty():
+				continue
+			var buyer: Variant = _find_book_buyer(world_state, chars, seller, offer_book["chapter_id"], TRADE_BOOK_PRICE)
+			if buyer == null:
+				continue
+			var create: Dictionary = _trades.create_offer(world_state, seller.runtime_id, buyer.runtime_id, int(offer_book["item_runtime_id"]), 1, TRADE_BOOK_PRICE, TRADE_DURATION_TICKS)
+			if not bool(create.get("accepted", false)):
+				continue
+			var accept: Dictionary = _trades.accept_offer(world_state, int(create["trade_runtime_id"]), buyer.runtime_id)
+			if bool(accept.get("accepted", false)):
+				traded_sellers[seller.runtime_id] = true
+				world_state.event_store.append(_trade_event(seller.runtime_id, buyer.runtime_id, int(offer_book["item_runtime_id"]), world_state))
+
+
+func _find_surplus_tradable_book(world_state: WorldState, seller: Variant) -> Dictionary:
+	# 卖方持有、且自身已掌握的功法书即冗余（掌握后原书不再必要），可出让；排除被预留者。
+	for item: Variant in world_state.items.get_items_owned_by(seller.runtime_id):
+		if item.content_chapter_ids.is_empty():
+			continue
+		if item.reserved_trade_runtime_id > 0 or item.reserved_job_runtime_id > 0:
+			continue
+		for ch: StringName in item.content_chapter_ids:
+			if seller.cultivation_state.mastered_chapter_ids.has(ch):
+				return {"item_runtime_id": item.runtime_id, "chapter_id": ch}
+	return {}
+
+
+func _find_book_buyer(world_state: WorldState, chars: Array, seller: Variant, chapter_id: StringName, price: int) -> Variant:
+	for buyer: Variant in chars:
+		if buyer.runtime_id == seller.runtime_id or buyer.life_state != &"alive":
+			continue
+		if not _stage_books.is_current_stage_missing(buyer, chapter_id):
+			continue
+		if not _buyer_has_spirit_stones(world_state, buyer, price):
+			continue
+		if _character_trust(seller, buyer.runtime_id) <= -50:  # 强仇视不交易
+			continue
+		return buyer
+	return null
+
+
+func _buyer_has_spirit_stones(world_state: WorldState, buyer: Variant, price: int) -> bool:
+	for item: Variant in world_state.items.get_items_owned_by(buyer.runtime_id):
+		if item.definition_id == &"item_spirit_stone" and item.quantity >= price and item.reserved_trade_runtime_id == 0 and item.reserved_job_runtime_id == 0:
+			return true
+	return false
+
+
+func _trade_event(seller_id: int, buyer_id: int, item_id: int, world_state: WorldState) -> Variant:
+	var event := DomainEvent.new()
+	event.event_id = world_state.allocate_runtime_id()
+	event.event_type = &"trade_concluded"
+	event.world_tick = world_state.absolute_sim_tick
+	event.result_code = &"trade_assets_exchanged"
+	event.structured_payload = {
+		"buyer_runtime_id": buyer_id,
+		"item_runtime_id": item_id,
+		"seller_runtime_id": seller_id,
+	}
+	event.actor_ids = [seller_id, buyer_id]
+	event.order_key = StableOrderKey.new()
+	event.order_key.due_sim_tick = world_state.absolute_sim_tick
+	event.order_key.simulation_phase_priority = 0
+	event.order_key.event_type_priority = 0
+	event.order_key.source_runtime_id = seller_id
+	event.order_key.creation_sequence = world_state.allocate_creation_sequence()
+	return event
+
+
+# 人物最急需的抢夺物：优先大阶段核心，其次小阶段丹、当前阶段功法书
 func _plunder_need(world_state: WorldState, character: Variant) -> StringName:
-	# 与规划侧一致：扫描已知熟人持有、本角色想要（突破材料/道途功法）的物品。
-	for known_id: int in character.decision_state.cognition.known_character_runtime_ids:
-		if known_id == character.runtime_id:
+	# 2026-08-12 缺陷#1-B：扫描目标从「已知熟人」改为「同地所有角色」——酒馆牛仔链，
+	# 陌生人（未建立关系者）的背包同样可窥探；信任≥30 熟人不抢（道义保护）。
+	var loc_id: int = character.location_runtime_id
+	var ids: Array[int] = []
+	for other_id: int in world_state.characters.get_runtime_ids_at_location(loc_id):
+		if other_id == character.runtime_id:
 			continue
-		if _character_trust(character, known_id) >= 30:
+		ids.append(other_id)
+	ids.sort()
+	for other_id: int in ids:
+		if _character_trust(character, other_id) >= 30:
 			continue
-		var holder: Variant = world_state.characters.get_character(known_id)
+		var holder: Variant = world_state.characters.get_character(other_id)
 		if holder == null or holder.life_state != &"alive":
 			continue
-		for item: Variant in world_state.items.get_items_owned_by(known_id):
+		for item: Variant in world_state.items.get_items_owned_by(other_id):
 			if _wants_item(world_state, character, item):
 				return item.definition_id
 	return &""
@@ -253,14 +373,27 @@ func _wants_item(world_state: WorldState, character: Variant, item: Variant) -> 
 	if _owns_definition(world_state, character, iid):
 		return false
 	var cult: Variant = character.cultivation_state
-	if iid == &"item_breakthrough_pill":
+	# W3（R3）：前缀匹配覆盖境界专属丹/核。
+	if String(iid).begins_with("item_breakthrough_pill"):
 		return cult.substage_index < 3 and cult.progress_to_next_realm >= 800
-	if iid == &"item_realm_core":
+	if String(iid).begins_with("item_realm_core"):
 		return cult.substage_index == 3 and cult.progress_to_next_realm >= 6000
+	if LIFESPAN_PILL_CONFIG.is_lifespan_pill(iid):
+		# 寿元丹认知价值（req ④ 抢/战）：未持有该丹、且寿命延长尚未触顶境界上限
+		# → 仍有延寿收益，可成为抢夺目标；触顶则丹药对自身无效，不抢。
+		var cap: int = LIFESPAN_PILL_CONFIG.cap_sim_ticks(character.realm_definition_id)
+		return int(cult.external_lifespan_extension_sim_ticks) < cap
 	if _is_technique_manual(iid):
-		for ch: StringName in item.content_chapter_ids:
-			if not cult.mastered_chapter_ids.has(ch):
-				return true
+		# 尺① 抢书精确化：只在目标书章节属于「本角色当前阶段池缺书」时才想抢，
+		# 避免抢到与自身成长阶梯无关的错池书（抢来也无法推进突破）。
+		if _stage_books != null:
+			for ch: StringName in item.content_chapter_ids:
+				if _stage_books.is_current_stage_missing(character, ch):
+					return true
+		else:
+			for ch: StringName in item.content_chapter_ids:
+				if not cult.mastered_chapter_ids.has(ch):
+					return true
 	return false
 
 
@@ -280,17 +413,56 @@ func _find_holder_among(world_state: WorldState, attacker: Variant, chars: Array
 	for candidate: Variant in chars:
 		if candidate.runtime_id == attacker.runtime_id or already_combat.has(candidate.runtime_id):
 			continue
-		if candidate.decision_state.foreground_job_runtime_id > 0:
-			continue
-		# 有限认知：只抢夺自己已知的人物
-		if not attacker.decision_state.cognition.known_character_runtime_ids.has(candidate.runtime_id):
-			continue
-		# 道义：不抢信任度高的熟人（社交沉淀出的关系会保护目标）
+		# 2026-08-12 批次C修复：目标忙碌也可被抢（袭击不需要对方空闲）。
+		# 2026-08-12 缺陷#1-A：去掉「只抢已知熟人」限制——同地任意角色可抢（酒馆牛仔链）。
+		# 道义保护保留：不抢信任度高的熟人（社交沉淀出的关系会保护目标）→ 天然"优先陌生人"。
 		if _character_trust(attacker, candidate.runtime_id) >= 30:
 			continue
 		if _owns_definition(world_state, candidate, definition_id):
 			return candidate
 	return null
+
+
+# 1.8 说服入宗交互：宗门成员说服同地散修自愿入宗。结果 = 被说服方意愿（非硬指派）。
+# 意愿 = 动机（庇护/功法/安全/归属，见方案建议默认值）+ 招募者熟悉度加成 + 随机扰动。
+# 拒绝后由任务执行侧记录冷却并更换目标，避免宗门反复纠缠同一散修。
+func persuade_join(world_state: WorldState, recruiter: Variant, target: Variant, organization: Variant) -> Dictionary:
+	if target == null or target.life_state != &"alive" or int(target.organization_runtime_id) != 0:
+		return {"accepted": false, "motivation": 0, "reason_code": &"target_unavailable"}
+	if recruiter == null or recruiter.life_state != &"alive" \
+			or int(recruiter.organization_runtime_id) != int(organization.runtime_id):
+		return {"accepted": false, "motivation": 0, "reason_code": &"recruiter_invalid"}
+	var motivation := 0
+	# 庇护：健康不佳 → 想寻宗门庇护
+	var health := int(target.vital_state.health)
+	if health < 60:
+		motivation += 2
+	elif health < 85:
+		motivation += 1
+	# 功法：当前阶段书掌握不足 → 想借宗门功法知识
+	if _stage_books != null:
+		if int(_stage_books.progress(target)["mastered_count"]) < STAGE_BOOK_SCRIPT.QUALIFICATION_COUNT:
+			motivation += 2
+		else:
+			motivation += 1
+	else:
+		if target.cultivation_state.mastered_chapter_ids.size() < 5:
+			motivation += 1
+	# 安全/归属：无关系网络 → 想寻求群体归属
+	if target.decision_state.relationships.is_empty():
+		motivation += 1
+	var accept_chance := 30 + motivation * 12
+	# 熟悉度加成：招募者与目标已有信任关系 → 更容易被说服（先熟人后陌生）
+	if _character_trust(recruiter, target.runtime_id) >= 30:
+		accept_chance += 20
+	accept_chance = mini(accept_chance, 85)
+	var roll: int = world_state.draw_random_u32(&"recruit_persuasion") % 100
+	var accepted: bool = roll < accept_chance
+	return {
+		"accepted": accepted,
+		"motivation": motivation,
+		"reason_code": &"target_willing" if accepted else &"target_refused",
+	}
 
 
 func _character_trust(character: Variant, target_runtime_id: int) -> int:
@@ -313,9 +485,7 @@ func _find_holder_from_rumors(world_state: WorldState, attacker: Variant, defini
 		var item: Variant = world_state.items.get_item(item_id)
 		if item == null or item.definition_id != definition_id:
 			continue
-		# 只追猎已知人物（有限认知），且目标活着
-		if not attacker.decision_state.cognition.known_character_runtime_ids.has(holder_id):
-			continue
+		# 2026-08-12 缺陷#1-D：听说的线索可直接追猎，不需先认识对方（传闻即身份信息）。
 		var holder: Variant = world_state.characters.get_character(holder_id)
 		if holder == null or holder.life_state != &"alive":
 			continue

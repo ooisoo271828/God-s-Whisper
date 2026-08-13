@@ -84,18 +84,19 @@ func run() -> Array[String]:
 
 
 func _assert_batch2_books_are_physical_not_mastered(failures: Array[String], world: WorldState) -> void:
+	# 2026-08-12 缺陷#5（X2 彻底版）：建局不再投放 124 本无主功法书，书全交行为产出。
+	# 本断言更新为：建局后不存在 item_book_b2_ 无主实体（地上无主书已从源头清除）。
 	var count := 0
 	var any_mastered := false
 	for raw_item: Dictionary in world.items.to_canonical_array():
 		var item: Variant = world.items.get_item(int(raw_item["runtime_id"]))
 		if not String(item.definition_id).begins_with("item_book_b2_"): continue
 		count += 1
-		_expect(failures, item.location_runtime_id > 0 and item.owner_character_runtime_id == 0 and item.container_item_runtime_id == 0, "批次2B功法书必须以地点中的实体物品出现。")
 		for character_id: int in world.characters.get_runtime_ids():
 			var candidate: Variant = world.characters.get_character(character_id)
 			for chapter_id: StringName in item.content_chapter_ids:
 				if candidate.cultivation_state.mastered_chapter_ids.has(chapter_id): any_mastered = true
-	_expect(failures, count == 124, "默认建局必须生成124本批次2B实体功法书。")
+	_expect(failures, count == 0, "缺陷#5：默认建局必须不再生成任何 item_book_b2_ 无主实体书。")
 	_expect(failures, not any_mastered, "设计数据和建局实体书不得自动授予卷章掌握。")
 
 

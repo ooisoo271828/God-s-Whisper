@@ -9,6 +9,8 @@ extends RefCounted
 ##   - 成功执行后扣除 remaining_uses；归零即枯竭（置 depleted_until_month），由 NodeLifecycleService 负责冷却与重生。
 
 const ITEM_SCRIPT := preload("res://src/sim/state/items/world_item_state.gd")
+const LIFESPAN_PILL_CONFIG := preload("res://src/sim/config/lifespan_pill_config.gd")
+const MATERIAL_REALM_MAP := preload("res://src/sim/config/material_realm_map.gd")
 const DROP_STREAM: StringName = &"node_drop"
 
 var _group_by_id: Dictionary = {}
@@ -131,10 +133,23 @@ func _apply_drop(world_state: WorldState, row: Dictionary, character: Variant, c
 		item_definition_id = StringName(row["payload_ref"])
 	elif kind == &"book_realm":
 		item_definition_id = _pick_book_for_realm(world_state, character, StringName(row["payload_ref"]))
+	elif kind == &"book_realm_relative":
+		# W2（R0）：按操作者境界相对抽书——primary=next_realm(突破到X)书，secondary=+1 阶书。
+		item_definition_id = _pick_relative_book(world_state, character, StringName(row["payload_ref"]))
+	elif kind == &"item_realm_relative":
+		# W3（R3）：按操作者境界相对抽材料——pill_current=当前境界破关丹，core_next=下一境界晋升核心。
+		item_definition_id = _pick_relative_material(world_state, character, StringName(row["payload_ref"]))
 	else:
 		return 0
 	if item_definition_id == &"":
 		return 0
+	# 2026-08-12 缺陷#3 修正：可堆叠物品（灵石）掉落入包时合并到已有堆，避免 890 灵石散成 125 个
+	# 单堆 2-3 颗的小堆导致「单堆≥10」交易支付条件永不满足。
+	if item_definition_id == &"item_spirit_stone":
+		for existing: Variant in world_state.items.get_items_owned_by(character.runtime_id):
+			if existing.definition_id == item_definition_id and existing.reserved_job_runtime_id <= 0 and existing.reserved_trade_runtime_id <= 0:
+				existing.quantity += quantity
+				return 0
 	var item := ITEM_SCRIPT.new()
 	item.runtime_id = world_state.allocate_runtime_id()
 	item.definition_id = item_definition_id
@@ -151,12 +166,49 @@ func _apply_drop(world_state: WorldState, row: Dictionary, character: Variant, c
 	item.created_sim_tick = world_state.absolute_sim_tick
 	world_state.items.add(item)
 	created.append(item)
+	# 寿元丹认知价值（req ④ 找/抢/用/战）：掉落即成为高价值认知事件。
+	# - 获得者直接获得"识得"档知识（亲手所得，比传闻更可靠）。
+	# - 于掉落地点注入"关键"级传闻，同地点他人可听闻并对该丹获得"听闻"档知识，
+	#   进而沿行为链产生寻找/抢夺动机（_wants_item 已将其列为抢夺目标）。
+	if LIFESPAN_PILL_CONFIG.is_lifespan_pill(item_definition_id):
+		if character.knowledge_state != null:
+			character.knowledge_state.gain_knowledge(
+				&"item", item_definition_id, character.knowledge_state.LEVEL_KNOWN,
+				&"lifespan_pill_acquire", world_state.absolute_sim_tick
+			)
+		if world_state.rumor_fields != null and character.location_runtime_id > 0:
+			var field: Variant = world_state.rumor_fields.get_or_create_field(int(character.location_runtime_id))
+			field.add_rumor(
+				&"lifespan_pill_dropped", character.runtime_id, 0, item.runtime_id,
+				world_state.absolute_sim_tick, &"critical", "有人在此获得寿元丹"
+			)
 	return 0
 
 
 ## (道途, 目标境界) 定向书池的键。
 func _path_realm_key(path_id: StringName, realm_id: StringName) -> StringName:
 	return StringName(String(path_id) + "/" + String(realm_id))
+
+
+## W2（R0）：按操作者境界相对抽书。offset_key="primary"→next_realm(突破到X)书；
+## "secondary"→+1 阶书。已达顶（紫府）无更高境界 → 返回空（不掉书）。
+func _pick_relative_book(world_state: WorldState, character: Variant, offset_key: StringName) -> StringName:
+	var current_realm: StringName = StringName(character.realm_definition_id)
+	var offset: int = 1 if offset_key == &"primary" else 2
+	var target_realm: StringName = MATERIAL_REALM_MAP.realm_by_rank(MATERIAL_REALM_MAP.realm_rank(current_realm) + offset)
+	if target_realm.is_empty():
+		return &""
+	return _pick_book_for_realm(world_state, character, target_realm)
+
+
+## W3（R3）：按操作者境界相对抽突破材料。key="pill_current"→当前境界破关丹；
+## "core_next"→下一境界晋升核心（已达顶境无下一阶核心 → 返回空，不掉核心）。
+func _pick_relative_material(world_state: WorldState, character: Variant, key: StringName) -> StringName:
+	var current_realm: StringName = StringName(character.realm_definition_id)
+	if key == &"pill_current":
+		return MATERIAL_REALM_MAP.pill_for_realm(current_realm)
+	var next_realm: StringName = MATERIAL_REALM_MAP.next_realm_of(current_realm)
+	return MATERIAL_REALM_MAP.core_for_next_realm(next_realm)
 
 
 ## 为该**目标境界**（突破到 X）抽一部功法书。realm_id 取自 node_drop_pools.payload_ref。

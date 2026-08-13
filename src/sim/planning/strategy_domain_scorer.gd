@@ -29,20 +29,29 @@ const SLOT_GAP_EVALUATOR_SCRIPT := preload("res://src/sim/planning/slot_gap_eval
 
 const EMERGENCY_SCORE: int = 1000
 
-const SATIATION_PENALTY_PER_ACTION: int = 12
-const SATIATION_HARD_PENALTY: int = -200
+# W7：评分基数重标定——need×curve 放大 ×10，让真实需求差主导排名（消除 0-3 分噪声竞争）。
+# 正交惩罚同步放大 ×10（12→120 / -200→-2000），保持"相对量"语义、避免被新量纲淹没。
+const SATIATION_PENALTY_PER_ACTION: int = 120
+const SATIATION_HARD_PENALTY: int = -2000
+
+var _gap_evaluator: RefCounted
 
 # 行为重复厌倦的数值差异：不同行为类型有不同厌倦节奏。
 # [start_after, hard_limit]：连续 start_after 次后开始渐进厌倦，hard_limit 次后强制换向。
+# W9 satiation 按行为性质分级（F2-3）：
+#  知识学习类（study/write）宽 [4,5]（连续研习凑齐多章不被过早踢断）；
+#  劳动/重复类（gather/move）维持 [2,3]；修炼类（cultivate）适度 [3,4]；其余不变。
 const SATIATION_BY_JOB_TYPE: Dictionary = {
 	&"cultivate": [3, 4],
-	&"study_technique": [2, 3],
+	&"study_technique": [4, 5],
 	&"gather_resource": [2, 3],
 	&"recover": [3, 4],
 	&"socialize": [2, 3],
 	&"move": [2, 3],
 	&"information": [2, 3],
 	&"routine": [2, 3],
+	&"use_lifespan_pill": [1, 2],
+	&"write_technique": [4, 5],
 }
 const DEFAULT_SATIATION: Array[int] = [2, 3]
 
@@ -52,7 +61,7 @@ const DEFAULT_SATIATION: Array[int] = [2, 3]
 const BOTTLENECK_TO_SLOT: Dictionary = {
 	&"bottleneck_injury": &"g2",
 	&"bottleneck_cultivation_progress": &"g1",
-	&"bottleneck_technique_learning": &"g1",
+	&"bottleneck_technique_learning": &"g8",
 	&"bottleneck_breakthrough_material": &"g1",
 	&"bottleneck_breakthrough_ready": &"g1",
 	&"bottleneck_realm_breakthrough_ready": &"g1",
@@ -65,6 +74,7 @@ const BOTTLENECK_TO_SLOT: Dictionary = {
 	&"bottleneck_organization_capacity": &"g5",
 	&"bottleneck_junior_development": &"g5",
 	&"bottleneck_social_connection": &"g6",
+	&"bottleneck_lifespan_extension": &"g7",
 }
 const CATEGORY_TO_SLOT: Dictionary = {
 	&"cultivation": &"g1",
@@ -88,10 +98,11 @@ const STEP_KIND_FALLBACK_SLOT: Dictionary = {
 	&"attempt_challenge": &"g1",
 	&"substage_breakthrough": &"g1",
 	&"realm_breakthrough": &"g1",
-	&"study_technique": &"g1",
+	&"study_technique": &"g8",
 	&"move_base": &"g1",
 	&"cultivate": &"g1",
 	&"move_explore": &"g4",
+	&"use_lifespan_pill": &"g7",
 }
 
 # —— W_need 矩阵（§6.3，已拍板 + 按「目的接近度」补全 + 2026-08-11 修底座）——
@@ -100,14 +111,18 @@ const STEP_KIND_FALLBACK_SLOT: Dictionary = {
 # 碾压修炼 0.86，垄断 45.7%）、g6 0.8→1.2（社交翻倍 2.4）、g1 1.5→1.6（修炼 3.2）；
 # self_ascension g4 1.8→1.4（修炼者不被探索带偏）。三槽分差 9:1 → ~3:1。
 const AXIS_BASE_WEIGHTS: Dictionary = {
-	&"life_axis_self_ascension": {&"g1": 3.0, &"g4": 1.4, &"g3": 1.2, &"g2": 1.0, &"g5": 0.6, &"g6": 0.6},
-	&"life_axis_strengthen_organization": {&"g5": 3.0, &"g6": 1.8, &"g1": 1.2, &"g3": 1.0, &"g4": 0.8, &"g2": 1.0},
-	&"life_axis_explore_world": {&"g4": 2.6, &"g1": 1.6, &"g3": 1.5, &"g2": 0.9, &"g5": 0.8, &"g6": 1.2},
+	# 2026-08-12 重构（2.1 研习排产调优）：g8 独立研习槽权重全面提升，使"研读功法"在
+	# 各生命轴都成为有竞争力的候选（原 g8 在多数轴仅 1.1~1.6，被社交/探索碾压，
+	# 导致 60 月仅 ~15 次研习、突破全章掌握≥4 长期 FAIL）。self_ascension 提到 3.4
+	# （略高于修炼 g1=3.0，使研习与修炼在"自我提升"轴内合理分流）；其余轴提到 ~2.0~2.4。
+	&"life_axis_self_ascension": {&"g1": 3.0, &"g4": 1.4, &"g3": 1.2, &"g2": 1.0, &"g5": 0.6, &"g6": 0.6, &"g7": 1.8, &"g8": 3.4},
+	&"life_axis_strengthen_organization": {&"g5": 3.0, &"g6": 1.8, &"g1": 1.2, &"g3": 1.0, &"g4": 0.8, &"g2": 1.0, &"g7": 1.2, &"g8": 2.2},
+	&"life_axis_explore_world": {&"g4": 2.6, &"g1": 1.6, &"g3": 1.5, &"g2": 0.9, &"g5": 0.8, &"g6": 1.2, &"g7": 1.5, &"g8": 2.2},
 	# 旧别名兼容（Pkg-2 改名前的存档/数据）
-	&"life_axis_seek_freedom": {&"g4": 2.6, &"g1": 1.6, &"g3": 1.5, &"g2": 0.9, &"g5": 0.8, &"g6": 1.2},
-	&"life_axis_support_juniors": {&"g5": 3.0, &"g6": 2.0, &"g1": 1.2, &"g3": 1.0, &"g4": 0.8, &"g2": 1.0},
-	&"life_axis_preserve_stability": {&"g2": 3.0, &"g1": 1.5, &"g5": 1.2, &"g3": 0.8, &"g6": 1.0, &"g4": 0.6},
-	&"life_axis_pursue_knowledge": {&"g3": 3.0, &"g4": 1.8, &"g1": 1.2, &"g5": 0.8, &"g6": 0.8, &"g2": 1.0},
+	&"life_axis_seek_freedom": {&"g4": 2.6, &"g1": 1.6, &"g3": 1.5, &"g2": 0.9, &"g5": 0.8, &"g6": 1.2, &"g7": 1.5, &"g8": 2.2},
+	&"life_axis_support_juniors": {&"g5": 3.0, &"g6": 2.0, &"g1": 1.2, &"g3": 1.0, &"g4": 0.8, &"g2": 1.0, &"g7": 1.3, &"g8": 2.0},
+	&"life_axis_preserve_stability": {&"g2": 3.0, &"g1": 1.5, &"g5": 1.2, &"g3": 0.8, &"g6": 1.0, &"g4": 0.6, &"g7": 3.0, &"g8": 2.0},
+	&"life_axis_pursue_knowledge": {&"g3": 3.0, &"g4": 1.8, &"g1": 1.2, &"g5": 0.8, &"g6": 0.8, &"g2": 1.0, &"g7": 1.3, &"g8": 2.4},
 }
 
 # 人格乘子（§6.3）：维度 → {槽: pair_value}。
@@ -116,14 +131,12 @@ const AXIS_BASE_WEIGHTS: Dictionary = {
 # 槽乘子 = 各适用维度乘子之积（clamp [0.4, 2.5]）。time_preference/promise_keeping
 # 不进槽权重（§6.3），走合法性/正交通道。
 const PERSONALITY_SLOT_MULTIPLIERS: Dictionary = {
-	&"risk_taking": {&"g1": 2.0, &"g4": 1.8, &"g2": 0.5, &"g6": 1.2},
-	&"ambition": {&"g1": 2.0, &"g5": 1.5, &"g3": 1.2},
-	&"curiosity": {&"g3": 2.0, &"g4": 1.5},
+	&"risk_taking": {&"g1": 2.0, &"g4": 1.8, &"g2": 0.5, &"g6": 1.2, &"g7": 1.3, &"g8": 1.4},
+	&"ambition": {&"g1": 2.0, &"g5": 1.5, &"g3": 1.2, &"g8": 1.3},
+	&"curiosity": {&"g3": 2.0, &"g4": 1.5, &"g8": 1.6},
 	&"sociability": {&"g6": 2.0},
 	&"suspicion": {&"g6": 0.6, &"g1": 1.2},
 }
-
-var _gap_evaluator := SLOT_GAP_EVALUATOR_SCRIPT.new()
 
 # —— 人格域调制（§6.1）——
 # 槽内调制范围 [0.5, 1.5]（±50%）：足够打破同槽平局、让人格决定"同槽内选哪条"，
@@ -147,6 +160,10 @@ const DOMAIN_DIMENSION_COLUMNS: Dictionary = {
 const DIRECT_RESPONSE_BOOST: float = 1.5
 
 
+func _init(catalog: ConfigCatalog = null) -> void:
+	_gap_evaluator = SLOT_GAP_EVALUATOR_SCRIPT.new(catalog)
+
+
 func score(world_state: WorldState, character: Variant, candidates: Array[Dictionary]) -> Array[Dictionary]:
 	if OS.get_environment("GW_AB_LEGACY_SCORER") == "1":
 		return score_legacy(character, candidates)
@@ -164,7 +181,8 @@ func score(world_state: WorldState, character: Variant, candidates: Array[Dictio
 		var curve_value: float = curve_slot(slot, gap, readiness)
 		var domain_mod: float = _domain_modulation(candidate, personality)
 		var response_boost: float = DIRECT_RESPONSE_BOOST if int(candidate.get("issue_relevance", 0)) >= 2 else 1.0
-		var base_score: float = need * curve_value * domain_mod * response_boost
+		# W7：need×curve×domain×boost 整体 ×10 放大量纲（见常量注释）。
+		var base_score: float = need * curve_value * domain_mod * response_boost * 10.0
 		if slot == &"g2" and g2_emergency:
 			base_score = float(EMERGENCY_SCORE)
 		var expected_job_type: StringName = _job_type_for_step(StringName(candidate["plan_step_kind"]))
@@ -216,6 +234,13 @@ func curve_slot(slot: StringName, gap: float, g1_ready: bool) -> float:
 			return 1.0 - pow(1.0 - gap, 1.5)
 		&"g6":
 			return gap
+		&"g7":
+			return gap
+		&"g8":
+			# 研习：线性保底曲线（2026-08-12 主循环节拍修复）。
+			# 旧 pow(gap,0.8)：掌握越多 gap 越小 curve 越跌（3本后 gap=0.25→curve 0.33）→ 研习被挤出竞争
+			# → 永远凑不齐 4 本突破门槛。改 0.6+0.4*gap：0 掌握=1.0、3 本掌握=0.7，趁热打铁连续性。
+			return 0.6 + 0.4 * gap
 	return gap
 
 
@@ -288,8 +313,9 @@ func _satiation_penalty(jobs: Array, expected_job_type: StringName) -> int:
 
 
 func _social_frustration_penalty(jobs: Array) -> int:
+	# W7：同步 ×10（与 satiation 惩罚同量纲），社交挫败强踢。
 	if _recent_social_frustration_count(jobs) >= 3:
-		return -120
+		return -1200
 	return 0
 
 
@@ -339,6 +365,7 @@ func _job_type_for_step(step_kind: StringName) -> StringName:
 		&"study", &"inquire": return &"information"
 		&"attempt_challenge": return &"wilderness_challenge"
 		&"study_technique": return &"study_technique"
+		&"write_technique": return &"write_technique"
 	return &""
 
 

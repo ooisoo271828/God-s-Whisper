@@ -1,0 +1,311 @@
+class_name TerritoryWarService
+extends RefCounted
+
+# =============================================================
+# 领地争夺战系统（1.9 · 从零建）
+# 统一规则：领地"只能因战败而失去"（整块丢失），或覆灭时全部释放；绝无按比例/按状态释放。
+# 本服务管理"领地大阵"攻防：攻方在时限内打爆大阵 = 胜利 → 整块易主；
+# 时限内未打爆 = 守方胜。参战全程依赖单位自我意愿（管理层发起 / 成员自愿前往助战守阵）。
+#
+# 状态存于 world_state.territory_wars（按 cell_runtime_id 索引）与 world_state.territory_protection_until
+# （保护期，按 cell_runtime_id → tick）。均为运行时态，不入 data_manifest 契约。
+#
+# 战斗采用自包含的多方结算（不接入完整 combat_service 逐 tick 循环，避免脆弱集成）：
+# 每月 process_month 汇总大阵所在地点的攻/守方成员战力，对大阵承伤；大阵反击使攻方轻伤。
+# 空白地（无主）由系统卫兵（guard_hp/guard_power）代守，避免无代价圈地。
+# =============================================================
+
+const STREAM: StringName = &"territory_war"
+const MINUTES_PER_STANDARD_MONTH: int = 30 * 1440
+
+# 发起成本（消耗公会资源，防无限宣战）
+const WAR_COST_QI: int = 80
+const WAR_COST_RICE: int = 80
+# 每宗门每月自愿发起战争的概率（千分比）
+const INITIATE_PER_1000: int = 15
+# 攻防时限（月）
+const WAR_MONTHS_LIMIT: int = 6
+# 大阵基础血量 + 守方成员加成
+const ARRAY_HP_BASE: int = 200
+const ARRAY_HP_PER_MEMBER: int = 12
+# 空白地卫兵
+const GUARD_HP_BASE: int = 150
+const GUARD_POWER_BASE: int = 120
+# 贡献奖励池（按伤害占比分配攻方宗资源）
+const REWARD_POOL_QI: int = 60
+const REWARD_POOL_RICE: int = 60
+
+
+# 每月推进：先结算现有战争，再按管理层自愿低概率发起新战争。
+func process_month(world_state: Variant) -> Array[Dictionary]:
+	var events: Array[Dictionary] = []
+	if world_state.territory_wars == null:
+		world_state.territory_wars = {}
+	if world_state.territory_protection_until == null:
+		world_state.territory_protection_until = {}
+	var wars: Dictionary = world_state.territory_wars
+	for cell_key in wars.keys():
+		var war: Dictionary = wars[cell_key]
+		if bool(war.get("finished", false)):
+			continue
+		events.append_array(_advance_war(world_state, war, int(cell_key)))
+	for cell_key in wars.keys():
+		if bool(wars[cell_key].get("finished", false)):
+			wars.erase(cell_key)
+	events.append_array(_maybe_declare_wars(world_state))
+	return events
+
+
+func declare_war(world_state: Variant, attacker_org_id: int, cell_runtime_id: int) -> Array[Dictionary]:
+	var events: Array[Dictionary] = []
+	var cell: Variant = world_state.map_state.get_cell(cell_runtime_id)
+	if cell == null:
+		return events
+	var defender_org_id: int = int(cell.owner_organization_runtime_id)
+	var array_loc: int = int(cell.storage_location_runtime_id)
+	if array_loc <= 0 and cell.location_runtime_ids.size() > 0:
+		array_loc = int(cell.location_runtime_ids[0])
+	var attacker_org: Variant = world_state.organizations.get_organization(attacker_org_id)
+	if attacker_org == null:
+		return events
+	if int(attacker_org.resources.get("immortal_qi_units", 0)) < WAR_COST_QI or int(attacker_org.resources.get("immortal_rice_units", 0)) < WAR_COST_RICE:
+		return events
+	attacker_org.resources["immortal_qi_units"] = int(attacker_org.resources.get("immortal_qi_units", 0)) - WAR_COST_QI
+	attacker_org.resources["immortal_rice_units"] = int(attacker_org.resources.get("immortal_rice_units", 0)) - WAR_COST_RICE
+	var defender_member_count: int = 0
+	if defender_org_id > 0:
+		var defender_org: Variant = world_state.organizations.get_organization(defender_org_id)
+		if defender_org != null:
+			defender_member_count = defender_org.member_character_runtime_ids.size()
+	var array_max_hp: int = ARRAY_HP_BASE + defender_member_count * ARRAY_HP_PER_MEMBER
+	var war: Dictionary = {
+		"attacker_org_id": attacker_org_id,
+		"defender_org_id": defender_org_id,
+		"cell_runtime_id": cell_runtime_id,
+		"array_location_runtime_id": array_loc,
+		"array_hp": array_max_hp,
+		"array_max_hp": array_max_hp,
+		"guard_hp": GUARD_HP_BASE,
+		"guard_power": GUARD_POWER_BASE,
+		"started_tick": world_state.absolute_sim_tick,
+		"deadline_tick": world_state.absolute_sim_tick + WAR_MONTHS_LIMIT * MINUTES_PER_STANDARD_MONTH,
+		"participant_damage": {},
+		"finished": false,
+	}
+	world_state.territory_wars[str(cell_runtime_id)] = war
+	events.append(_war_event("territory_war_declared", attacker_org_id, defender_org_id, cell_runtime_id, array_loc, "siege_declared"))
+	return events
+
+
+# —— 查询接口（供 job_scheduler 派工判定）——
+func active_war_for_attacker(world_state: Variant, org_id: int) -> Variant:
+	if world_state.territory_wars == null:
+		return null
+	for key in world_state.territory_wars.keys():
+		var w: Dictionary = world_state.territory_wars[key]
+		if not bool(w.get("finished", false)) and int(w["attacker_org_id"]) == org_id:
+			return w
+	return null
+
+
+func active_war_for_defender(world_state: Variant, org_id: int) -> Variant:
+	if world_state.territory_wars == null:
+		return null
+	for key in world_state.territory_wars.keys():
+		var w: Dictionary = world_state.territory_wars[key]
+		if not bool(w.get("finished", false)) and int(w["defender_org_id"]) == org_id:
+			return w
+	return null
+
+
+func cell_array_location(world_state: Variant, cell_runtime_id: int) -> int:
+	if world_state.territory_wars == null:
+		return 0
+	var w: Dictionary = world_state.territory_wars.get(str(cell_runtime_id), {})
+	return int(w.get("array_location_runtime_id", 0))
+
+
+# —— 内部：战争推进 ——
+func _advance_war(world_state: Variant, war: Dictionary, cell_runtime_id: int) -> Array[Dictionary]:
+	var events: Array[Dictionary] = []
+	var array_loc: int = int(war["array_location_runtime_id"])
+	var attacker_org_id: int = int(war["attacker_org_id"])
+	var defender_org_id: int = int(war["defender_org_id"])
+	var attackers: Array = _participants_at(world_state, array_loc, attacker_org_id)
+	var defenders: Array = _participants_at(world_state, array_loc, defender_org_id)
+	var attacker_power: int = 0
+	for a in attackers:
+		var p: int = _char_power(a)
+		attacker_power += p
+		war["participant_damage"][str(a.runtime_id)] = int(war["participant_damage"].get(str(a.runtime_id), 0)) + p
+	var defender_power: int = 0
+	for d in defenders:
+		defender_power += _char_power(d)
+	if defender_org_id <= 0:
+		defender_power += int(war.get("guard_power", 0))
+	# 守方削减攻方输出（守方战力的一半抵消攻方伤害）
+	var effective: int = maxi(0, attacker_power - int(defender_power * 0.5))
+	if defender_org_id <= 0:
+		war["guard_hp"] = int(war.get("guard_hp", 0)) - effective
+	else:
+		war["array_hp"] = int(war.get("array_hp", 0)) - effective
+	# 大阵反击：攻方全员受轻伤
+	for a in attackers:
+		if a == null or a.vital_state == null:
+			continue
+		a.vital_state.injury_severity = mini(100, int(a.vital_state.injury_severity) + 8)
+		a.vital_state.health = maxi(1, int(a.vital_state.health) - 8)
+		a.vital_state.state_version += 1
+	var array_down: bool = (defender_org_id <= 0) and int(war.get("guard_hp", 0)) <= 0
+	if defender_org_id > 0:
+		array_down = int(war.get("array_hp", 0)) <= 0
+	var deadline: int = int(war["deadline_tick"])
+	if array_down:
+		events.append_array(_resolve_attacker_win(world_state, war, cell_runtime_id, attacker_org_id, defender_org_id, array_loc))
+		war["finished"] = true
+	elif world_state.absolute_sim_tick >= deadline:
+		events.append_array(_resolve_defender_win(world_state, attacker_org_id, defender_org_id, cell_runtime_id, array_loc))
+		war["finished"] = true
+	return events
+
+
+func _participants_at(world_state: Variant, location_runtime_id: int, org_id: int) -> Array:
+	var result: Array = []
+	if org_id <= 0 or location_runtime_id <= 0:
+		return result
+	for rid in world_state.characters.get_runtime_ids_at_location(location_runtime_id):
+		var c: Variant = world_state.characters.get_character(rid)
+		if c != null and c.life_state == &"alive" and int(c.organization_runtime_id) == org_id:
+			result.append(c)
+	return result
+
+
+func _resolve_attacker_win(world_state: Variant, war: Dictionary, cell_runtime_id: int, attacker_org_id: int, defender_org_id: int, array_loc: int) -> Array[Dictionary]:
+	var events: Array[Dictionary] = []
+	var cell: Variant = world_state.map_state.get_cell(cell_runtime_id)
+	var attacker_org: Variant = world_state.organizations.get_organization(attacker_org_id)
+	if defender_org_id > 0:
+		var defender_org: Variant = world_state.organizations.get_organization(defender_org_id)
+		if defender_org != null:
+			defender_org.territory_cell_runtime_ids.erase(cell_runtime_id)
+			events.append(_war_event("organization_territory_lost", attacker_org_id, defender_org_id, cell_runtime_id, array_loc, "territory_lost_to_siege"))
+	if attacker_org != null:
+		if cell_runtime_id not in attacker_org.territory_cell_runtime_ids:
+			attacker_org.territory_cell_runtime_ids.append(cell_runtime_id)
+		attacker_org.peak_territory_cell_count = maxi(attacker_org.peak_territory_cell_count, attacker_org.territory_cell_runtime_ids.size())
+	if cell != null:
+		cell.owner_organization_runtime_id = attacker_org_id
+		cell.ownership_changed_sim_tick = world_state.absolute_sim_tick
+	_award_contributions(world_state, war, attacker_org)
+	# 保护期：按守方富有程度 3~6 月
+	var protection_months: int = 3
+	if defender_org_id > 0:
+		var defender_org: Variant = world_state.organizations.get_organization(defender_org_id)
+		if defender_org != null:
+			var wealth: int = int(defender_org.resources.get("immortal_qi_units", 0)) + int(defender_org.resources.get("immortal_rice_units", 0))
+			protection_months = mini(6, 3 + wealth / 200)
+	world_state.territory_protection_until[str(cell_runtime_id)] = world_state.absolute_sim_tick + protection_months * MINUTES_PER_STANDARD_MONTH
+	events.append(_war_event("organization_territory_gained", attacker_org_id, defender_org_id, cell_runtime_id, array_loc, "territory_won_by_siege"))
+	events.append(_war_event("territory_war_won", attacker_org_id, defender_org_id, cell_runtime_id, array_loc, "siege_succeeded"))
+	return events
+
+
+func _resolve_defender_win(world_state: Variant, attacker_org_id: int, defender_org_id: int, cell_runtime_id: int, array_loc: int) -> Array[Dictionary]:
+	var events: Array[Dictionary] = []
+	events.append(_war_event("territory_war_defended", attacker_org_id, defender_org_id, cell_runtime_id, array_loc, "siege_repelled"))
+	return events
+
+
+func _award_contributions(world_state: Variant, war: Dictionary, attacker_org: Variant) -> void:
+	if attacker_org == null:
+		return
+	var total_dmg: int = 0
+	for v in war["participant_damage"].values():
+		total_dmg += int(v)
+	if total_dmg <= 0:
+		return
+	for key in war["participant_damage"].keys():
+		var dmg: int = int(war["participant_damage"][key])
+		var share: float = float(dmg) / float(total_dmg)
+		attacker_org.resources["immortal_qi_units"] = int(attacker_org.resources.get("immortal_qi_units", 0)) + int(REWARD_POOL_QI * share)
+		attacker_org.resources["immortal_rice_units"] = int(attacker_org.resources.get("immortal_rice_units", 0)) + int(REWARD_POOL_RICE * share)
+
+
+# —— 内部：管理层自愿发起 ——
+func _maybe_declare_wars(world_state: Variant) -> Array[Dictionary]:
+	var events: Array[Dictionary] = []
+	for org_id in world_state.organizations.get_runtime_ids():
+		var org: Variant = world_state.organizations.get_organization(org_id)
+		if org == null or org.is_dissolved():
+			continue
+		if org.lifecycle_status != &"active":
+			continue
+		var manager: Variant = world_state.characters.get_character(org.manager_character_runtime_id)
+		if manager == null or manager.life_state != &"alive":
+			continue
+		if active_war_for_attacker(world_state, int(org_id)) != null:
+			continue
+		if int(org.resources.get("immortal_qi_units", 0)) < WAR_COST_QI or int(org.resources.get("immortal_rice_units", 0)) < WAR_COST_RICE:
+			continue
+		var roll: int = world_state.random_streams.next_int_range(STREAM, 0, 1000)
+		if roll >= INITIATE_PER_1000:
+			continue
+		var target_cell: int = _pick_war_target(world_state, int(org_id))
+		if target_cell <= 0:
+			continue
+		events.append_array(declare_war(world_state, int(org_id), target_cell))
+	return events
+
+
+func _pick_war_target(world_state: Variant, attacker_org_id: int) -> int:
+	var eligible: Array[int] = []
+	for cid in range(1, world_state.map_state.get_cell_count() + 1):
+		var cell: Variant = world_state.map_state.get_cell(cid)
+		if cell == null:
+			continue
+		var owner: int = int(cell.owner_organization_runtime_id)
+		if owner == attacker_org_id:
+			continue
+		if world_state.territory_protection_until.has(str(cid)) and int(world_state.territory_protection_until[str(cid)]) > world_state.absolute_sim_tick:
+			continue
+		eligible.append(cid)
+	if eligible.is_empty():
+		return 0
+	return eligible[world_state.random_streams.next_int_range(STREAM, 0, eligible.size())]
+
+
+# —— 工具 ——
+func _char_power(character: Variant) -> int:
+	if character == null or character.decision_state == null or character.decision_state.personality == null:
+		return 5
+	var rank: int = _realm_rank(character)
+	var personality: Dictionary = character.decision_state.personality.get_effective_values()
+	var ambition: int = int(personality.get("ambition", 50))
+	var risk: int = int(personality.get("risk_taking", 50))
+	return rank * 12 + int((ambition + risk) / 20) + 5
+
+
+func _realm_rank(character: Variant) -> int:
+	if character == null:
+		return 1
+	match StringName(character.realm_definition_id):
+		&"realm_qi_refining": return 2
+		&"realm_foundation": return 3
+		&"realm_zifu": return 4
+		_: return 1
+
+
+func _war_event(event_type: String, attacker_org_id: int, defender_org_id: int, cell_runtime_id: int, array_loc: int, result_code: String) -> Dictionary:
+	return {
+		"actor_ids": [attacker_org_id] if attacker_org_id > 0 else [],
+		"event_type": event_type,
+		"payload": {
+			"attacker_organization_runtime_id": attacker_org_id,
+			"defender_organization_runtime_id": defender_org_id,
+			"cell_runtime_id": cell_runtime_id,
+			"location_runtime_id": array_loc,
+		},
+		"priority": 30,
+		"result_code": result_code,
+		"target_ids": [cell_runtime_id],
+	}

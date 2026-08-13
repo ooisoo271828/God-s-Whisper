@@ -8,6 +8,11 @@ const DEPTH_RESOLVER_SCRIPT := preload("res://src/sim/planning/planning_depth_re
 const STRATEGY_PLANNER_SCRIPT := preload("res://src/sim/planning/character_strategy_planner.gd")
 const ORGANIZATION_TASK_EXECUTION_SCRIPT := preload("res://src/sim/organizations/organization_task_execution_service.gd")
 const SLOT_GAP_EVALUATOR_SCRIPT := preload("res://src/sim/planning/slot_gap_evaluator.gd")
+const STAGE_BOOK_SCRIPT := preload("res://src/sim/characters/cultivation_stage_book_service.gd")
+
+# W5（0.3 联动）：研习议题生成条件须与 start_study 创建条件严格一致（含仙稻充足）。
+# 与 CultivationProgressionService.STUDY_RICE_COST 同源常量，数值 3 保持一致。
+const STUDY_RICE_COST: int = 3
 
 var _calendar_service: CalendarService
 var _issue_factory := FACTORY_SCRIPT.new()
@@ -19,11 +24,14 @@ var _challenge_template_by_id: Dictionary = {}
 var _group_challenge_template: Dictionary = {}
 var _organization_tasks: RefCounted
 var _goal_category_by_type: Dictionary = {}
-var _gap_evaluator := SLOT_GAP_EVALUATOR_SCRIPT.new()
+var _gap_evaluator: RefCounted
+var _stage_books: RefCounted
 
 
 func _init(calendar_service: CalendarService, catalog: ConfigCatalog) -> void:
 	_calendar_service = calendar_service
+	_gap_evaluator = SLOT_GAP_EVALUATOR_SCRIPT.new(catalog)
+	_stage_books = STAGE_BOOK_SCRIPT.new(catalog)
 	_strategy_planner = STRATEGY_PLANNER_SCRIPT.new(catalog)
 	_organization_tasks = ORGANIZATION_TASK_EXECUTION_SCRIPT.new(catalog)
 	# 掉落池经济（2026-08-08）：挑战模板化——群组挂模板，地点经群组解析。
@@ -49,6 +57,16 @@ func execute(world_state: WorldState) -> Array[String]:
 	var selected_issue_type_counts: Dictionary = {}
 	for character_runtime_id: int in world_state.characters.get_runtime_ids():
 		var character: Variant = world_state.characters.get_character(character_runtime_id)
+		if character == null or character.life_state != &"alive":
+			continue
+		# 2026-08-12 留活口机制：昏迷角色不规划/不行动；昏迷到期自动苏醒（重伤恢复）。
+		var unco: int = int(character.vital_state.unconscious_until_sim_tick)
+		if unco > 0:
+			if unco > world_state.absolute_sim_tick:
+				continue
+			character.vital_state.unconscious_until_sim_tick = 0
+			character.vital_state.health = mini(100, int(character.vital_state.health) + 40)
+			character.vital_state.injury_severity = maxi(0, int(character.vital_state.injury_severity) - 30)
 		actor_ids.append(character.runtime_id)
 		var task_result: Dictionary = _organization_tasks.process_character(world_state, character)
 		errors.append_array(task_result.get("errors", []))
@@ -224,6 +242,7 @@ func _collect_stimuli(world_state: WorldState, character: Variant, date: LunarDa
 	_append_organization_stimulus(result, world_state, character, decision)
 	_append_exploration_stimulus(result, world_state, character, decision)
 	_append_knowledge_stimulus(result, world_state, character, decision)
+	_append_apply_join_stimulus(result, world_state, character, decision)
 	# ---- B. 每月自省扫描（§4.5.2 已拍板：gap 驱动为议题主入口，刺激降级为急性 boost）----
 	# 路线 B：任一需求槽 gap 超阈值即自动生成对应议题，保证 G3/G4/G6 永不饿死；
 	# 路线 A（刺激）只负责 injury/机会/威胁这类需要立刻抢优先级的急性情况。
@@ -258,6 +277,25 @@ func _append_introspection_stimuli(result: Array, world_state: WorldState, chara
 			0, &"free", &"local_repair", 0, &"sociability_wants_contact",
 			{"sociability": sociability}
 		))
+	# 2026-08-12 缺陷#6 找书动机：当前阶段书未掌握满（<4）且脚下/包内无书可研习 → 生成找书议题，
+	# 驱动三下游：a 去产出点刷书 / b 去交易买书 / c 抢夺（plunder_pursuit 互补，acquire 管"未知/碰运气"）。
+	if _stage_books != null:
+		var mastered_count: int = int(_stage_books.progress(character).get("mastered_count", 0))
+		if mastered_count < STAGE_BOOK_SCRIPT.QUALIFICATION_COUNT and _stage_books.select_accessible_missing_current_stage_book(world_state, character).is_empty():
+			result.append(_make_stimulus(
+				&"issue_acquire_technique", &"cultivation", &"self_state", character.runtime_id,
+				decision.primary_active_goal_runtime_id, &"free", &"local_repair", 0, &"no_current_stage_book_accessible",
+				{"mastered_count": mastered_count}
+			))
+		# W8（F2-2/F3-1，0.3 联动）：研习议题——有可研习书且 mastered<4 且仙稻足够 → 生成研习议题（planned 级），
+		# 与找书议题互补（无书→找书、有书→研习）；生成条件与 start_study 创建条件严格一致（含仙稻）。
+		if mastered_count < STAGE_BOOK_SCRIPT.QUALIFICATION_COUNT and not _stage_books.select_accessible_missing_current_stage_book(world_state, character).is_empty():
+			if character.cultivation_state.immortal_rice_units >= STUDY_RICE_COST:
+				result.append(_make_stimulus(
+					&"issue_study_technique", &"cultivation", &"self_state", character.runtime_id,
+					decision.primary_active_goal_runtime_id, &"planned", &"local_repair", 0, &"studyable_book_available",
+					{"mastered_count": mastered_count}
+				))
 
 
 func _months_since_last_social(world_state: WorldState, character: Variant) -> float:
@@ -351,6 +389,47 @@ func _append_exploration_stimulus(result: Array, world_state: WorldState, charac
 		))
 
 
+# 1.8 散修自愿入宗：仅对无宗门且认知中已知某活跃宗门（或其驻地的）散修生成求助宗门议题。
+# 将已探索到的宗门驻地映射为该散修“已知宗门”，使执行层 _pick_join_target_org / _complete_apply_join 可命中。
+func _append_apply_join_stimulus(result: Array, world_state: WorldState, character: Variant, decision: Variant) -> void:
+	if int(character.organization_runtime_id) != 0:
+		return
+	var cognition: Variant = character.decision_state.cognition if (character.decision_state != null and character.decision_state.cognition != null) else null
+	if cognition == null:
+		return
+	var target_org := _find_known_joinable_org(world_state, character, cognition)
+	if target_org <= 0:
+		return
+	if not cognition.known_organization_runtime_ids.has(target_org):
+		cognition.known_organization_runtime_ids.append(target_org)
+		cognition.version += 1
+	result.append(_make_stimulus(
+		&"issue_seek_organization", &"social_personal_desire", &"cognition_state", character.runtime_id,
+		0, &"planned", &"local_repair", 0, &"known_active_organization_available",
+		{"target_organization_runtime_id": target_org}
+	))
+
+
+func _find_known_joinable_org(world_state: WorldState, character: Variant, cognition: Variant) -> int:
+	# 已知宗门中挑 active 且有驻地的。
+	for oid in cognition.known_organization_runtime_ids:
+		var org: Variant = world_state.organizations.get_organization(int(oid))
+		if org == null or org.is_dissolved():
+			continue
+		if int(org.base_location_runtime_id) <= 0:
+			continue
+		return int(oid)
+	# 已知地点中若某处是宗门驻地，则视为已知该宗门（探索即认知）。
+	for loc_id in cognition.known_location_runtime_ids:
+		for oid in world_state.organizations.get_runtime_ids():
+			var org: Variant = world_state.organizations.get_organization(int(oid))
+			if org == null or org.is_dissolved():
+				continue
+			if int(org.base_location_runtime_id) == int(loc_id):
+				return int(oid)
+	return 0
+
+
 # 知识缺口：掌握卷章或见闻不足时触发求知
 func _append_knowledge_stimulus(result: Array, world_state: WorldState, character: Variant, decision: Variant) -> void:
 	var goal: Variant = _active_goal_of_category(decision, &"knowledge")
@@ -435,14 +514,22 @@ func _wants_item(world_state: WorldState, character: Variant, item: Variant) -> 
 	if _owns_definition_local(world_state, character, iid):
 		return false
 	var cult: Variant = character.cultivation_state
-	if iid == &"item_breakthrough_pill":
+	# W3（R3）：前缀匹配覆盖境界专属丹/核（item_breakthrough_pill_<realm> / item_realm_core_<realm>）。
+	if String(iid).begins_with("item_breakthrough_pill"):
 		return cult.substage_index < 3 and cult.progress_to_next_realm >= 800
-	if iid == &"item_realm_core":
+	if String(iid).begins_with("item_realm_core"):
 		return cult.substage_index == 3 and cult.progress_to_next_realm >= 6000
 	if _is_technique_manual(iid):
-		for ch: StringName in item.content_chapter_ids:
-			if not cult.mastered_chapter_ids.has(ch):
-				return true
+		# 2026-08-12 附3：口径与 interaction_resolver._wants_item 统一——只认「当前阶段池缺书」，
+		# 避免为读不了的错池书生成追猎/抢夺需求。
+		if _stage_books != null:
+			for ch: StringName in item.content_chapter_ids:
+				if _stage_books.is_current_stage_missing(character, ch):
+					return true
+		else:
+			for ch: StringName in item.content_chapter_ids:
+				if not cult.mastered_chapter_ids.has(ch):
+					return true
 	return false
 
 
@@ -472,8 +559,7 @@ func _find_holder_clue(world_state: WorldState, character: Variant, definition_i
 		var item: Variant = world_state.items.get_item(item_id)
 		if item == null or item.definition_id != definition_id:
 			continue
-		if not character.decision_state.cognition.known_character_runtime_ids.has(holder_id):
-			continue
+		# 2026-08-12 缺陷#1-D：听说的线索可直接追猎，不需先认识对方（传闻即身份信息）。
 		var holder: Variant = world_state.characters.get_character(holder_id)
 		if holder == null or holder.life_state != &"alive":
 			continue

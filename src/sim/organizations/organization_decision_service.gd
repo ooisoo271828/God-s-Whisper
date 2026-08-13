@@ -71,18 +71,25 @@ func propose_decision_for_issue(world_state: WorldState, organization: Variant, 
 	if issue.organization_runtime_id != organization.runtime_id or _open_decision_for_issue(organization, issue.runtime_id) != null:
 		return _rejected("issue_already_has_open_decision")
 	var definition: Dictionary = _definitions.get(candidate_id, {})
-	if definition.is_empty() or candidate_id != &"propose_transport_to_main_base" or issue.issue_type_id != &"transport_important_item":
+	if definition.is_empty():
+		return _rejected("unsupported_decision_candidate")
+	var is_recruit := candidate_id == &"propose_recruit_disciple"
+	if not is_recruit and (candidate_id != &"propose_transport_to_main_base" or issue.issue_type_id != &"transport_important_item"):
+		return _rejected("unsupported_decision_candidate")
+	if is_recruit and issue.issue_type_id != &"recruit_disciple":
 		return _rejected("unsupported_decision_candidate")
 	var authority_result := _find_authorized_appointment(world_state, organization, requested_actor_runtime_id, definition["required_permission_ids"])
 	if authority_result.is_empty():
 		return _rejected("authorized_manager_unavailable")
 	var actor_runtime_id := int(authority_result["character_runtime_id"])
 	var actor: Variant = world_state.characters.get_character(actor_runtime_id)
-	var item: Variant = world_state.items.get_item(issue.subject_runtime_id)
-	if item == null:
-		return _rejected("decision_item_missing")
-	if _has_blocking_reservation_key(organization, "item:%d" % item.runtime_id):
-		return _rejected("item_already_reserved")
+	var item: Variant = null
+	if not is_recruit:
+		item = world_state.items.get_item(issue.subject_runtime_id)
+		if item == null:
+			return _rejected("decision_item_missing")
+		if _has_blocking_reservation_key(organization, "item:%d" % item.runtime_id):
+			return _rejected("item_already_reserved")
 	if actor.decision_state.foreground_job_runtime_id > 0:
 		return _rejected("manager_foreground_job_busy")
 	var selected_character_runtime_id := _select_available_member(world_state, organization, actor_runtime_id)
@@ -103,7 +110,7 @@ func propose_decision_for_issue(world_state: WorldState, organization: Variant, 
 	decision.approver_character_runtime_id = actor_runtime_id
 	decision.approver_appointment_runtime_id = int(authority_result["appointment_runtime_id"])
 	decision.permission_basis_ids.assign(definition["required_permission_ids"])
-	decision.reason_code = &"selected_only_legal_transport_candidate"
+	decision.reason_code = &"selected_only_legal_recruit_candidate" if is_recruit else &"selected_only_legal_transport_candidate"
 	decision.budget_amount = budget_amount
 	decision.management_workload = int(definition["management_workload_days"]) * MINUTES_PER_STANDARD_DAY
 	decision.created_sim_tick = world_state.absolute_sim_tick
@@ -112,10 +119,11 @@ func propose_decision_for_issue(world_state: WorldState, organization: Variant, 
 
 	var reservations: Array[RefCounted] = [
 		_make_reservation(world_state, decision, &"character_slot", "character_slot:%d" % selected_character_runtime_id, &"character", selected_character_runtime_id, 1, true, &"proposed"),
-		_make_reservation(world_state, decision, &"item_exclusive", "item:%d" % item.runtime_id, &"item", item.runtime_id, 1, true, &"proposed"),
-		_make_reservation(world_state, decision, &"budget_amount", "budget:%d:decision:%d" % [organization.runtime_id, decision.runtime_id], &"organization", organization.runtime_id, budget_amount, false, &"proposed"),
-		_make_reservation(world_state, decision, &"management_time", "management_time:%d" % actor_runtime_id, &"character", actor_runtime_id, decision.management_workload, true, &"active"),
 	]
+	if not is_recruit:
+		reservations.append(_make_reservation(world_state, decision, &"item_exclusive", "item:%d" % item.runtime_id, &"item", item.runtime_id, 1, true, &"proposed"))
+	reservations.append(_make_reservation(world_state, decision, &"budget_amount", "budget:%d:decision:%d" % [organization.runtime_id, decision.runtime_id], &"organization", organization.runtime_id, budget_amount, false, &"proposed"))
+	reservations.append(_make_reservation(world_state, decision, &"management_time", "management_time:%d" % actor_runtime_id, &"character", actor_runtime_id, decision.management_workload, true, &"active"))
 	for reservation: RefCounted in reservations:
 		decision.reservation_runtime_ids.append(reservation.runtime_id)
 	var job := JOB_SCRIPT.new()

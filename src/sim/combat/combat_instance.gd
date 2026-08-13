@@ -110,7 +110,11 @@ func _get_character_dict(character_runtime_id: int) -> Dictionary:
 		var skill: Dictionary = _definitions.get_skill(skill_id) if _definitions != null else {}
 		if skill.is_empty():
 			continue
-		skills.append({"skill_id": skill_id, "cooldown_remaining": 0})
+		# W4（A1/A4/I7）：烘焙掌握进度系数到技能条目，结算时按掌握章数缩放定量效果。
+		var coeff: float = 1.0
+		if _definitions != null:
+			coeff = _definitions.mastery_coefficient(char_state, skill_id)
+		skills.append({"skill_id": skill_id, "cooldown_remaining": 0, "mastery_coeff": coeff})
 	return {
 		"runtime_id": character_runtime_id,
 		"name": char_state.display_name,
@@ -167,7 +171,10 @@ func _apply_passive_skills() -> void:
 			if skill.is_empty() or StringName(skill["skill_kind"]) != &"passive":
 				continue
 			if StringName(skill["effect_type"]) == &"buff":
-				_apply_buff(p, StringName(skill["buff_type"]), int(skill["buff_amount"]), PASSIVE_BUFF_DURATION)
+				# W4（I7）：被动增益数值随掌握进度系数缩放。
+				var coeff: float = float(entry.get("mastery_coeff", 1.0))
+				var amount: int = maxi(1, roundi(float(skill["buff_amount"]) * coeff)) if int(skill["buff_amount"]) > 0 else 0
+				_apply_buff(p, StringName(skill["buff_type"]), amount, PASSIVE_BUFF_DURATION)
 				combat_log.append({"tick": tick_count, "actor_id": p["runtime_id"], "skill": String(entry["skill_id"]), "msg": "%s 被动%s生效" % [p["name"], skill.get("display_name", "")]})
 
 
@@ -317,6 +324,9 @@ func _resolve_action(attacker: Dictionary) -> void:
 			_resolve_control(attacker, target, skill)
 		&"buff":
 			_resolve_buff(attacker, target, skill)
+		&"special":
+			# W17（I6）：玄机类复合技能——按实际填充字段路由到既有结算，避免技能空转（sub0=伤害/sub1=增益）。
+			_resolve_special(attacker, target, skill)
 
 
 ## 技能数值波动（2026-08-09 战斗重构指令1）：每次释放技能，数值效果在 ±20% 间随机。
@@ -329,8 +339,17 @@ func _roll_multiplier() -> float:
 	return float(base) / 100.0
 
 
+## W4（I7）：读取参与者技能条目烘焙的掌握进度系数。
+func _coeff_of(attacker: Dictionary, skill_id: StringName) -> float:
+	for entry: Dictionary in attacker["skills"]:
+		if StringName(entry["skill_id"]) == skill_id:
+			return float(entry.get("mastery_coeff", 1.0))
+	return 1.0
+
+
 func _resolve_damage(attacker: Dictionary, defender: Dictionary, skill: Dictionary) -> void:
-	var mult: int = int(skill.get("mult_percent", 100))
+	var coeff: float = _coeff_of(attacker, StringName(skill.get("skill_id", "")))
+	var mult: int = roundi(float(skill.get("mult_percent", 100)) * coeff)
 	var skill_name: String = String(skill.get("display_name", "攻击"))
 	var variance: float = _roll_multiplier()
 	var atk: int = int(attacker["attack"])
@@ -359,7 +378,8 @@ func _resolve_damage(attacker: Dictionary, defender: Dictionary, skill: Dictiona
 
 
 func _resolve_heal(healer: Dictionary, skill: Dictionary) -> void:
-	var mult: int = int(skill.get("mult_percent", 100))
+	var coeff: float = _coeff_of(healer, StringName(skill.get("skill_id", "")))
+	var mult: int = roundi(float(skill.get("mult_percent", 100)) * coeff)
 	var variance: float = _roll_multiplier()
 	var amount: int = int(float(healer["attack"]) * mult / 100 * variance)
 	amount = maxi(1, amount)
@@ -370,7 +390,8 @@ func _resolve_heal(healer: Dictionary, skill: Dictionary) -> void:
 
 func _resolve_control(attacker: Dictionary, defender: Dictionary, skill: Dictionary) -> void:
 	var variance: float = _roll_multiplier()
-	var control_ticks: int = maxi(1, int(float(skill.get("control_ticks", 1)) * variance))
+	var coeff: float = _coeff_of(attacker, StringName(skill.get("skill_id", "")))
+	var control_ticks: int = maxi(1, roundi(float(skill.get("control_ticks", 1)) * coeff * variance))
 	defender["stun_remaining"] = maxi(int(defender["stun_remaining"]), control_ticks)
 	combat_log.append({"tick": tick_count, "actor_id": attacker["runtime_id"], "skill": String(skill.get("skill_id", "")), "target_id": defender["runtime_id"], "msg": "%s 使用%s，%s 被眩晕 %d 秒" % [attacker["name"], skill.get("display_name", "控制"), defender["name"], control_ticks]})
 
@@ -378,7 +399,9 @@ func _resolve_control(attacker: Dictionary, defender: Dictionary, skill: Diction
 func _resolve_buff(attacker: Dictionary, defender: Dictionary, skill: Dictionary) -> void:
 	var buff_type: StringName = StringName(skill.get("buff_type", ""))
 	var variance: float = _roll_multiplier()
-	var amount: int = maxi(0, int(float(skill.get("buff_amount", 0)) * variance))
+	var coeff: float = _coeff_of(attacker, StringName(skill.get("skill_id", "")))
+	var base_buff: int = int(skill.get("buff_amount", 0))
+	var amount: int = maxi(1, roundi(float(base_buff) * coeff * variance)) if base_buff > 0 else 0
 	var duration: int = int(skill.get("buff_ticks", 0))
 	if buff_type.is_empty():
 		return
@@ -432,24 +455,26 @@ func _maybe_execute(defender: Dictionary) -> void:
 		combat_log.append({"tick": tick_count, "actor_id": int(attacker["runtime_id"]), "msg": "%s 处决了 %s" % [attacker["name"], defender["name"]]})
 
 
-## 处决概率：因果驱动优先，随机摩擦保持低致死以维护“因果可信”。
+## 处决概率：因果驱动优先，随机摩擦保持低致死以维护"因果可信"。
+## 2026-08-12 二轮下调（60月 combat_defeat 26 人仍偏高）：抢夺 20→12、境界差 40/25→25/15、
+## 好杀 10-35→5-20、无动机 5→2；复仇 95→85（冤冤相报亦有放生，仍为最高档因果链）。
 func _execution_chance(attacker: Dictionary, defender: Dictionary, world_state: Variant) -> int:
-	# 仇恨：极高（复仇者几乎必杀仇敌）；查询统一走 HatredService，避免多处各写一遍线性扫描
+	# 仇恨：高（复仇者多杀仇敌，但留一线生机，避免复仇链滚雪球屠城）
 	if HATRED_SCRIPT.has_hatred(world_state, int(attacker["runtime_id"]), int(defender["runtime_id"])):
-		return 95
-	# 抢夺动机：高（为夺物而战，胜则取命）
+		return 85
+	# 抢夺动机：低（为夺物而战，胜者多留活口夺物，杀人是少数）
 	if not plunder_target_definition_id.is_empty():
-		return 80
+		return 12
 	var rank_gap: int = _realm_rank(StringName(attacker["realm_id"])) - _realm_rank(StringName(defender["realm_id"]))
 	if rank_gap >= 2:
-		return 70
+		return 25
 	elif rank_gap == 1:
-		return 45
+		return 15
 	# 好杀性格：基础随机，按 harm_attitude 放大（仍远低于动机/境界差，保留因果感）
 	var harm: int = int(attacker.get("harm_attitude", 50))
 	if harm >= 60:
-		return 15 + (harm - 60) * 35 / 40  # 60→15，100→50
-	return 10  # 无动机、同境界、低好杀：随机摩擦战多放生
+		return 5 + (harm - 60) * 15 / 40  # 60→5，100→20
+	return 2  # 无动机、同境界、低好杀：摩擦战几乎全放生
 
 
 func _realm_rank(realm_id: StringName) -> int:
@@ -465,7 +490,8 @@ func _realm_rank(realm_id: StringName) -> int:
 ##   成功率由技能表 retreat_success_percent 定义（低几率/高几率两档；紫府高档约 50%）。
 ##   失败：技能已进 CD（通用路径）、继续战斗；成功：失能离场（不处决），且随机位移 3 格（逃遁跑路，指令 2026-08-09）。
 func _resolve_retreat_skill(p: Dictionary, skill: Dictionary) -> void:
-	var success_percent: int = int(skill.get("retreat_success_percent", 30))
+	var coeff: float = _coeff_of(p, StringName(skill.get("skill_id", "")))
+	var success_percent: int = mini(100, roundi(float(skill.get("retreat_success_percent", 30)) * coeff))
 	var world_state: Variant = _get_world_state()
 	var success := false
 	if world_state != null:
@@ -479,6 +505,18 @@ func _resolve_retreat_skill(p: Dictionary, skill: Dictionary) -> void:
 		_relocate_after_retreat(p)
 	else:
 		combat_log.append({"tick": tick_count, "actor_id": p["runtime_id"], "msg": "%s 施展%s失败，未能脱身" % [p["name"], skill.get("display_name", "遁术")]})
+
+
+## W17（I6）：玄机类（special）复合技能结算——按技能表实际填充字段路由到既有结算。
+## 撤退型（retreat_success_percent>0）走撤退；增益型（buff_type 非空）走增益；伤害型（mult_percent>0）走伤害。
+## 这样 special 标签的技能在战斗中不空转，且与 damage/heal/control/buff/retreat 五型共用同一套掌握系数缩放。
+func _resolve_special(attacker: Dictionary, target: Dictionary, skill: Dictionary) -> void:
+	if int(skill.get("retreat_success_percent", 0)) > 0:
+		_resolve_retreat_skill(attacker, skill)
+	elif not String(skill.get("buff_type", "")).is_empty():
+		_resolve_buff(attacker, target, skill)
+	elif int(skill.get("mult_percent", 0)) > 0:
+		_resolve_damage(attacker, target, skill)
 
 
 ## 撤退成功后随机位移：在角色当前亚格 3 格半径（切比雪夫距离 ≤3）内随机挑一个**地点**落脚，
@@ -539,8 +577,13 @@ func _finish(reason: StringName) -> void:
 		char_state.vital_state.max_mana = int(p["max_mana"])
 		char_state.vital_state.current_mana = int(p["current_mana"])
 		if bool(p["is_incapacitated"]):
-			char_state.vital_state.health = maxi(0, char_state.vital_state.health - 30)
-			char_state.vital_state.injury_severity = mini(100, char_state.vital_state.injury_severity + 40)
+			char_state.vital_state.health = maxi(0, char_state.vital_state.health - 20)
+			char_state.vital_state.injury_severity = mini(100, char_state.vital_state.injury_severity + 30)
+			# 2026-08-12 留活口机制：未被处决（fatal=false）的败者 → 昏迷 1~2 个月（重伤失能而非死亡），
+			# 胜者夺走部分物品后放其一条生路；昏迷角色不参与规划，到期苏醒（生命恢复）。
+			if not bool(p.get("fatal", false)):
+				var unco_days: int = 30 + int(world_state.draw_random_u32(&"combat") % 31) if world_state != null else 45
+				char_state.vital_state.unconscious_until_sim_tick = world_state.absolute_sim_tick + unco_days * 1440
 			if not winner.is_empty() and int(winner["runtime_id"]) != int(p["runtime_id"]):
 				_loot_items(int(winner["runtime_id"]), int(p["runtime_id"]), bool(p.get("fatal", false)))
 	combat_log.append({"tick": tick_count, "msg": "战斗结束：%s" % reason})

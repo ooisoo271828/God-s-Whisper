@@ -42,6 +42,7 @@ func get_errors() -> Array[String]:
 
 func process_organization(world_state: WorldState, organization: Variant) -> Dictionary:
 	_sync_quota_quarter(world_state, organization)
+	expire_due_tasks(world_state, organization)
 	var published_task_ids: Array[int] = []
 	var delivery_character_ids_by_task: Dictionary = {}
 	var rejection_reasons: Array[String] = []
@@ -51,11 +52,14 @@ func process_organization(world_state: WorldState, organization: Variant) -> Dic
 	for decision: RefCounted in decisions:
 		if decision.status != &"active" or _open_task_for_decision(organization, decision.runtime_id) != null:
 			continue
+		var template_id := _template_id_for_decision(decision.decision_type)
+		if template_id.is_empty():
+			continue
 		var result := publish_task_for_decision(
 			world_state,
 			organization,
 			decision,
-			&"transport_important_item_to_main_base",
+			template_id,
 			organization.manager_character_runtime_id
 		)
 		errors.append_array(result.get("errors", []))
@@ -101,9 +105,26 @@ func publish_task_for_decision(world_state: WorldState, organization: Variant, d
 	var eligible_character_ids := _eligible_characters(world_state, organization, publication_mode, int(reservation_result["reserved_character_runtime_id"]))
 	if eligible_character_ids.is_empty():
 		return _rejected("no_legal_task_candidate")
-	var item: Variant = world_state.items.get_item(int(reservation_result["item_runtime_id"]))
-	if item == null or item.location_runtime_id <= 0:
-		return _rejected("task_item_location_missing")
+	var is_recruit: bool = decision.decision_type == &"recruit_disciple"
+	var item: Variant = null
+	var target_character_runtime_id: int = 0
+	var source_location_runtime_id: int = 0
+	var target_location_runtime_id: int = organization.base_location_runtime_id
+	if is_recruit:
+		# 招募目标 = 来源议题命名的目标散修；需存活且仍为在世散修方可游说。
+		var issue: Variant = world_state.organizations.get_issue(decision.source_issue_runtime_id)
+		if issue == null:
+			return _rejected("recruit_issue_missing")
+		var tchar: Variant = world_state.characters.get_character(int(issue.subject_runtime_id))
+		if tchar == null or tchar.life_state != &"alive" or int(tchar.organization_runtime_id) != 0:
+			return _rejected("recruit_target_unavailable")
+		target_character_runtime_id = tchar.runtime_id
+		source_location_runtime_id = int(tchar.location_runtime_id)
+	else:
+		item = world_state.items.get_item(int(reservation_result["item_runtime_id"]))
+		if item == null or item.location_runtime_id <= 0:
+			return _rejected("task_item_location_missing")
+		source_location_runtime_id = item.location_runtime_id
 	var quota_tier := StringName(definition.get("quota_tier", &""))
 	var quota: Dictionary = _quotas.get(quota_tier, {})
 	if quota.is_empty():
@@ -123,9 +144,10 @@ func publish_task_for_decision(world_state: WorldState, organization: Variant, d
 	task.publisher_appointment_runtime_id = int(authority_result["appointment_runtime_id"])
 	task.permission_basis_ids.assign(required_permissions)
 	task.objective_code = StringName(definition["objective_code"])
-	task.target_item_runtime_id = item.runtime_id
-	task.source_location_runtime_id = item.location_runtime_id
-	task.target_location_runtime_id = organization.base_location_runtime_id
+	task.target_item_runtime_id = item.runtime_id if item != null else 0
+	task.target_character_runtime_id = target_character_runtime_id
+	task.source_location_runtime_id = source_location_runtime_id
+	task.target_location_runtime_id = target_location_runtime_id
 	task.authorized_reservation_runtime_ids.assign(reservation_result["authorized_reservation_runtime_ids"])
 	task.required_slot_count = int(definition["required_slot_count"])
 	task.base_merit_value = int(definition["base_merit_value"])
@@ -183,6 +205,7 @@ func _resolve_active_reservations(world_state: WorldState, organization: Variant
 	var reserved_character_runtime_id := 0
 	var item_runtime_id := 0
 	var has_budget := false
+	var has_item_reservation := false
 	for reservation_runtime_id: int in decision.reservation_runtime_ids:
 		var reservation: Variant = world_state.organizations.get_reservation(reservation_runtime_id)
 		if reservation == null or reservation.organization_runtime_id != organization.runtime_id:
@@ -196,10 +219,14 @@ func _resolve_active_reservations(world_state: WorldState, organization: Variant
 			reserved_character_runtime_id = reservation.subject_runtime_id
 		elif reservation.reservation_kind == &"item_exclusive":
 			item_runtime_id = reservation.subject_runtime_id
+			has_item_reservation = true
 		elif reservation.reservation_kind == &"budget_amount":
 			has_budget = true
 	authorized_ids.sort()
-	if reserved_character_runtime_id <= 0 or item_runtime_id <= 0 or not has_budget:
+	if reserved_character_runtime_id <= 0 or not has_budget:
+		return {"valid": false, "reason": "required_task_reservation_missing"}
+	# 转运任务需要物品预留；招募任务无物品预留（has_item_reservation==false 时跳过物品校验）。
+	if has_item_reservation and item_runtime_id <= 0:
 		return {"valid": false, "reason": "required_task_reservation_missing"}
 	return {
 		"authorized_reservation_runtime_ids": authorized_ids,
@@ -248,6 +275,51 @@ func _open_task_for_decision(organization: Variant, decision_runtime_id: int) ->
 		if task.source_decision_runtime_id == decision_runtime_id and task.is_open():
 			return task
 	return null
+
+
+# 任务自愈：① 招募任务目标已不可用（死亡/入宗）→ 立即失败（不等 deadline）；
+# ② 开放任务超过 deadline 仍未完成 → 标记失败。均释放相关席位与成员承诺，避免悬挂任务堆积触发健康审计。
+func expire_due_tasks(world_state: WorldState, organization: Variant) -> void:
+	if world_state == null or organization == null:
+		return
+	for task: RefCounted in organization.tasks:
+		if not task.is_open():
+			continue
+		var result_code: StringName = &""
+		if task.task_type == &"recruit_disciple":
+			var tchar: Variant = world_state.characters.get_character(task.target_character_runtime_id)
+			if tchar == null or tchar.life_state != &"alive" or int(tchar.organization_runtime_id) != 0:
+				result_code = &"recruit_target_no_longer_available"
+		if result_code.is_empty():
+			if task.deadline_sim_tick <= 0 or world_state.absolute_sim_tick <= task.deadline_sim_tick:
+				continue
+			result_code = &"task_deadline_expired"
+		task.status = &"failed"
+		task.last_result_code = result_code
+		task.closed_sim_tick = world_state.absolute_sim_tick
+		task.revision += 1
+		for slot: RefCounted in organization.task_participant_slots:
+			if slot.task_runtime_id == task.runtime_id and slot.status in [&"delivered", &"claimed"]:
+				slot.status = &"closed"
+				slot.last_result_code = result_code
+				slot.revision += 1
+		for character_runtime_id: int in organization.member_character_runtime_ids:
+			var c: Variant = world_state.characters.get_character(character_runtime_id)
+			if c == null or c.decision_state == null:
+				continue
+			for commitment: RefCounted in c.decision_state.organization_task_commitments:
+				if commitment.organization_task_runtime_id == task.runtime_id and commitment.status == &"active":
+					commitment.status = &"released"
+					commitment.last_result_code = result_code
+					commitment.revision += 1
+
+
+# 按决议类型选择对应任务模板（转运→转运模板，招募→招募模板）。无匹配则空。
+func _template_id_for_decision(decision_type: StringName) -> StringName:
+	for tid: StringName in _templates.keys():
+		if _templates[tid]["source_decision_type"] == decision_type:
+			return tid
+	return &""
 
 
 # 3C 任务配额：按季度标识同步已用计数。跨季（month_index/3 变化）清零，

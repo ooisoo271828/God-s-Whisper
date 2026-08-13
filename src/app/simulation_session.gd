@@ -236,6 +236,11 @@ func get_world_state_reference() -> Variant:
 	return _world_state
 
 
+func get_config_catalog() -> Variant:
+	# 只读诊断访问：供探针/测试实例化需要 config catalog 的服务（如阶段书掌握统计）
+	return _config_catalog
+
+
 ## M6 玩家循环：神灵安排窗口是否开放（月末暂停时可提交针对下月的干预命令）
 func is_divine_window_open() -> bool:
 	if _world_state == null or _world_state.flow_state == null:

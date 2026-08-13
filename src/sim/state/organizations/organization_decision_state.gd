@@ -51,8 +51,8 @@ func validate(context: String) -> Array[String]:
 		errors.append("%s决议创建或截止时刻非法。" % context)
 	if not ALLOWED_STATUSES.has(status) or revision <= 0 or management_job_runtime_id <= 0:
 		errors.append("%s决议状态、修订号或管理Job非法。" % context)
-	if reservation_runtime_ids.size() != 4:
-		errors.append("%s决议必须引用人物、物品、预算和管理时间四类预留。" % context)
+	if reservation_runtime_ids.size() < 3 or reservation_runtime_ids.size() > 4:
+		errors.append("%s决议必须引用人物、预算和管理时间三类预留（转运另含物品预留，共四类）。" % context)
 	return errors
 
 

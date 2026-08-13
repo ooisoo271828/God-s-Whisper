@@ -14,8 +14,11 @@ const NODE_DROP_SCRIPT := preload("res://src/sim/economy/node_drop_service.gd")
 const LIFESPAN_SCRIPT := preload("res://src/sim/characters/lifespan_service.gd")
 const DEATH_SCRIPT := preload("res://src/sim/characters/character_death_service.gd")
 const ASSET_TRANSFER_SCRIPT := preload("res://src/sim/economy/asset_transfer_service.gd")
+const TERRITORY_WAR_SCRIPT := preload("res://src/sim/organizations/territory_war_service.gd")
 const SGS := preload("res://src/sim/state/map/spatial_grid_service.gd")
 const RUMOR_FIELD_SCRIPT := preload("res://src/sim/state/world/rumor_field_state.gd")
+const LIFESPAN_PILL_CONFIG := preload("res://src/sim/config/lifespan_pill_config.gd")
+const MATERIAL_REALM_MAP := preload("res://src/sim/config/material_realm_map.gd")
 const MINUTES_PER_STANDARD_DAY: int = 1440
 const CULTIVATION_WORKLOAD: int = 30 * MINUTES_PER_STANDARD_DAY
 const CULTIVATION_PROGRESS_GAIN: int = 208  # 每次修炼 Job 的修为增量（30天上限，120年锚点反推）
@@ -58,6 +61,8 @@ var _group_challenge_template: Dictionary = {}
 var _node_group_by_id: Dictionary = {}
 var _chapter_technique_by_id: Dictionary = {}
 var _realm_rank: Dictionary = {}
+var _realm_by_rank: Dictionary = {}  # rank -> realm_id（2026-08-12 缺陷#6-a 找书境界匹配用）
+var _book_realm_by_pool: Dictionary = {}  # pool_id -> [book_realm 境界...]（2026-08-12 缺陷#6-a）
 var _node_drop: RefCounted
 var _organization_decisions: RefCounted
 var _organization_tasks: RefCounted
@@ -67,6 +72,7 @@ var _lifespan: RefCounted
 var _death: RefCounted
 var _perception: RefCounted
 var _assets: RefCounted
+var _territory_war: RefCounted
 
 
 func _init(catalog: ConfigCatalog = null) -> void:
@@ -81,6 +87,7 @@ func _init(catalog: ConfigCatalog = null) -> void:
 	_perception = PERCEPTION_SCRIPT.new(catalog)
 	_assets = ASSET_TRANSFER_SCRIPT.new(catalog)
 	_node_drop = NODE_DROP_SCRIPT.new(catalog)
+	_territory_war = TERRITORY_WAR_SCRIPT.new()
 	# 掉落池经济（2026-08-08）：挑战定义模板化——群组挂模板，地点经群组解析模板。
 	for row: Dictionary in catalog.get_csv_rows(&"wilderness_challenges"):
 		_challenge_template_by_id[StringName(row["template_id"])] = row
@@ -91,6 +98,16 @@ func _init(catalog: ConfigCatalog = null) -> void:
 			_group_challenge_template[StringName(row["group_id"])] = template_id
 	for row: Dictionary in catalog.get_csv_rows(&"realms"):
 		_realm_rank[StringName(row["realm_id"])] = int(row["rank"])
+		_realm_by_rank[int(row["rank"])] = StringName(row["realm_id"])
+	# 2026-08-12 缺陷#6-a 刷书境界匹配：pool → 掉书境界（book_realm payload_ref），
+	# 使找书移动只选「掉落境界 = 角色 next_realm」的产出点，避免刷到读不了的错境界书。
+	for row: Dictionary in catalog.get_csv_rows(&"node_drop_pools"):
+		if String(row.get("payload_kind", "")) != "book_realm":
+			continue
+		var pool_id: StringName = StringName(row["pool_id"])
+		var realms_arr: Array = _book_realm_by_pool.get(pool_id, [])
+		realms_arr.append(StringName(row["payload_ref"]))
+		_book_realm_by_pool[pool_id] = realms_arr
 	var technique_by_id: Dictionary = {}
 	for row: Dictionary in catalog.get_csv_rows(&"technique_definitions"):
 		technique_by_id[StringName(row["technique_id"])] = {
@@ -628,6 +645,14 @@ func _complete_job(world_state: WorldState, character: Variant, job: Variant) ->
 					character.subgrid_x = arrival_loc.subgrid_x
 					character.subgrid_y = arrival_loc.subgrid_y
 				_learn_arrival_surroundings(world_state, character)
+				# 1.8/1.9：抵达类步骤的本体动作（入宗/招人；攻守阵抵达即为参战方，无需额外动作）。
+				var arrival_step: Variant = _find_step(decision, job.source_plan_step_runtime_id)
+				if arrival_step != null:
+					match arrival_step.step_kind:
+						&"travel_apply_join":
+							_complete_apply_join(world_state, character, arrival_step)
+						&"travel_recruit":
+							_complete_recruit(world_state, character, job)
 			job.result_code = &"movement_completed" if succeeded else &"movement_target_invalid"
 			if succeeded and job.source_organization_task_runtime_id > 0:
 				var task_move_result: Dictionary = _organization_tasks.complete_task_job(world_state, character, job)
@@ -724,7 +749,7 @@ func _complete_job(world_state: WorldState, character: Variant, job: Variant) ->
 			succeeded = bool(task_result.get("succeeded", false))
 			job.result_code = StringName(task_result.get("result_code", "organization_task_job_failed"))
 			_event_specs.append_array(task_result.get("event_specs", []))
-		&"study_technique", &"write_technique", &"substage_breakthrough", &"realm_breakthrough":
+		&"study_technique", &"write_technique", &"substage_breakthrough", &"realm_breakthrough", &"use_lifespan_pill":
 			var growth_result: Dictionary = _cultivation_progression.complete_growth_job(world_state, character, job)
 			succeeded = bool(growth_result.get("succeeded", false))
 			job.result_code = StringName(growth_result.get("result_code", "growth_job_failed"))
@@ -779,6 +804,129 @@ func _try_chain_relocation_step(
 		&"move_resource":
 			return location.location_type == &"resource_site"
 	return false
+
+
+# ============================================================
+# 1.8 招人/入宗自愿化（抵达类步骤本体动作）
+# 全部由单位自我意愿驱动：散修主动赴宗门驻地入宗、成员主动游说已知散修入宗。
+# 绝无系统硬指派——系统只提供"移动 + 抵达后登记"的通道，去留由角色自身决定。
+# ============================================================
+func _organization_base_location(world_state: WorldState, org_id: int) -> int:
+	if org_id <= 0:
+		return 0
+	var org: Variant = world_state.organizations.get_organization(org_id)
+	if org == null:
+		return 0
+	return int(org.base_location_runtime_id)
+
+
+func _pick_join_target_org(world_state: WorldState, character: Variant) -> int:
+	var cognition: Variant = character.decision_state.cognition if (character.decision_state != null and character.decision_state.cognition != null) else null
+	if cognition == null:
+		return 0
+	var known: Array = cognition.known_organization_runtime_ids
+	if known.is_empty():
+		return 0
+	# 在已知宗门里挑一个 active 且有驻地的（自愿选择，命中第一个即可）。
+	for oid in known:
+		var org: Variant = world_state.organizations.get_organization(int(oid))
+		if org == null or org.is_dissolved():
+			continue
+		if int(org.base_location_runtime_id) <= 0:
+			continue
+		return int(oid)
+	return 0
+
+
+func _org_at_location(world_state: WorldState, location_runtime_id: int) -> int:
+	if location_runtime_id <= 0:
+		return 0
+	for oid in world_state.organizations.get_runtime_ids():
+		var org: Variant = world_state.organizations.get_organization(int(oid))
+		if org != null and int(org.base_location_runtime_id) == location_runtime_id:
+			return int(oid)
+	return 0
+
+
+func _complete_apply_join(world_state: WorldState, character: Variant, step: Variant) -> void:
+	if int(character.organization_runtime_id) != 0:
+		return
+	var target_org: int = _org_at_location(world_state, character.location_runtime_id)
+	if target_org <= 0:
+		return
+	var org: Variant = world_state.organizations.get_organization(target_org)
+	if org == null or org.is_dissolved():
+		return
+	character.organization_runtime_id = target_org
+	if target_org not in org.member_character_runtime_ids:
+		org.member_character_runtime_ids.append(character.runtime_id)
+	var cognition: Variant = character.decision_state.cognition if (character.decision_state != null and character.decision_state.cognition != null) else null
+	if cognition != null:
+		cognition.add_known_organization(target_org)
+		cognition.version += 1
+	_event_specs.append({
+		"actor_ids": [character.runtime_id],
+		"event_type": &"character_joined_organization",
+		"payload": {
+			"character_runtime_id": character.runtime_id,
+			"organization_runtime_id": target_org,
+			"location_runtime_id": character.location_runtime_id,
+			"month_index": world_state.flow_state.month_index,
+		},
+		"priority": 30,
+		"result_code": "voluntary_join_accepted",
+		"target_ids": [target_org, character.runtime_id],
+	})
+
+
+func _pick_recruit_target(world_state: WorldState, character: Variant) -> int:
+	var cognition: Variant = character.decision_state.cognition if (character.decision_state != null and character.decision_state.cognition != null) else null
+	if cognition == null:
+		return 0
+	for cid in cognition.known_character_runtime_ids:
+		var c: Variant = world_state.characters.get_character(int(cid))
+		if c == null or c.life_state != &"alive":
+			continue
+		if int(c.organization_runtime_id) != 0:
+			continue
+		return int(cid)
+	return 0
+
+
+func _complete_recruit(world_state: WorldState, character: Variant, job: Variant) -> void:
+	var recruit_id: int = int(job.target_character_runtime_id)
+	if recruit_id <= 0:
+		return
+	var tchar: Variant = world_state.characters.get_character(recruit_id)
+	if tchar == null or tchar.life_state != &"alive" or int(tchar.organization_runtime_id) != 0:
+		return
+	var my_org: int = int(character.organization_runtime_id)
+	if my_org <= 0:
+		return
+	var org: Variant = world_state.organizations.get_organization(my_org)
+	if org == null or org.is_dissolved():
+		return
+	tchar.organization_runtime_id = my_org
+	if my_org not in org.member_character_runtime_ids:
+		org.member_character_runtime_ids.append(recruit_id)
+	var tcog: Variant = tchar.decision_state.cognition if (tchar.decision_state != null and tchar.decision_state.cognition != null) else null
+	if tcog != null:
+		tcog.add_known_organization(my_org)
+		tcog.version += 1
+	_event_specs.append({
+		"actor_ids": [character.runtime_id],
+		"event_type": &"character_recruited_to_organization",
+		"payload": {
+			"recruiter_runtime_id": character.runtime_id,
+			"character_runtime_id": recruit_id,
+			"organization_runtime_id": my_org,
+			"location_runtime_id": tchar.location_runtime_id,
+			"month_index": world_state.flow_state.month_index,
+		},
+		"priority": 30,
+		"result_code": "voluntary_recruit_accepted",
+		"target_ids": [my_org, recruit_id],
+	})
 
 
 func _interrupt_job(decision: Variant, job: Variant, reason_code: StringName) -> void:
@@ -996,7 +1144,7 @@ func _create_job_for_current_step(world_state: WorldState, character: Variant) -
 				job_type = &"wilderness_challenge"
 				workload = int(challenge["workload_days"]) * MINUTES_PER_STANDARD_DAY
 		&"substage_breakthrough":
-			var pill_id := _find_owned_item_id(world_state, character, &"item_breakthrough_pill")
+			var pill_id := _find_owned_item_id(world_state, character, MATERIAL_REALM_MAP.pill_for_realm(character.realm_definition_id))
 			if pill_id <= 0:
 				return {"created": false, "errors": []}
 			var substage_result: Dictionary = _cultivation_progression.start_substage_breakthrough(world_state, character.runtime_id, pill_id)
@@ -1005,13 +1153,25 @@ func _create_job_for_current_step(world_state: WorldState, character: Variant) -
 				return {"created": true, "errors": [], "job_runtime_id": int(substage_result.get("job_runtime_id", 0))}
 			return {"created": false, "errors": []}
 		&"realm_breakthrough":
-			var core_id := _find_owned_item_id(world_state, character, &"item_realm_core")
+			var core_id := _find_owned_item_id(world_state, character, MATERIAL_REALM_MAP.core_for_next_realm(MATERIAL_REALM_MAP.next_realm_of(character.realm_definition_id)))
 			if core_id <= 0:
 				return {"created": false, "errors": []}
 			var realm_result: Dictionary = _cultivation_progression.start_realm_breakthrough(world_state, character.runtime_id, core_id)
 			if bool(realm_result.get("accepted", false)):
 				_link_started_job(character, step)
 				return {"created": true, "errors": [], "job_runtime_id": int(realm_result.get("job_runtime_id", 0))}
+			return {"created": false, "errors": []}
+		&"use_lifespan_pill":
+			# 优先服用高价值丹（仙>玄>灵>凡）；任一可服用即开工，否则本月不排此步。
+			# CD/上限/控制权已在 start_use_lifespan_pill 内复核，拒绝则自然回落。
+			for pill_def: StringName in LIFESPAN_PILL_CONFIG.PILL_TIER_ORDER:
+				var pid := _find_owned_item_id(world_state, character, pill_def)
+				if pid <= 0:
+					continue
+				var pill_result: Dictionary = _cultivation_progression.start_use_lifespan_pill(world_state, character.runtime_id, pid)
+				if bool(pill_result.get("accepted", false)):
+					_link_started_job(character, step)
+					return {"created": true, "errors": [], "job_runtime_id": int(pill_result.get("job_runtime_id", 0))}
 			return {"created": false, "errors": []}
 		&"study_technique":
 			var study_target: Dictionary = _select_study_target(world_state, character)
@@ -1023,6 +1183,18 @@ func _create_job_for_current_step(world_state: WorldState, character: Variant) -
 			if bool(study_result.get("accepted", false)):
 				_link_started_job(character, step)
 				return {"created": true, "errors": [], "job_runtime_id": int(study_result.get("job_runtime_id", 0))}
+			return {"created": false, "errors": []}
+		&"write_technique":
+			var write_target: Dictionary = _select_write_target(world_state, character)
+			if write_target.is_empty():
+				return {"created": false, "errors": []}
+			var chapter_ids: Array[StringName] = write_target["chapter_ids"]
+			var write_result: Dictionary = _cultivation_progression.start_writing(
+				world_state, character.runtime_id, chapter_ids
+			)
+			if bool(write_result.get("accepted", false)):
+				_link_started_job(character, step)
+				return {"created": true, "errors": [], "job_runtime_id": int(write_result.get("job_runtime_id", 0))}
 			return {"created": false, "errors": []}
 		&"move_base":
 			var base_movement: Dictionary = _select_base_movement(world_state, character)
@@ -1039,6 +1211,58 @@ func _create_job_for_current_step(world_state: WorldState, character: Variant) -
 			job_type = &"move"
 			target_location_runtime_id = int(hunt_movement["target_location_runtime_id"])
 			route_runtime_id = int(hunt_movement["route_runtime_id"])
+			workload = MOVEMENT_FALLBACK_WORKLOAD
+		&"travel_apply_join":
+			# 1.8 散修自愿赴宗门驻地申请入宗：先移动至目标宗门基地；抵达后由 _complete_job 执行入宗。
+			# 目标宗门由角色认知中已知宗门里挑（自愿选择），无已知宗门则本月不排此步。
+			if int(character.organization_runtime_id) != 0:
+				return {"created": false, "errors": []}
+			var join_org: int = _pick_join_target_org(world_state, character)
+			if join_org <= 0:
+				return {"created": false, "errors": []}
+			var join_base: int = _organization_base_location(world_state, join_org)
+			if join_base <= 0:
+				return {"created": false, "errors": []}
+			job_type = &"move"
+			target_location_runtime_id = join_base
+			workload = MOVEMENT_FALLBACK_WORKLOAD
+		&"travel_recruit":
+			# 1.8 宗门成员游说散修入我宗：先移动至目标散修所在地；抵达后由 _complete_job 执行说服入宗。
+			# 目标散修由角色认知中已知的散修里挑（自愿游说），无则本月不排此步。
+			if int(character.organization_runtime_id) <= 0:
+				return {"created": false, "errors": []}
+			var recruit_target: int = _pick_recruit_target(world_state, character)
+			if recruit_target <= 0:
+				return {"created": false, "errors": []}
+			var tchar: Variant = world_state.characters.get_character(recruit_target)
+			if tchar == null or int(tchar.organization_runtime_id) != 0:
+				return {"created": false, "errors": []}
+			job_type = &"move"
+			target_location_runtime_id = int(tchar.location_runtime_id)
+			target_character_runtime_id = recruit_target
+			workload = MOVEMENT_FALLBACK_WORKLOAD
+		&"travel_attack_array":
+			# 1.9 攻方成员自愿前往敌占领地大阵助战：移动至 war 记录的大阵地点；抵达即作为攻方参战方。
+			# 仅当己方作为攻方有进行中的战争时才排（无战则本月不排）。
+			var atk_war: Variant = _territory_war.active_war_for_attacker(world_state, int(character.organization_runtime_id))
+			if atk_war == null or int(character.organization_runtime_id) <= 0:
+				return {"created": false, "errors": []}
+			var atk_loc: int = int(atk_war.get("array_location_runtime_id", 0))
+			if atk_loc <= 0:
+				return {"created": false, "errors": []}
+			job_type = &"move"
+			target_location_runtime_id = atk_loc
+			workload = MOVEMENT_FALLBACK_WORKLOAD
+		&"travel_defend_array":
+			# 1.9 守方成员自愿前往己方领地大阵守阵：移动至 war 记录的大阵地点；抵达即作为守方参战方。
+			var def_war: Variant = _territory_war.active_war_for_defender(world_state, int(character.organization_runtime_id))
+			if def_war == null or int(character.organization_runtime_id) <= 0:
+				return {"created": false, "errors": []}
+			var def_loc: int = int(def_war.get("array_location_runtime_id", 0))
+			if def_loc <= 0:
+				return {"created": false, "errors": []}
+			job_type = &"move"
+			target_location_runtime_id = def_loc
 			workload = MOVEMENT_FALLBACK_WORKLOAD
 		_:
 			return {"created": false, "errors": []}
@@ -1090,6 +1314,11 @@ func _create_job_for_current_step(world_state: WorldState, character: Variant) -
 
 
 func _select_movement_target(world_state: WorldState, character: Variant) -> Dictionary:
+	# 2026-08-12 缺陷#6-a/b 联通：找书议题活跃时，移动目标优先「书产出点」（resource/challenge 均挂
+	# book_realm 掉落），无产出点可去则回落酒馆（b 交易场景）——仅改变目标选择，不碰评分权重。
+	var book_movement: Dictionary = _select_book_production_movement(world_state, character)
+	if not book_movement.is_empty():
+		return book_movement
 	var location: Variant = world_state.map_state.get_location(character.location_runtime_id)
 	if location == null:
 		return {}
@@ -1183,6 +1412,81 @@ func _challenge_template_for_location(location: Variant) -> Dictionary:
 	if template_id == &"":
 		return {}
 	return _challenge_template_by_id.get(template_id, {})
+
+
+# 2026-08-12 缺陷#6-a/b 联通：找书议题活跃时，移动目标优先「书产出点」（resource/challenge 均挂
+# book_realm 掉落），无产出点可去则回落酒馆（b 交易场景）——仅改变目标选择，不碰评分权重。
+func _has_active_acquire_issue(character: Variant) -> bool:
+	for issue: Variant in character.decision_state.issues:
+		if issue.issue_type_id == &"issue_acquire_technique" and issue.is_active():
+			return true
+	return false
+
+
+func _select_book_production_movement(world_state: WorldState, character: Variant) -> Dictionary:
+	if not _has_active_acquire_issue(character):
+		return {}
+	var cognition: Variant = character.decision_state.cognition
+	# 2026-08-12 缺陷#6-a 境界匹配：只去「掉落境界 = 角色 next_realm」的产出点（tier a→zifu/b→foundation/c→qi_refining），
+	# 避免刷到读不了的错境界书（此前 65 次挑战刷书却几乎无研习的根因）。
+	var current_rank: int = int(_realm_rank.get(character.realm_definition_id, 0))
+	var next_realm: StringName = _realm_by_rank.get(current_rank + 1, &"")
+	var targets: Dictionary = {}
+	for location_runtime_id: int in cognition.known_location_runtime_ids:
+		var location: Variant = world_state.map_state.get_location(location_runtime_id)
+		if location == null or location.remaining_uses <= 0:
+			continue
+		if location.location_type != &"resource_site" and location.location_type != &"challenge_site":
+			continue
+		if next_realm != &"":
+			var group: Dictionary = _node_group_by_id.get(StringName(location.node_group_id), {})
+			var pool_books: Array = _book_realm_by_pool.get(StringName(group.get("pool_id", "")), [])
+			if not pool_books.has(next_realm):
+				continue  # 该产出点不掉我需要的境界书
+		targets[location_runtime_id] = true
+	if targets.is_empty():
+		return _select_tavern_movement(world_state, character)  # b 次选：去酒馆找交易机会
+	if targets.has(character.location_runtime_id):
+		return {}
+	var here := Vector2i(int(character.subgrid_x), int(character.subgrid_y))
+	var best: Dictionary = {}
+	var best_cost: int = -1
+	var pending: Array[Dictionary] = [{"first_route": 0, "location": character.location_runtime_id}]
+	var visited: Dictionary = {character.location_runtime_id: true}
+	while not pending.is_empty():
+		var entry: Dictionary = pending.pop_front()
+		var location: Variant = world_state.map_state.get_location(int(entry["location"]))
+		if location == null:
+			continue
+		var route_ids: Array[int] = location.route_runtime_ids.duplicate()
+		route_ids.sort()
+		for route_runtime_id: int in route_ids:
+			if not cognition.known_route_runtime_ids.has(route_runtime_id):
+				continue
+			var route: Variant = world_state.map_state.get_route(route_runtime_id)
+			var neighbor: int = route.to_location_runtime_id if route.from_location_runtime_id == location.runtime_id else route.from_location_runtime_id
+			if visited.has(neighbor) or not cognition.known_location_runtime_ids.has(neighbor):
+				continue
+			visited[neighbor] = true
+			var first_route: int = route_runtime_id if int(entry["first_route"]) == 0 else int(entry["first_route"])
+			if targets.has(neighbor):
+				var target_loc: Variant = world_state.map_state.get_location(neighbor)
+				if target_loc != null:
+					var cost: int = SGS.travel_workload_minutes(
+						here, Vector2i(int(target_loc.subgrid_x), int(target_loc.subgrid_y))
+					)
+					if best_cost < 0 or cost < best_cost or (cost == best_cost and neighbor < int(best.get("resource_location_runtime_id", 0))):
+						var first: Variant = world_state.map_state.get_route(first_route)
+						var next_location: int = first.to_location_runtime_id if first.from_location_runtime_id == character.location_runtime_id else first.from_location_runtime_id
+						best_cost = cost
+						best = {
+							"distance": first.distance,
+							"route_runtime_id": first.runtime_id,
+							"target_location_runtime_id": next_location,
+							"resource_location_runtime_id": neighbor,
+						}
+			pending.append({"first_route": first_route, "location": neighbor})
+	return best
 
 
 func _select_resource_movement(world_state: WorldState, character: Variant) -> Dictionary:
@@ -1340,6 +1644,18 @@ func _select_study_target(world_state: WorldState, character: Variant) -> Dictio
 	return {}
 
 
+func _select_write_target(world_state: WorldState, character: Variant) -> Dictionary:
+	# 抄录当前阶段池中已掌握的章（传布给他人/自存），确定性取最靠前章节。
+	if _stage_books == null:
+		return {}
+	for entry: Dictionary in _stage_books.current_stage_entries(character):
+		var ch: StringName = entry["chapter_id"]
+		if character.cultivation_state.mastered_chapter_ids.has(ch):
+			var ids: Array[StringName] = [ch]
+			return {"chapter_ids": ids}
+	return {}
+
+
 func _technique_compatible(chapter_id: StringName, path_id: StringName, realm_id: StringName) -> bool:
 	var technique: Dictionary = _chapter_technique_by_id.get(chapter_id, {})
 	if technique.is_empty():
@@ -1454,6 +1770,39 @@ func _select_social_movement(world_state: WorldState, character: Variant, prefer
 					best = {"distance": 1, "route_runtime_id": reachable_route_id, "target_location_runtime_id": target_id}
 			if not best.is_empty():
 				return best
+	# 2026-08-12 C1 酒馆聚集强化：社交移动优先酒馆（龙蛇混杂的聚集地；散修初始驻留，人流汇点）。
+	# 若角色已在酒馆则返回空（原地社交，由社交候选直接处理，无需移动）。
+	if current_location.location_type == &"tavern":
+		return {}
+	var tavern_best: Dictionary = {}
+	var tavern_cost: int = -1
+	for route_runtime_id: int in route_ids:
+		if not character.decision_state.cognition.known_route_runtime_ids.has(route_runtime_id):
+			continue
+		var route: Variant = world_state.map_state.get_route(route_runtime_id)
+		if route == null:
+			continue
+		var target_id: int = route.to_location_runtime_id if route.from_location_runtime_id == character.location_runtime_id else route.from_location_runtime_id
+		if not character.decision_state.cognition.known_location_runtime_ids.has(target_id):
+			continue
+		var target_loc: Variant = world_state.map_state.get_location(target_id)
+		if target_loc == null or target_loc.location_type != &"tavern":
+			continue
+		var has_people := false
+		for other_id: int in world_state.characters.get_runtime_ids_at_location(target_id):
+			if other_id != character.runtime_id:
+				has_people = true
+				break
+		if not has_people:
+			continue
+		var cost: int = SGS.travel_workload_minutes(
+			here, Vector2i(int(target_loc.subgrid_x), int(target_loc.subgrid_y))
+		)
+		if tavern_cost < 0 or cost < tavern_cost or (cost == tavern_cost and target_id < int(tavern_best.get("target_location_runtime_id", 0))):
+			tavern_cost = cost
+			tavern_best = {"distance": 1, "route_runtime_id": route.runtime_id, "target_location_runtime_id": target_id}
+	if not tavern_best.is_empty():
+		return tavern_best
 	var best: Dictionary = {}
 	var best_cost: int = -1
 	for route_runtime_id: int in route_ids:
@@ -1560,7 +1909,18 @@ func _apply_information_result(world_state: WorldState, character: Variant, targ
 				others.append(other_id)
 		if not others.is_empty():
 			others.sort()
-			var pick: int = others[int(world_state.draw_random_u32(&"combat_initiation") % others.size())]
+			var pick_pool: Array[int] = others
+			# 2026-08-12 缺陷#1-E 酒馆扫描加成：酒馆=牛仔猎场，窥探优先陌生人（未建立关系者），
+			# 激活 scan_storage 的 add_known 桥（扫了=认识了）+ rumor 线索；非酒馆保持随机。
+			var here: Variant = world_state.map_state.get_location(character.location_runtime_id)
+			if here != null and here.location_type == &"tavern":
+				var strangers: Array[int] = []
+				for other_id: int in others:
+					if not character.decision_state.cognition.known_character_runtime_ids.has(other_id):
+						strangers.append(other_id)
+				if not strangers.is_empty():
+					pick_pool = strangers
+			var pick: int = pick_pool[int(world_state.draw_random_u32(&"combat_initiation") % pick_pool.size())]
 			var scan: Dictionary = _perception.scan_storage(world_state, character, pick)
 			if bool(scan.get("accepted", false)):
 				_event_specs.append_array(scan.get("event_specs", []))

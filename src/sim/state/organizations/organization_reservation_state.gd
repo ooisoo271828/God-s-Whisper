@@ -34,7 +34,8 @@ func validate(context: String) -> Array[String]:
 		errors.append("%s预留身份、宗门、决议或键非法。" % context)
 	if not ALLOWED_KINDS.has(reservation_kind) or not ALLOWED_SUBJECT_KINDS.has(subject_kind):
 		errors.append("%s预留类型或主题类型非法。" % context)
-	if subject_runtime_id <= 0 or amount <= 0:
+	# 招募决议（recruit_disciple）的预算预留 amount 合法为 0（零预算游说）；其余预留类型仍须为正数。
+	if subject_runtime_id <= 0 or amount < 0 or (amount == 0 and reservation_kind != &"budget_amount"):
 		errors.append("%s预留主题或数量非法。" % context)
 	if period_start_sim_tick < 0 or period_end_sim_tick < period_start_sim_tick or created_sim_tick < 0:
 		errors.append("%s预留时间区间非法。" % context)

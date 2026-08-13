@@ -11,6 +11,8 @@ var remaining_lifespan_sim_ticks: int = 0
 var external_lifespan_extension_sim_ticks: int = 0
 var mastered_chapter_ids: Array[StringName] = []
 var last_lifespan_settled_sim_tick: int = 0
+var lifespan_pill_extension_sim_ticks: int = 0
+var last_pill_consumed_sim_tick: int = -1
 var breakthrough_attempt_count: int = 0
 var last_breakthrough_result_code: StringName = &""
 var progression_history: Array[Dictionary] = []
@@ -28,6 +30,8 @@ func validate(context: String) -> Array[String]:
 		errors.append("%s小阶段或个人仙稻/仙炁/点券非法。" % context)
 	if remaining_lifespan_sim_ticks < 0 or external_lifespan_extension_sim_ticks < 0:
 		errors.append("%s寿元状态不得为负。" % context)
+	if lifespan_pill_extension_sim_ticks < 0 or last_pill_consumed_sim_tick < -1:
+		errors.append("%s寿元丹累计加寿或上次服用时刻非法。" % context)
 	if last_lifespan_settled_sim_tick < 0 or breakthrough_attempt_count < 0:
 		errors.append("%s寿元结算水位或突破次数非法。" % context)
 	if assigned_inheritance_item_runtime_id < 0 or inheritance_assigned_sim_tick < -1:
@@ -56,6 +60,8 @@ func to_canonical_dict() -> Dictionary:
 		"inheritance_assigned_sim_tick": inheritance_assigned_sim_tick,
 		"last_breakthrough_result_code": String(last_breakthrough_result_code),
 		"last_lifespan_settled_sim_tick": last_lifespan_settled_sim_tick,
+		"last_pill_consumed_sim_tick": last_pill_consumed_sim_tick,
+		"lifespan_pill_extension_sim_ticks": lifespan_pill_extension_sim_ticks,
 		"mastered_chapter_ids": chapters,
 		"progress_to_next_realm": progress_to_next_realm,
 		"remaining_lifespan_sim_ticks": remaining_lifespan_sim_ticks,

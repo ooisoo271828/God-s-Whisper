@@ -13,6 +13,11 @@ const EXPECTED_DOMAIN_IDS: Array[StringName] = [
 	&"intelligence_relations_opportunity",
 ]
 
+# 1.8 招募：宗门活跃成员低于此阈值且有在世散修可招时，生成招募议题（参照 transport issue 范式）。
+const RECRUIT_TRIGGER_ACTIVE_MEMBER_THRESHOLD: int = 5
+# 招募被拒后的目标冷却：冷却期内不再选同一散修（可随时间推移再次接触——其境遇可能变化）。
+const RECRUIT_REFUSAL_COOLDOWN_TICKS: int = 6 * 30 * 1440  # 6 个标准月
+
 var _domains: Dictionary = {}
 var _ordered_domain_ids: Array[StringName] = []
 var _errors: Array[String] = []
@@ -65,6 +70,7 @@ func review_and_upsert(world_state: WorldState, organization: Variant, readable_
 			_review_resource_logistics(world_state, organization, reports, review, created_issue_ids, errors)
 		elif domain_id == &"member_development":
 			_review_member_development(world_state, organization, review)
+			_review_recruit_need(world_state, organization, created_issue_ids, errors)
 		elif domain_id == &"territory_external_action":
 			_review_territory_external_action(world_state, organization, review)
 		else:
@@ -222,6 +228,115 @@ func _upsert_transport_issue(world_state: WorldState, organization: Variant, rep
 		"source_report_runtime_id": report.runtime_id,
 	}
 	issue.last_reason_code = &"important_item_outside_main_base"
+	var validation_errors: Array[String] = issue.validate("宗门%d" % organization.runtime_id)
+	if not validation_errors.is_empty():
+		return {"created": false, "errors": validation_errors, "issue_runtime_id": 0}
+	if not world_state.organizations.add_issue(organization.runtime_id, issue):
+		return {"created": false, "errors": ["宗门%d议题加入权威集合失败。" % organization.runtime_id], "issue_runtime_id": 0}
+	return {"created": true, "errors": [] as Array[String], "issue_runtime_id": issue.runtime_id}
+
+
+func _review_recruit_need(world_state: WorldState, organization: Variant, created_issue_ids: Array[int], errors: Array[String]) -> void:
+	if organization.is_dissolved():
+		return
+	var active_member_count := 0
+	for cid: int in world_state.characters.get_runtime_ids_in_organization(organization.runtime_id):
+		var c: Variant = world_state.characters.get_character(cid)
+		if c != null and c.life_state == &"alive":
+			active_member_count += 1
+	if active_member_count >= RECRUIT_TRIGGER_ACTIVE_MEMBER_THRESHOLD:
+		return
+	# 已有活跃招募议题则不重复生成；但若其命名目标已失效（死亡/入宗）或在拒绝冷却期内，
+	# 刷新为当前最小在世散修（排除冷却中的拒绝者），避免议题永久不可发布或反复纠缠同一散修。
+	for issue: RefCounted in organization.issues:
+		if issue.issue_type_id == &"recruit_disciple" and issue.is_active():
+			var refused: Dictionary = _active_refused_candidates(world_state, issue)
+			var subject: Variant = world_state.characters.get_character(int(issue.subject_runtime_id))
+			if subject != null and subject.life_state == &"alive" \
+					and int(subject.organization_runtime_id) == 0 \
+					and not refused.has(subject.runtime_id):
+				return
+			var fresh_candidate: int = _pick_recruit_candidate(world_state, refused)
+			if fresh_candidate <= 0:
+				return
+			issue.subject_runtime_id = fresh_candidate
+			issue.last_seen_sim_tick = world_state.absolute_sim_tick
+			issue.last_reason_code = &"recruit_target_refreshed"
+			issue.revision += 1
+			# 合并而非覆盖：保留拒绝冷却名单（refused_candidate_runtime_ids），只更新目标。
+			var evidence: Dictionary = issue.evidence.duplicate(true)
+			evidence["candidate_runtime_id"] = fresh_candidate
+			issue.evidence = evidence
+			return
+	var candidate_id: int = _pick_recruit_candidate(world_state)
+	if candidate_id <= 0:
+		return
+	var upsert_result := _upsert_recruit_issue(world_state, organization, candidate_id)
+	errors.append_array(upsert_result.get("errors", []))
+	if bool(upsert_result.get("created", false)):
+		created_issue_ids.append(int(upsert_result["issue_runtime_id"]))
+
+
+# 拒绝冷却：议题证据中记录过、且仍在冷却期内的拒绝目标集合（runtime_id -> true）。
+func _active_refused_candidates(world_state: WorldState, issue: Variant) -> Dictionary:
+	var result: Dictionary = {}
+	for entry: Dictionary in issue.evidence.get("refused_candidate_runtime_ids", []):
+		var tick: int = int(entry.get("refused_sim_tick", 0))
+		if tick + RECRUIT_REFUSAL_COOLDOWN_TICKS > world_state.absolute_sim_tick:
+			result[int(entry.get("runtime_id", 0))] = true
+	return result
+
+
+func _pick_recruit_candidate(world_state: WorldState, excluded: Dictionary = {}) -> int:
+	# 在已知在世散修（organization_runtime_id==0）中确定性地选最小运行ID者作为招募目标候选；
+	# excluded 为拒绝冷却中的散修集合（不入候选）。
+	var best := 0
+	for cid: int in world_state.characters.get_runtime_ids():
+		if cid <= 0 or excluded.has(cid):
+			continue
+		if best != 0 and cid >= best:
+			continue
+		var c: Variant = world_state.characters.get_character(cid)
+		if c == null or c.life_state != &"alive" or int(c.organization_runtime_id) != 0:
+			continue
+		best = cid
+	return best
+
+
+func _upsert_recruit_issue(world_state: WorldState, organization: Variant, candidate_runtime_id: int) -> Dictionary:
+	var merge_key := "recruit_disciple|org:%d" % organization.runtime_id
+	for issue: RefCounted in organization.issues:
+		if issue.merge_key != merge_key or not issue.is_active():
+			continue
+		return {"created": false, "errors": [] as Array[String], "issue_runtime_id": issue.runtime_id}
+	var issue := ISSUE_SCRIPT.new()
+	issue.runtime_id = world_state.allocate_runtime_id()
+	issue.organization_runtime_id = organization.runtime_id
+	issue.merge_key = merge_key
+	issue.issue_type_id = &"recruit_disciple"
+	issue.domain_id = &"member_development"
+	issue.subject_kind = &"character"
+	issue.subject_runtime_id = candidate_runtime_id
+	issue.priority_tier = &"planned"
+	issue.first_seen_sim_tick = world_state.absolute_sim_tick
+	issue.last_seen_sim_tick = world_state.absolute_sim_tick
+	issue.deadline_sim_tick = -1
+	issue.eligible_candidates = [{
+		"candidate_id": "propose_recruit_disciple",
+	}]
+	issue.rejected_candidates = [{
+		"candidate_id": "recruit_without_decision",
+		"reason_code": "decision_required_before_execution",
+	}]
+	issue.evidence = {
+		"organization_runtime_id": organization.runtime_id,
+		"candidate_runtime_id": candidate_runtime_id,
+	}
+	issue.manager_explanation = {
+		"reason_code": "active_members_below_threshold",
+		"threshold": RECRUIT_TRIGGER_ACTIVE_MEMBER_THRESHOLD,
+	}
+	issue.last_reason_code = &"active_members_below_threshold"
 	var validation_errors: Array[String] = issue.validate("宗门%d" % organization.runtime_id)
 	if not validation_errors.is_empty():
 		return {"created": false, "errors": validation_errors, "issue_runtime_id": 0}

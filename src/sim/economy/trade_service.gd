@@ -107,6 +107,7 @@ func expire_due_offers(world_state: WorldState) -> void:
 
 
 func _payment_stack(world_state: WorldState, character_runtime_id: int, price: int) -> Variant:
+	# 单堆须足价（accept_offer 的 split 语义依赖单堆）；灵石堆已由掉落入包合并累积。
 	for item: Variant in world_state.items.get_items_owned_by(character_runtime_id):
 		if item.definition_id == &"item_spirit_stone" and item.quantity >= price and item.reserved_trade_runtime_id == 0 and item.reserved_job_runtime_id == 0:
 			return item

@@ -2,9 +2,12 @@ class_name StrategyCandidateProvider
 extends RefCounted
 
 # 特殊议题类型：这些策略仅在“对应议题被选中”时作为“反应式”候选出现。
+# 2026-08-12 缺陷#6：issue_plunder_pursuit 已移除——move_hunt 常备化
+# （有活跃追猎议题即进池，不依赖议题被选中；合法性闸 _has_hunt_target 保证无议题不排）。
 const SPECIAL_ISSUE_TYPES: Array[StringName] = [
 	&"issue_injury_recovery", &"issue_resource_bottleneck",
-	&"issue_wilderness_challenge", &"issue_plunder_pursuit",
+	&"issue_wilderness_challenge", &"issue_study_technique",
+	&"issue_seek_organization",
 ]
 
 var _strategy_rows: Array[Dictionary] = []

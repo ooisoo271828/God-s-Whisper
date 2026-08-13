@@ -165,7 +165,8 @@ func get_appointment(runtime_id: int) -> Variant:
 	return null
 
 
-# #94：宗门覆灭链路——释放全部领地（同步清理格子归属与集合索引），返回被释放的格子。
+# 宗门覆灭/领地转让时释放全部领地（同步清理格子归属与集合索引），返回被释放的格子。
+# 整块规则下不再存在"按比例释放领地"的 API——领地只能整块认领或整块因战败/覆灭而失去。
 func release_all_territory(organization_runtime_id: int, map_state: Variant, changed_sim_tick: int, source_event_id: int = 0) -> Array[int]:
 	var released: Array[int] = []
 	var organization: Variant = get_organization(organization_runtime_id)

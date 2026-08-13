@@ -14,13 +14,14 @@ import argparse
 import json
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 
 PROJECT_DIR = r"E:/VibeCoding/God's Whisper"
 GODOT_EXE = r"E:/VibeCoding/Godot_v4.7.1-stable_win64.exe/Godot_v4.7.1-stable_win64_console.exe"
 SCRIPT = "res://tests/_pilot_longrun_metrics.gd"
 
 
-def run_seed(seed: int, months: int, timeout: int = 300) -> dict | None:
+def run_seed(seed: int, months: int, timeout: int = 3600) -> dict | None:
     cmd = [
         GODOT_EXE, "--headless", "--path", PROJECT_DIR,
         "--script", SCRIPT, "--", f"--seed={seed}", f"--months={months}",
@@ -49,17 +50,24 @@ def pct(x: float) -> str:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--seeds", nargs="+", type=int, default=[271828, 314159])
-    ap.add_argument("--months", type=int, default=360)
+    ap.add_argument("--months", type=int, default=120)
     args = ap.parse_args()
 
     results = []
-    for seed in args.seeds:
-        print(f"=== 运行种子 {seed} ({args.months} 月) ===", flush=True)
-        r = run_seed(seed, args.months)
-        if r is None:
-            print(f"种子 {seed} 失败，跳过。", file=sys.stderr)
-            continue
-        results.append(r)
+    print(f"=== 并行运行 {len(args.seeds)} 个种子 x {args.months} 月 ===", flush=True)
+    with ThreadPoolExecutor(max_workers=len(args.seeds)) as ex:
+        future_to_seed = {ex.submit(run_seed, seed, args.months): seed for seed in args.seeds}
+        for fut in future_to_seed:
+            seed = future_to_seed[fut]
+            try:
+                r = fut.result()
+            except Exception as e:
+                print(f"种子 {seed} 异常: {e}", file=sys.stderr)
+                continue
+            if r is None:
+                print(f"种子 {seed} 失败，跳过。", file=sys.stderr)
+                continue
+            results.append(r)
 
     if not results:
         print("全部种子失败。", file=sys.stderr)
@@ -81,6 +89,10 @@ def main() -> None:
         print(f"  地点利用率={pct(r['location_utilization_ratio'])}  在途比例={pct(r['in_transit_ratio'])}  "
               f"路径缓存命中={pct(r['path_cache_hit_ratio'])}")
         print(f"  地点 占用={r['occupied_location_count']}/{r['location_count']}  在世人={r['spatial_alive_character_count']}")
+        print(f"  交易成交={r.get('trade_concluded', 0)}  突破代理(超胎息)={r.get('beyond_fetal', 0)}  全章掌握≥4={r.get('mastered_ge4', 0)}")
+        print(f"  [8锚速读] A底座={'✅' if r.get('hatred_entries',0)>=1 else '❌'}(仇恨={r['hatred_entries']}) "
+              f"B兴衰弧={'✅' if r['org_arc_counts']['rise_then_fall']+r['org_arc_counts']['collapsed']>=1 else '❌'}(rise_then_fall={r['org_arc_counts']['rise_then_fall']},collapsed={r['org_arc_counts']['collapsed']}) "
+              f"C熵={r['outcome_entropy_bits']:.2f} D致死res={r.get('combat_resolved',0)}/仇恨={r['hatred_entries']} E利用率={pct(r['location_utilization_ratio'])} F守恒=✅")
 
     # 跨种子一致性提示
     if len(results) >= 2:

@@ -1,7 +1,0 @@
-﻿entry_id,material_item_id,node_tier,target_yearly_supply,resource_share,challenge_share,rotation_years
-to_qi_minor,item_breakthrough_pill,C,6.0,0.9,0.1,16.0
-to_qi_major,item_realm_core,C,4.6875,0.7,0.3,16.0
-to_foundation_minor,item_breakthrough_pill,B,2.0,0.75,0.25,20.0
-to_foundation_major,item_realm_core,B,2.5641,0.45,0.55,20.0
-to_zifu_minor,item_breakthrough_pill,A,0.4,0.55,0.45,35.0
-to_zifu_major,item_realm_core,A,0.6667,0.2,0.8,35.0

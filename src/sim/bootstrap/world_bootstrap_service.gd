@@ -16,6 +16,7 @@ const SGS := preload("res://src/sim/state/map/spatial_grid_service.gd")
 const COMBAT_STATE_SERVICE_SCRIPT := preload("res://src/sim/combat/combat_state_service.gd")
 const COGNITION_SEEDING := preload("res://src/sim/characters/cognition_seeding_service.gd")
 const REALM_CATALOG_KNOWLEDGE_SCRIPT := preload("res://src/sim/characters/realm_catalog_knowledge_service.gd")
+const MATERIAL_REALM_MAP := preload("res://src/sim/config/material_realm_map.gd")
 
 const DEFAULT_SCENARIO_FILE_ID: StringName = &"m1_default_scenario"
 const CATEGORY_ORDER: Array[String] = ["cells", "locations", "routes", "organizations", "characters", "initial_items"]
@@ -271,49 +272,8 @@ func _build_initial_items(world_state: WorldState, entries: Array[Dictionary], l
 		if not world_state.items.add(item):
 			errors.append("初始物品运行状态加入失败：%s。" % entry["item_instance_id"])
 	_grant_initial_breakthrough_materials(world_state, catalog)
-	_grant_batch2_book_instances(world_state, location_entries, runtime_ids, catalog, errors)
-
-
-func _grant_batch2_book_instances(world_state: WorldState, location_entries: Array[Dictionary], runtime_ids: Dictionary, catalog: ConfigCatalog, errors: Array[String]) -> void:
-	var book_definitions: Array[Dictionary] = []
-	for row: Dictionary in catalog.get_csv_rows(&"item_definitions"):
-		var item_id := String(row.get("item_id", ""))
-		if item_id.begins_with("item_book_b2_") and String(row.get("item_category", "")) == "technique_manual":
-			book_definitions.append(row)
-	book_definitions.sort_custom(func(left: Dictionary, right: Dictionary) -> bool:
-		return String(left.get("item_id", "")) < String(right.get("item_id", ""))
-	)
-	if book_definitions.size() != 124:
-		errors.append("批次2B功法书定义必须恰好为124条，实际为%d条。" % book_definitions.size())
-		return
-	if location_entries.is_empty():
-		errors.append("批次2B功法书建局至少需要一个地点。")
-		return
-
-	for index: int in range(book_definitions.size()):
-		var definition: Dictionary = book_definitions[index]
-		var item := ITEM_STATE_SCRIPT.new()
-		item.runtime_id = world_state.allocate_runtime_id()
-		item.definition_id = StringName(definition["item_id"])
-		item.quantity = 1
-		item.owner_character_runtime_id = 0
-		item.claimant_kind = &"unowned"
-		item.claimant_runtime_id = 0
-		var location_entry: Dictionary = location_entries[index % location_entries.size()]
-		item.location_runtime_id = _resolve(
-			location_entry["location_id"],
-			runtime_ids,
-			"批次2B功法书%s所在地" % item.definition_id,
-			errors,
-		)
-		item.is_stackable = bool(definition.get("is_stackable", false))
-		item.max_stack = int(definition.get("max_stack", 1))
-		item.container_capacity = int(definition.get("container_capacity", 0))
-		for raw_chapter: String in String(definition.get("content_chapter_ids", "")).split("|", false):
-			item.content_chapter_ids.append(StringName(raw_chapter))
-		item.created_sim_tick = world_state.absolute_sim_tick
-		if not world_state.items.add(item):
-			errors.append("批次2B功法书运行状态加入失败：%s。" % item.definition_id)
+	# 2026-08-12 缺陷#5（X2 彻底版）：取消建局 124 本无主书投放。
+	# 书的存在完全交由行为产出（掉落池 book_realm + 抄书 + 交易 + 抢夺），世界自演进，无"躺地上的初始存量"。
 
 
 func _grant_initial_breakthrough_materials(world_state: WorldState, catalog: ConfigCatalog) -> void:
@@ -333,13 +293,17 @@ func _grant_initial_breakthrough_materials(world_state: WorldState, catalog: Con
 			continue
 		var rank: int = _realm_rank_of(character.realm_definition_id)
 		character.cultivation_state.immortal_qi_units += int(initial_qi.get(character.realm_definition_id, 50))
+		# W3（R3）：初始材料按境界专属——当前境界破关丹 + 下一境界晋升核心（已达顶境无下一阶核心则只发丹）。
 		var grants: Array[Dictionary] = []
-		if rank >= 3:  # 筑基及以上：小阶段丹 + 大阶段核
-			grants.append({"definition_id": &"item_breakthrough_pill", "quantity": 2})
-			grants.append({"definition_id": &"item_realm_core", "quantity": 1})
-		elif rank == 2:  # 练气：小阶段丹 + 大阶段核（练气→筑基同样需要）
-			grants.append({"definition_id": &"item_breakthrough_pill", "quantity": 1})
-			grants.append({"definition_id": &"item_realm_core", "quantity": 1})
+		var pill_id: StringName = MATERIAL_REALM_MAP.pill_for_realm(character.realm_definition_id)
+		if not pill_id.is_empty():
+			var pill_qty: int = 2 if rank >= 3 else 1
+			grants.append({"definition_id": pill_id, "quantity": pill_qty})
+		var next_realm: StringName = MATERIAL_REALM_MAP.next_realm_of(character.realm_definition_id)
+		if not next_realm.is_empty():
+			var core_id: StringName = MATERIAL_REALM_MAP.core_for_next_realm(next_realm)
+			if not core_id.is_empty():
+				grants.append({"definition_id": core_id, "quantity": 1})
 		for grant: Dictionary in grants:
 			var item := ITEM_STATE_SCRIPT.new()
 			item.runtime_id = world_state.allocate_runtime_id()
@@ -355,7 +319,7 @@ func _grant_initial_breakthrough_materials(world_state: WorldState, catalog: Con
 			item.created_sim_tick = world_state.absolute_sim_tick
 			world_state.items.add(item)
 			# 持有者信息进入当地传播场：需要材料的人可借此知晓"谁持有"，形成追猎线索
-			if grant["definition_id"] == &"item_realm_core" and world_state.rumor_fields != null:
+			if String(grant["definition_id"]).begins_with("item_realm_core") and world_state.rumor_fields != null:
 				var field: Variant = world_state.rumor_fields.get_or_create_field(character.location_runtime_id)
 				field.add_rumor(&"item_obtained", character.runtime_id, 0, item.runtime_id,
 					world_state.absolute_sim_tick, &"important", "持有者持有突破核心")

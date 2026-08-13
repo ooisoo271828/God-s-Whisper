@@ -13,6 +13,7 @@ const REALM_ATTR_FILE_ID: StringName = &"realm_combat_attributes"
 
 var _skills: Dictionary = {}      # skill_id(StringName) -> Dictionary（原始行 + 派生）
 var _realm_attrs: Dictionary = {} # realm_id(StringName) -> Dictionary
+var _technique_all_chapters: Dictionary = {}  # technique_id(StringName) -> Array[chapter_id]
 var _errors: Array[String] = []
 
 
@@ -50,6 +51,12 @@ func _init(catalog: ConfigCatalog) -> void:
 			"mana_regen_per_tick": int(row.get("mana_regen_per_tick", 1)),
 			"skill_slot_count": int(row.get("skill_slot_count", 2)),
 		}
+	# W4（A1/A4/I7）：加载章节→功法映射，供掌握进度系数计算（按 source_technique_id 反查总章节数）。
+	for row: Dictionary in catalog.get_csv_rows(&"technique_chapters"):
+		var tid: StringName = StringName(row["technique_id"])
+		if not _technique_all_chapters.has(tid):
+			_technique_all_chapters[tid] = []
+		_technique_all_chapters[tid].append(StringName(row["chapter_id"]))
 	if _skills.is_empty():
 		_errors.append("战斗技能定义表为空。")
 	if _realm_attrs.is_empty():
@@ -126,6 +133,33 @@ func base_attributes(realm_id: StringName) -> Dictionary:
 
 func slot_limit_for(realm_id: StringName) -> int:
 	return int(get_realm_attrs(realm_id).get("skill_slot_count", 2))
+
+
+## W4（A1/A4/C1/I7）：功法绑定技能效果「掌握进度系数」。
+## 解锁与效果分离——技能一旦掌握 ≥1 章即解锁装备（unlock_skill），但效果按掌握章数缩放：
+##   ≥1 章 → 0.6 保底；满章 → 1.0；中间按 (掌握章数 / 总章数) 线性插值 [0.6, 1.0]。
+## 通用技能（source_technique_id 为空，境界内置/基础掌击）→ 系数恒 1.0（满效，I7）。
+## 生效字段（I7）：mult_percent / buff_amount / control_ticks / retreat_success_percent 全部随章递增；
+## 不参与：mana_cost / cooldown_ticks / priority。
+func mastery_coefficient(character: Variant, skill_id: StringName) -> float:
+	var skill: Dictionary = _skills.get(skill_id, {})
+	var source: StringName = StringName(skill.get("source_technique_id", ""))
+	if source.is_empty():
+		return 1.0
+	var total: int = int(_technique_all_chapters.get(source, []).size())
+	if total == 0:
+		return 1.0
+	var mastered_set: Dictionary = {}
+	for ch: StringName in character.cultivation_state.mastered_chapter_ids:
+		mastered_set[ch] = true
+	var mastered: int = 0
+	for ch: StringName in _technique_all_chapters.get(source, []):
+		if mastered_set.has(ch):
+			mastered += 1
+	if mastered <= 0:
+		return 1.0
+	var coeff: float = 0.6 + 0.4 * (float(mastered) / float(total))
+	return clampf(coeff, 0.6, 1.0)
 
 
 func _sort_by_priority_desc(values: Array[Dictionary]) -> void:

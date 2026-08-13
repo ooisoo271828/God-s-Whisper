@@ -138,12 +138,7 @@ static func find_path(start: Vector2i, goal: Vector2i, is_blocked: Callable = Ca
 	var open: Array = [[0.0, subgrid_key(start.x, start.y), start]]
 
 	while not open.is_empty():
-		# 取代价最小；并列按 key 字典序（open 已按插入排序近似，这里显式再排一次保证确定）
-		open.sort_custom(func(a: Array, b: Array) -> bool:
-			if a[0] != b[0]:
-				return a[0] < b[0]
-			return a[1] < b[1]
-		)
+		# open 已保持按 (cost, key) 升序，pop_front 即代价最小（PERF-001 修复：移除每轮全量 sort_custom）
 		var cur: Array = open.pop_front()
 		var cur_key: String = cur[1]
 		var cur_coord: Vector2i = cur[2]
@@ -170,8 +165,23 @@ static func find_path(start: Vector2i, goal: Vector2i, is_blocked: Callable = Ca
 			if not cost.has(nkey) or nc < float(cost[nkey]):
 				cost[nkey] = nc
 				prev[nkey] = cur_coord
-				open.append([nc, nkey, nxt])
+				_insert_open_sorted(open, [nc, nkey, nxt])
 	return result  # 空 = 不可达
+
+
+## 开集二分插入：维护 open 始终按 (cost, key) 升序，pop_front 即最小。
+## 取代每轮全量 sort_custom 重排（PERF-001 冷路径尖峰，V²logV -> V² 常数优化）。
+static func _insert_open_sorted(open: Array, item: Array) -> void:
+	var lo: int = 0
+	var hi: int = open.size()
+	while lo < hi:
+		var mid: int = int((lo + hi) / 2)
+		var m: Array = open[mid]
+		if m[0] < item[0] or (m[0] == item[0] and m[1] < item[1]):
+			lo = mid + 1
+		else:
+			hi = mid
+	open.insert(lo, item)
 
 
 ## 路径耗时（天）：沿路径逐段按 √2 规则累加。

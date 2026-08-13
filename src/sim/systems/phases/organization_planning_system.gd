@@ -11,6 +11,7 @@ const WAGE_SCRIPT := preload("res://src/sim/economy/wage_settlement_service.gd")
 const SHOP_SCRIPT := preload("res://src/sim/economy/organization_shop_service.gd")
 const RECRUITMENT_SCRIPT := preload("res://src/sim/characters/population_recruitment_service.gd")
 const LIFECYCLE_SCRIPT := preload("res://src/sim/organizations/organization_lifecycle_service.gd")
+const TERRITORY_WAR_SCRIPT := preload("res://src/sim/organizations/territory_war_service.gd")
 
 var _authority: RefCounted
 var _affairs: RefCounted
@@ -20,6 +21,7 @@ var _territory_economy: RefCounted
 var _territory_expansion: RefCounted
 var _recruitment: RefCounted
 var _lifecycle: RefCounted
+var _territory_war: RefCounted
 var _wage: RefCounted
 var _shop: RefCounted
 var _calendar_service: CalendarService
@@ -39,6 +41,7 @@ func _init(catalog: ConfigCatalog, calendar: CalendarService = null) -> void:
 	_calendar_service = calendar
 	_recruitment = RECRUITMENT_SCRIPT.new(catalog, calendar)
 	_lifecycle = LIFECYCLE_SCRIPT.new(catalog)
+	_territory_war = TERRITORY_WAR_SCRIPT.new()
 	_wage = WAGE_SCRIPT.new(catalog)
 	_shop = SHOP_SCRIPT.new(catalog)
 
@@ -126,6 +129,9 @@ func execute(world_state: WorldState) -> Array[String]:
 	var lifecycle_result: Dictionary = _lifecycle.process_month(world_state)
 	errors.append_array(lifecycle_result.get("errors", []))
 	_event_specs.append_array(lifecycle_result.get("event_specs", []))
+	# 1.9 领地争夺战：每月先结算现战、再按管理层自愿低概率发起新战（事件流可供 rumor 散播）。
+	var war_events: Array = _territory_war.process_month(world_state)
+	_event_specs.append_array(war_events)
 	var month_info := _calendar_service.get_current_month_info(world_state.absolute_sim_tick)
 	if month_info.has("month_sequence") and int(month_info["month_sequence"]) % 3 == 0:
 		var wage_result: Dictionary = _wage.settle_quarter(world_state)

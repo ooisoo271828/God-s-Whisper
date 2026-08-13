@@ -4,16 +4,28 @@ extends RefCounted
 const COMMITMENT_SCRIPT := preload("res://src/sim/state/characters/character_organization_task_commitment_state.gd")
 const JOB_SCRIPT := preload("res://src/sim/state/characters/character_job_state.gd")
 const DECISION_SERVICE_SCRIPT := preload("res://src/sim/organizations/organization_decision_service.gd")
+const INTERACTION_SCRIPT := preload("res://src/sim/systems/phases/interaction_resolver.gd")
 const SGS := preload("res://src/sim/state/map/spatial_grid_service.gd")
+const ITEM_SCRIPT := preload("res://src/sim/state/items/world_item_state.gd")
 const MINUTES_PER_STANDARD_DAY: int = 1440
 
 var _decisions: RefCounted
+var _interactions: RefCounted
+var _item_definitions: Dictionary = {}  # item_id -> {is_stackable, max_stack, container_capacity}
 var _errors: Array[String] = []
 
 
 func _init(catalog: ConfigCatalog) -> void:
 	_decisions = DECISION_SERVICE_SCRIPT.new(catalog)
 	_errors.append_array(_decisions.get_errors())
+	_interactions = INTERACTION_SCRIPT.new(catalog)
+	if catalog != null:
+		for row: Dictionary in catalog.get_csv_rows(&"item_definitions"):
+			_item_definitions[StringName(row["item_id"])] = {
+				"is_stackable": bool(row.get("is_stackable", false)),
+				"max_stack": int(row.get("max_stack", 1)),
+				"container_capacity": int(row.get("container_capacity", 0)),
+			}
 
 
 func get_errors() -> Array[String]:
@@ -52,6 +64,8 @@ func complete_task_job(world_state: WorldState, character: Variant, job: Variant
 			commitment.revision += 1
 		return {"succeeded": true, "result_code": &"task_movement_completed", "event_specs": [] as Array[Dictionary]}
 	if job.job_type == &"organization_task_pickup":
+		if task.task_type == &"recruit_disciple":
+			return _complete_recruit_task(world_state, character, task, commitment)
 		return _complete_pickup(world_state, character, task, commitment)
 	if job.job_type == &"organization_task_deliver":
 		return _complete_delivery(world_state, character, task, commitment)
@@ -67,8 +81,8 @@ func _respond_to_delivered_task(world_state: WorldState, character: Variant) -> 
 	for slot: RefCounted in slots:
 		if slot.status != &"delivered" or not slot.delivered_character_runtime_ids.has(character.runtime_id):
 			continue
-		if slot.publication_mode == &"open_recruitment" and character.runtime_id != slot.delivered_character_runtime_ids[0]:
-			continue
+		# 开放招募：任一合格成员均可认领（claim 以 slot.status→claimed 原子化，先到先得）。
+		# 原口径只允许 delivered[0] 认领，而该成员常为忙碌的宗主，导致任务数月无人接而卡死。
 		var task: Variant = world_state.organizations.get_task(slot.task_runtime_id)
 		if task == null or task.status != &"delivered":
 			continue
@@ -118,7 +132,8 @@ func _schedule_next_task_job(world_state: WorldState, character: Variant, commit
 		else:
 			var movement := _next_route(world_state, character.location_runtime_id, task.source_location_runtime_id)
 			if movement.is_empty():
-				return {"errors": ["任务人物无法找到前往领取地点的路线。"]}
+				# 目标地点不可达：本月跳过不派工（非致命），下月空闲窗口重试；避免升级为整阶段失败。
+				return {"errors": [] as Array[String]}
 			job_type = &"move"
 			target_location_runtime_id = int(movement["target_location_runtime_id"])
 			route_runtime_id = int(movement["route_runtime_id"])
@@ -130,7 +145,8 @@ func _schedule_next_task_job(world_state: WorldState, character: Variant, commit
 		else:
 			var movement := _next_route(world_state, character.location_runtime_id, task.target_location_runtime_id)
 			if movement.is_empty():
-				return {"errors": ["任务人物无法找到前往交付地点的路线。"]}
+				# 目标地点不可达：本月跳过不派工（非致命），下月空闲窗口重试；避免升级为整阶段失败。
+				return {"errors": [] as Array[String]}
 			job_type = &"move"
 			target_location_runtime_id = int(movement["target_location_runtime_id"])
 			route_runtime_id = int(movement["route_runtime_id"])
@@ -184,6 +200,140 @@ func _complete_pickup(world_state: WorldState, character: Variant, task: Variant
 	commitment.last_result_code = &"reserved_item_picked_up"
 	commitment.revision += 1
 	return {"succeeded": true, "result_code": &"reserved_item_picked_up", "event_specs": [_event_spec(&"organization_task_item_picked_up", character.runtime_id, task.runtime_id, &"reserved_item_picked_up")]}
+
+
+func _complete_recruit_task(world_state: WorldState, character: Variant, task: Variant, commitment: Variant) -> Dictionary:
+	# 招募任务完成：招募者（宗门成员）已抵达目标散修所在地，游说其自愿入宗。
+	var tchar: Variant = world_state.characters.get_character(task.target_character_runtime_id)
+	if tchar == null or tchar.life_state != &"alive" or int(tchar.organization_runtime_id) != 0:
+		# 目标已不可用（死亡/入宗/消失）：任务立即失败并释放承诺，避免悬挂到 deadline。
+		return _fail_recruit_task(world_state, task, commitment, &"recruit_target_no_longer_available")
+	if character.location_runtime_id != task.source_location_runtime_id:
+		return {"succeeded": false, "result_code": &"recruit_not_at_target_location", "event_specs": [] as Array[Dictionary]}
+	var my_org: int = int(character.organization_runtime_id)
+	var org: Variant = world_state.organizations.get_organization(my_org)
+	if org == null:
+		return {"succeeded": false, "result_code": &"recruit_org_missing", "event_specs": [] as Array[Dictionary]}
+	# 说服交互：入宗是目标散修意愿的结果（庇护/功法/安全动机 + 熟悉度 + 随机扰动），非硬指派。
+	var persuade_result: Dictionary = _interactions.persuade_join(world_state, character, tchar, org)
+	if not bool(persuade_result.get("accepted", false)):
+		_record_recruit_refusal(world_state, task, tchar)
+		return _fail_recruit_task(world_state, task, commitment, &"recruit_persuasion_rejected")
+	tchar.organization_runtime_id = my_org
+	if my_org not in org.member_character_runtime_ids:
+		org.member_character_runtime_ids.append(tchar.runtime_id)
+	var tcog: Variant = tchar.decision_state.cognition if (tchar.decision_state != null and tchar.decision_state.cognition != null) else null
+	if tcog != null:
+		tcog.add_known_organization(my_org)
+		tcog.version += 1
+	commitment.stage = &"completed"
+	commitment.status = &"fulfilled"
+	commitment.delivered_sim_tick = world_state.absolute_sim_tick
+	commitment.last_result_code = &"recruit_persuaded"
+	commitment.revision += 1
+	var recruit_event: Dictionary = {
+		"actor_ids": [character.runtime_id],
+		"event_type": &"character_recruited_to_organization",
+		"payload": {
+			"recruiter_runtime_id": character.runtime_id,
+			"character_runtime_id": tchar.runtime_id,
+			"organization_runtime_id": my_org,
+			"location_runtime_id": tchar.location_runtime_id,
+			"month_index": world_state.flow_state.month_index,
+		},
+		"priority": 30,
+		"result_code": "voluntary_recruit_accepted",
+		"target_ids": [my_org, tchar.runtime_id],
+	}
+	# 入门贡礼：新弟子敬献 1 枚灵石入宗门基地库存（组织归属），供宗门商店上架、成员以点券购回（回笼闭环）。
+	var gift_runtime_id := _create_recruit_gift(world_state, org)
+	var gift_events: Array[Dictionary] = []
+	if gift_runtime_id > 0:
+		gift_events.append({
+			"actor_ids": [tchar.runtime_id],
+			"event_type": &"organization_recruit_gift_donated",
+			"payload": {
+				"character_runtime_id": tchar.runtime_id,
+				"item_runtime_id": gift_runtime_id,
+				"organization_runtime_id": my_org,
+			},
+			"priority": 44,
+			"result_code": &"recruit_gift_donated",
+			"target_ids": [my_org, gift_runtime_id],
+		})
+	var reward_events: Array[Dictionary] = _evaluate_and_close(world_state, character, task)
+	return {
+		"succeeded": true,
+		"result_code": &"recruit_completed",
+		"event_specs": [recruit_event] + gift_events + reward_events,
+	}
+
+
+# 招募目标不可用（死亡/入宗/消失）：任务立即失败并释放承诺，避免悬挂任务堆积（健康审计≥24月）。
+func _fail_recruit_task(world_state: WorldState, task: Variant, commitment: Variant, result_code: StringName) -> Dictionary:
+	task.status = &"failed"
+	task.last_result_code = result_code
+	task.closed_sim_tick = world_state.absolute_sim_tick
+	task.revision += 1
+	commitment.stage = &"failed"
+	commitment.status = &"released"
+	commitment.last_result_code = result_code
+	commitment.revision += 1
+	return {"succeeded": false, "result_code": result_code, "event_specs": [] as Array[Dictionary]}
+
+
+# 招募被拒：关闭本次"批准招募该目标"的决议（授权耗尽），并在来源议题上记录拒绝冷却，
+# 供事务服务月度刷新时更换目标，避免宗门反复纠缠同一散修。
+func _record_recruit_refusal(world_state: WorldState, task: Variant, tchar: Variant) -> void:
+	var decision: Variant = world_state.organizations.get_decision(task.source_decision_runtime_id)
+	if decision == null:
+		return
+	_decisions.cancel_decision(world_state, decision.runtime_id, &"recruit_target_refused")
+	var issue: Variant = world_state.organizations.get_issue(decision.source_issue_runtime_id)
+	if issue == null:
+		return
+	var refused: Array = issue.evidence.get("refused_candidate_runtime_ids", [])
+	var already := false
+	for entry: Dictionary in refused:
+		if int(entry.get("runtime_id", 0)) == tchar.runtime_id:
+			already = true
+			break
+	if not already:
+		refused.append({"runtime_id": tchar.runtime_id, "refused_sim_tick": world_state.absolute_sim_tick})
+		issue.evidence["refused_candidate_runtime_ids"] = refused
+		issue.revision += 1
+
+
+# 入门贡礼：在宗门基地创建/合并 1 枚灵石（组织归属），供商店上架回笼点券。
+# 合并口径与领地经济 _create_or_merge_item 一致：基地已有未预留的组织归属灵石则堆叠，否则新建。
+func _create_recruit_gift(world_state: WorldState, organization: Variant) -> int:
+	var definition: Dictionary = _item_definitions.get(&"item_spirit_stone", {})
+	if definition.is_empty():
+		return 0
+	var location_runtime_id: int = organization.base_location_runtime_id
+	if location_runtime_id <= 0:
+		return 0
+	var quantity := 1
+	if bool(definition["is_stackable"]):
+		for existing: Variant in world_state.items.get_items_at_location(location_runtime_id):
+			if existing.definition_id == &"item_spirit_stone" and existing.claimant_kind == &"organization" \
+					and existing.claimant_runtime_id == organization.runtime_id \
+					and existing.reserved_trade_runtime_id == 0 and existing.reserved_job_runtime_id == 0 \
+					and existing.quantity + quantity <= int(definition["max_stack"]):
+				existing.quantity += quantity
+				return existing.runtime_id
+	var item := ITEM_SCRIPT.new()
+	item.runtime_id = world_state.allocate_runtime_id()
+	item.definition_id = &"item_spirit_stone"
+	item.quantity = quantity
+	item.location_runtime_id = location_runtime_id
+	item.claimant_kind = &"organization"
+	item.claimant_runtime_id = organization.runtime_id
+	item.is_stackable = bool(definition["is_stackable"])
+	item.max_stack = int(definition["max_stack"])
+	item.container_capacity = int(definition["container_capacity"])
+	item.created_sim_tick = world_state.absolute_sim_tick
+	return item.runtime_id if world_state.items.add(item) else 0
 
 
 func _complete_delivery(world_state: WorldState, character: Variant, task: Variant, commitment: Variant) -> Dictionary:
@@ -280,7 +430,7 @@ func _evaluate_and_close(world_state: WorldState, character: Variant, task: Vari
 		var issue: Variant = world_state.organizations.get_issue(decision.source_issue_runtime_id)
 		if issue != null:
 			issue.status = &"resolved"
-			issue.close_reason_code = &"territory_established" if task.task_type == &"territory_establishment" else &"transport_task_completed"
+			issue.close_reason_code = &"territory_established" if task.task_type == &"territory_establishment" else (&"recruit_completed" if task.task_type == &"recruit_disciple" else &"transport_task_completed")
 			issue.revision += 1
 	task.status = &"closed"
 	task.closed_sim_tick = world_state.absolute_sim_tick

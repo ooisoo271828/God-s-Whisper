@@ -9,7 +9,13 @@ const DEATH_SCRIPT := preload("res://src/sim/characters/character_death_service.
 const STAGE_BOOK_SCRIPT := preload("res://src/sim/characters/cultivation_stage_book_service.gd")
 const COMBAT_STATE_SERVICE_SCRIPT := preload("res://src/sim/combat/combat_state_service.gd")
 const REALM_CATALOG_KNOWLEDGE_SCRIPT := preload("res://src/sim/characters/realm_catalog_knowledge_service.gd")
+const LIFESPAN_PILL_CONFIG := preload("res://src/sim/config/lifespan_pill_config.gd")
+const MATERIAL_REALM_MAP := preload("res://src/sim/config/material_realm_map.gd")
 const DAY_TICKS: int = 1440
+# 2026-08-12 缺陷#3：小境突破灵石消耗（0→1 / 1→2 / 2→3），与掉落池灵石产出构成经济闭环。
+const SUBSTAGE_STONE_COST: Array[int] = [20, 30, 40]
+# W5：研读耗仙稻 3/次（成功/失败都扣；于创建 job 时扣除，不足则拒绝；轻负担、经济流转出入口）。
+const STUDY_RICE_COST: int = 3
 
 var _technique_by_chapter: Dictionary = {}
 var _technique_by_id: Dictionary = {}
@@ -62,10 +68,15 @@ func start_study(world_state: WorldState, character_runtime_id: int, item_runtim
 		return _rejected("chapter_already_mastered")
 	if not _technique_compatible(character, technique):
 		return _rejected("path_or_realm_incompatible")
+	# W5（A3/C4，0.3 联动）：研读耗仙稻校验——不足则拒绝（与研习议题生成条件严格一致）。
+	if character.cultivation_state.immortal_rice_units < STUDY_RICE_COST:
+		return _rejected("rice_insufficient")
 	var job: Variant = _start_job(world_state, character, &"study_technique", 10 * DAY_TICKS)
 	job.target_item_runtime_id = item.runtime_id
 	job.target_chapter_ids.append(chapter_id)
 	item.reserved_job_runtime_id = job.runtime_id
+	# W5：仙稻于创建 job 时扣除，成功/失败都扣（轻负担、经济流转出入口）；扣除前已校验充足。
+	character.cultivation_state.immortal_rice_units -= STUDY_RICE_COST
 	return {"accepted": true, "job_runtime_id": job.runtime_id, "errors": [] as Array[String]}
 
 
@@ -89,15 +100,20 @@ func start_substage_breakthrough(world_state: WorldState, character_runtime_id: 
 		return _rejected("substage_target_invalid")
 	var required_progress: int = _substage_progress_required(character, character.cultivation_state.substage_index)
 	var qi_cost: int = 20 * int(character.cultivation_state.substage_index)
+	# 2026-08-12 缺陷#3：小境突破灵石消耗（0→1:20 / 1→2:30 / 2→3:40），灵石消耗口。
+	var stone_cost: int = SUBSTAGE_STONE_COST[int(character.cultivation_state.substage_index)]
 	var material: Variant = world_state.items.get_item(material_item_runtime_id)
 	if character.cultivation_state.progress_to_next_realm < required_progress or character.cultivation_state.immortal_qi_units < qi_cost:
 		return _rejected("substage_resources_insufficient")
-	if character.vital_state.health < 60 or not _controlled_material(character, material, &"item_breakthrough_pill"):
+	if not _owns_spirit_stones(world_state, character, stone_cost):
+		return _rejected("substage_spirit_stones_insufficient")
+	if character.vital_state.health < 60 or not _controlled_material(character, material, MATERIAL_REALM_MAP.pill_for_realm(character.realm_definition_id)):
 		return _rejected("substage_health_place_or_material_invalid")
 	var job: Variant = _start_job(world_state, character, &"substage_breakthrough", 20 * DAY_TICKS)
 	job.target_item_runtime_id = material.runtime_id
 	job.target_substage_index = character.cultivation_state.substage_index + 1
 	job.reserved_immortal_qi_units = qi_cost
+	job.reserved_spirit_stone_cost = stone_cost
 	material.reserved_job_runtime_id = job.runtime_id
 	return {"accepted": true, "job_runtime_id": job.runtime_id, "errors": [] as Array[String]}
 
@@ -115,7 +131,7 @@ func start_realm_breakthrough(world_state: WorldState, character_runtime_id: int
 	if character.cultivation_state.immortal_qi_units < qi_cost or character.vital_state.health < 80:
 		return _rejected("realm_resources_health_or_place_invalid")
 	var mastered_current_stage_techniques: Array[StringName] = _stage_books.progress(character)["mastered_technique_ids"]
-	if not _controlled_material(character, material, &"item_realm_core") or mastered_current_stage_techniques.size() < 4:
+	if not _controlled_material(character, material, MATERIAL_REALM_MAP.core_for_next_realm(next_realm)) or mastered_current_stage_techniques.size() < 4:
 		return _rejected("realm_material_or_technique_invalid")
 	var job: Variant = _start_job(world_state, character, &"realm_breakthrough", 45 * DAY_TICKS)
 	job.target_item_runtime_id = material.runtime_id
@@ -137,6 +153,8 @@ func complete_growth_job(world_state: WorldState, character: Variant, job: Varia
 		return _complete_writing(world_state, character, job)
 	if job.job_type in [&"substage_breakthrough", &"realm_breakthrough"]:
 		return _complete_breakthrough(world_state, character, job)
+	if job.job_type == &"use_lifespan_pill":
+		return _complete_use_lifespan_pill(world_state, character, job)
 	return {"succeeded": false, "result_code": &"unsupported_growth_job", "event_specs": [] as Array[Dictionary]}
 
 
@@ -194,6 +212,10 @@ func _complete_breakthrough(world_state: WorldState, character: Variant, job: Va
 	if item == null or item.reserved_job_runtime_id != job.runtime_id or character.cultivation_state.immortal_qi_units < job.reserved_immortal_qi_units:
 		return _result(false, &"breakthrough_reservation_lost", character.runtime_id, job.runtime_id)
 	character.cultivation_state.immortal_qi_units -= job.reserved_immortal_qi_units
+	# 2026-08-12 缺陷#3：小境突破灵石消耗结算（job 预留量扣减；reserved_spirit_stone_cost 默认 0 不影响大境突破）。
+	var stone_cost: int = int(job.reserved_spirit_stone_cost)
+	if stone_cost > 0 and not _consume_spirit_stones(world_state, character, stone_cost):
+		return _result(false, &"spirit_stones_lost_before_settlement", character.runtime_id, job.runtime_id)
 	_consume_reserved_item(world_state, item)
 	character.cultivation_state.breakthrough_attempt_count += 1
 	# 通晓：大阶段突破消耗突破核心 → 对该物品获得"通晓"档知识
@@ -246,6 +268,54 @@ func _complete_breakthrough(world_state: WorldState, character: Variant, job: Va
 		var death_result: Dictionary = _death.settle_death(world_state, character.runtime_id, &"realm_breakthrough_failed_fatal", job.runtime_id)
 		return {"succeeded": false, "result_code": &"realm_breakthrough_failed_fatal", "event_specs": death_result.get("event_specs", [])}
 	return _result(false, &"breakthrough_failed_injured", character.runtime_id, job.runtime_id, payload)
+
+
+func start_use_lifespan_pill(world_state: WorldState, character_runtime_id: int, item_runtime_id: int) -> Dictionary:
+	var character: Variant = _available_character(world_state, character_runtime_id)
+	if character == null:
+		return _rejected("character_unavailable")
+	var item: Variant = world_state.items.get_item(item_runtime_id)
+	if item == null or not LIFESPAN_PILL_CONFIG.is_lifespan_pill(item.definition_id) or not _controlled_material(character, item, item.definition_id):
+		return _rejected("lifespan_pill_invalid_or_uncontrolled")
+	var cult: Variant = character.cultivation_state
+	# CD：距上次服用不足冷却期 → 拒绝（防单位时点连吃百颗加百年）。
+	# last_pill=-1 表示从未服用，视为冷却已过的合法首服。
+	var since_last_pill: int = world_state.absolute_sim_tick - cult.last_pill_consumed_sim_tick
+	if cult.last_pill_consumed_sim_tick >= 0 and since_last_pill < LIFESPAN_PILL_CONFIG.LIFESPAN_PILL_COOLDOWN_SIM_TICKS:
+		return _rejected("lifespan_pill_cooldown_active")
+	# 加寿上限：已达"当前境界寿命均值 × 30%" → 再吃无效
+	var cap: int = LIFESPAN_PILL_CONFIG.cap_sim_ticks(character.realm_definition_id)
+	if cult.lifespan_pill_extension_sim_ticks >= cap:
+		return _rejected("lifespan_pill_cap_reached")
+	var job: Variant = _start_job(world_state, character, &"use_lifespan_pill", 3 * DAY_TICKS)
+	job.target_item_runtime_id = item.runtime_id
+	item.reserved_job_runtime_id = job.runtime_id
+	return {"accepted": true, "job_runtime_id": job.runtime_id, "errors": [] as Array[String]}
+
+
+func _complete_use_lifespan_pill(world_state: WorldState, character: Variant, job: Variant) -> Dictionary:
+	var item: Variant = world_state.items.get_item(job.target_item_runtime_id)
+	if item == null or item.reserved_job_runtime_id != job.runtime_id:
+		return _result(false, &"lifespan_pill_lost", character.runtime_id, job.runtime_id)
+	var cult: Variant = character.cultivation_state
+	# 加寿前按"当前境界 cap"封顶：突破升境后 cap 跳变，已吃年数保留，仅限制本次与累计不超额。
+	var cap: int = LIFESPAN_PILL_CONFIG.cap_sim_ticks(character.realm_definition_id)
+	var remaining_cap: int = maxi(0, cap - cult.lifespan_pill_extension_sim_ticks)
+	var years: float = LIFESPAN_PILL_CONFIG.years_for(item.definition_id)
+	var add_ticks: int = mini(int(years * 365.0 * float(DAY_TICKS)), remaining_cap)
+	cult.remaining_lifespan_sim_ticks += add_ticks
+	cult.external_lifespan_extension_sim_ticks += add_ticks
+	cult.lifespan_pill_extension_sim_ticks += add_ticks
+	cult.last_pill_consumed_sim_tick = world_state.absolute_sim_tick
+	cult.state_version += 1
+	_consume_reserved_item(world_state, item)
+	# 熟知：服下寿元丹 → 对该物品获"熟知"档知识（确认其真能加寿、值得追逐）
+	if character.knowledge_state != null:
+		character.knowledge_state.gain_knowledge(
+			&"item", item.definition_id, character.knowledge_state.LEVEL_FAMILIAR, &"lifespan_pill_use", world_state.absolute_sim_tick
+		)
+	var payload := {"added_lifespan_sim_ticks": add_ticks, "definition_id": String(item.definition_id), "cap_sim_ticks": cap}
+	return _result(true, &"lifespan_pill_consumed", character.runtime_id, job.runtime_id, payload)
 
 
 func _start_job(world_state: WorldState, character: Variant, job_type: StringName, workload: int) -> Variant:
@@ -327,6 +397,29 @@ func _consume_reserved_item(world_state: WorldState, item: Variant) -> void:
 		item.quantity -= 1
 	else:
 		world_state.items.remove(item.runtime_id)
+
+
+# 2026-08-12 缺陷#3：灵石持有判定（角色持有、未预留的灵石堆，quantity 足够）。
+func _owns_spirit_stones(world_state: WorldState, character: Variant, cost: int) -> bool:
+	if cost <= 0:
+		return true
+	for item: Variant in world_state.items.get_items_owned_by(character.runtime_id):
+		if item.definition_id == &"item_spirit_stone" and item.quantity >= cost and item.reserved_job_runtime_id <= 0 and item.reserved_trade_runtime_id <= 0:
+			return true
+	return false
+
+
+# 2026-08-12 缺陷#3：灵石消耗（从持有堆中扣减指定数量，堆空则移除）。
+func _consume_spirit_stones(world_state: WorldState, character: Variant, cost: int) -> bool:
+	if cost <= 0:
+		return true
+	for item: Variant in world_state.items.get_items_owned_by(character.runtime_id):
+		if item.definition_id == &"item_spirit_stone" and item.quantity >= cost and item.reserved_job_runtime_id <= 0 and item.reserved_trade_runtime_id <= 0:
+			item.quantity -= cost
+			if item.quantity <= 0:
+				world_state.items.remove(item.runtime_id)
+			return true
+	return false
 
 
 func _record_progression(character: Variant, world_state: WorldState, result_code: StringName, payload: Dictionary) -> void:

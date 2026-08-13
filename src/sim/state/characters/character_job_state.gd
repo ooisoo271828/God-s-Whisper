@@ -1,11 +1,11 @@
 class_name CharacterJobState
 extends RefCounted
 
-const ALLOWED_TYPES: Array[StringName] = [&"cultivate", &"move", &"recover", &"gather_resource", &"socialize", &"information", &"routine", &"wilderness_challenge", &"organization_management", &"organization_task_pickup", &"organization_task_deliver", &"study_technique", &"write_technique", &"substage_breakthrough", &"realm_breakthrough", &"investigate_trace", &"scan_storage", &"pickup_item"]
+const ALLOWED_TYPES: Array[StringName] = [&"cultivate", &"move", &"recover", &"gather_resource", &"socialize", &"information", &"routine", &"wilderness_challenge", &"organization_management", &"organization_task_pickup", &"organization_task_deliver", &"study_technique", &"write_technique", &"substage_breakthrough", &"realm_breakthrough", &"use_lifespan_pill", &"investigate_trace", &"scan_storage", &"pickup_item"]
 const PERCEPTION_JOB_TYPES: Array[StringName] = [&"investigate_trace", &"scan_storage"]
 # 机会型行为：由空闲钩子驱动（眼前有无主之物就顺手取走），无策略/计划步骤来源，引用校验同感知行为豁免。
 const OPPORTUNISTIC_JOB_TYPES: Array[StringName] = [&"pickup_item"]
-const GROWTH_JOB_TYPES: Array[StringName] = [&"study_technique", &"write_technique", &"substage_breakthrough", &"realm_breakthrough"]
+const GROWTH_JOB_TYPES: Array[StringName] = [&"study_technique", &"write_technique", &"substage_breakthrough", &"realm_breakthrough", &"use_lifespan_pill"]
 const ALLOWED_STATUSES: Array[StringName] = [&"scheduled", &"running", &"interrupted", &"succeeded", &"failed", &"cancelled"]
 const ALLOWED_INTERRUPT_POLICIES: Array[StringName] = [&"immediate", &"checkpoint", &"locked"]
 
@@ -40,6 +40,7 @@ var target_chapter_ids: Array[StringName] = []
 var target_realm_definition_id: StringName = &""
 var target_substage_index: int = 0
 var reserved_immortal_qi_units: int = 0
+var reserved_spirit_stone_cost: int = 0  # 2026-08-12 缺陷#3：小境突破灵石消耗预留
 var is_fallback: bool = false
 var fallback_reason_code: StringName = &""
 var challenge_definition_id: StringName = &""

@@ -12,10 +12,13 @@ extends RefCounted
 ##   合法性过滤据此判掉全部 move_resource 候选（no_known_resource_site_to_visit）。
 ##
 ##   半径提到 2 跳后，站锚点单次学到的地点数由 4.10 升至 12.69，可越过"锚点—叶子"这层结构屏障。
+##   四把尺拍板②（E 空间·第1层）：进一步提至 3 跳。星形拓扑下 3 跳才够到内容节点
+##   （2 跳在叶子挂载结构上仍结构性失明），同时一石二鸟解开尺①「取书可达性」——
+##   阶段书散落野外，半径够了角色才到得了书，研习链才闭合。
 ##
 ## 确定性：逐层 BFS，每层把新发现的地点 id 升序排序后再入队；全部为 int 键，
 ##   不涉及 StringName 比较，无全局驻留表污染风险。
-const DEFAULT_RADIUS: int = 2
+const DEFAULT_RADIUS: int = 3
 
 
 ## 让角色习得以 origin_location 为中心、radius 跳以内的地点/亚格/路线，以及同地点的其他角色。
