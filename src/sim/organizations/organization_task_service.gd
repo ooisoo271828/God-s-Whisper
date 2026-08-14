@@ -32,8 +32,7 @@ func _init(catalog: ConfigCatalog) -> void:
 			_errors.append("宗门任务配额表缺少档位%s。" % quota_tier)
 	for row: Dictionary in catalog.get_csv_rows(TEMPLATE_FILE_ID):
 		_register_template(row)
-	if not _templates.has(&"transport_important_item_to_main_base"):
-		_errors.append("M3.4缺少重要物品转运任务模板。")
+	# 2026-08-14 S2：转运任务模板已弃置（需求源已死，20 年 0 发布），校验随之移除。
 
 
 func get_errors() -> Array[String]:

@@ -25,8 +25,7 @@ func _init(catalog: ConfigCatalog) -> void:
 		return
 	for row: Dictionary in catalog.get_csv_rows(DEFINITION_FILE_ID):
 		_register_definition(row)
-	if not _definitions.has(&"propose_transport_to_main_base"):
-		_errors.append("M3.3缺少功法书转运决议候选。")
+	# 2026-08-14 S2：转运决议已弃置（需求源已死，20 年 0 发布），校验随之移除。
 
 
 func get_errors() -> Array[String]:

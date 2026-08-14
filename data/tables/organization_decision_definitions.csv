@@ -1,3 +1,2 @@
 candidate_id,display_name,decision_type,required_permission_ids,budget_amount,management_workload_days,reservation_duration_days,sort_order
-propose_transport_to_main_base,批准转运至主基地,transport_important_item,approve_budget|form_decisions|reserve_items,10,1,4000,10
 propose_recruit_disciple,批准招募散修入宗,recruit_disciple,publish_tasks,0,1,4000,20

@@ -459,6 +459,10 @@ func _audit_expansion_metrics(session: RefCounted, months: int, current_tick: in
 
 
 # 批次4 / 4E：点券经济审计——任务发行 vs 商店回笼 vs 流通余额（对账：发行 = 回笼 + 流通）。
+# 2026-08-14 S1 修复：点券守恒是全程不变式，不受"最近表现窗口"影响。
+# 旧实现按窗口过滤事件（build_report 的 months 被 clampi 到 120），而 circulating 是全局快照——
+# 长跑（240 月）会丢弃早期发行/回笼，造成假性账本不平（实测全量 230=160+70 守恒，窗口切后 140≠185）。
+# 故此处**不做窗口过滤**，对账全量事件。
 func _audit_token_metrics(session: RefCounted, months: int, current_tick: int, report: Dictionary) -> void:
 	var metrics: Dictionary = report["metrics"]
 	var world: Variant = _access_world(session)
@@ -466,10 +470,7 @@ func _audit_token_metrics(session: RefCounted, months: int, current_tick: int, r
 		return
 	var issued := 0
 	var redeemed := 0
-	var window_start: int = current_tick - months * MINUTES_PER_STANDARD_MONTH
 	for event: Dictionary in world.event_store.to_canonical_array():
-		if int(event.get("world_tick", 0)) < window_start:
-			continue
 		var event_type := String(event.get("event_type", ""))
 		var payload: Dictionary = event.get("structured_payload", {})
 		if event_type == "organization_task_token_issued":
