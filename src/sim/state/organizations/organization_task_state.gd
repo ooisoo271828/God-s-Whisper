@@ -55,8 +55,12 @@ func is_open() -> bool:
 
 func validate(context: String) -> Array[String]:
 	var errors: Array[String] = []
-	if runtime_id <= 0 or organization_runtime_id <= 0 or source_decision_runtime_id <= 0:
-		errors.append("%s任务身份、宗门或来源决议非法。" % context)
+	# 战争任务（war_attack/war_defend）由战争服务直接发布，无来源决议；其余任务须有决议。
+	var is_war_task: bool = task_type == &"war_attack" or task_type == &"war_defend"
+	if runtime_id <= 0 or organization_runtime_id <= 0:
+		errors.append("%s任务身份或宗门非法。" % context)
+	elif not is_war_task and source_decision_runtime_id <= 0:
+		errors.append("%s任务必须引用来源决议。" % context)
 	if template_id.is_empty() or task_type.is_empty() or objective_code.is_empty():
 		errors.append("%s任务模板、类型或目标不得为空。" % context)
 	if not ALLOWED_PUBLICATION_MODES.has(publication_mode) or not ALLOWED_SCOPES.has(task_scope):
@@ -67,12 +71,20 @@ func validate(context: String) -> Array[String]:
 	if task_type == &"recruit_disciple":
 		if target_character_runtime_id <= 0 or source_location_runtime_id <= 0 or target_location_runtime_id <= 0:
 			errors.append("%s招募任务必须引用真实目标散修与起止地点。" % context)
+	elif is_war_task:
+		# 战争任务无物品，目标为大阵地点（target_location_runtime_id=array_location）。
+		if target_location_runtime_id <= 0:
+			errors.append("%s战争任务必须引用大阵地点。" % context)
 	else:
 		if target_item_runtime_id <= 0 or source_location_runtime_id <= 0 or target_location_runtime_id <= 0:
 			errors.append("%s任务必须引用真实目标物品和起止地点。" % context)
 	if task_type == &"territory_establishment" and target_cell_runtime_id <= 0:
 		errors.append("%s领地建立任务必须引用目标格。" % context)
-	if authorized_reservation_runtime_ids.is_empty() or participant_slot_runtime_ids.is_empty() or required_slot_count <= 0:
+	if task_type == &"war_attack" or task_type == &"war_defend":
+		if target_cell_runtime_id <= 0:
+			errors.append("%s战争任务必须引用目标格。" % context)
+	# 战争任务无资源预留（开放招募自愿参战）；其余任务须有授权预留与参与席位。
+	if not is_war_task and (authorized_reservation_runtime_ids.is_empty() or participant_slot_runtime_ids.is_empty() or required_slot_count <= 0):
 		errors.append("%s任务必须引用授权预留与参与席位。" % context)
 	if base_merit_value < 0 or base_contribution_points < 0 or outcome_rule_id.is_empty() or responsibility_rule_id.is_empty():
 		errors.append("%s任务奖励或评价规则非法。" % context)

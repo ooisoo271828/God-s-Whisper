@@ -287,6 +287,10 @@ func expire_due_tasks(world_state: WorldState, organization: Variant) -> void:
 	for task: RefCounted in organization.tasks:
 		if not task.is_open():
 			continue
+		# S5：战争任务（war_attack/war_defend）生命周期由战争结算管理（territory_war_service._settle_war_rewards），
+		# 不走常规到期自愈——成员驻守大阵期间任务保持 open，战争结束统一关闭。
+		if task.task_type == &"war_attack" or task.task_type == &"war_defend":
+			continue
 		var result_code: StringName = &""
 		if task.task_type == &"recruit_disciple":
 			var tchar: Variant = world_state.characters.get_character(task.target_character_runtime_id)

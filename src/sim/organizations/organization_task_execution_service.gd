@@ -54,7 +54,12 @@ func complete_task_job(world_state: WorldState, character: Variant, job: Variant
 	if commitment == null or task == null or commitment.organization_task_runtime_id != task.runtime_id:
 		return {"succeeded": false, "result_code": &"task_commitment_missing", "event_specs": [] as Array[Dictionary]}
 	if job.job_type == &"move":
-		if character.location_runtime_id == task.source_location_runtime_id and commitment.stage == &"travel_to_pickup":
+		var is_war_task: bool = task.task_type == &"war_attack" or task.task_type == &"war_defend"
+		if is_war_task and character.location_runtime_id == task.source_location_runtime_id and commitment.stage == &"travel_to_pickup":
+			# S5：战争任务——抵达大阵即驻守参战（commitment 保持 active，等战争结算；不标完成）。
+			commitment.last_result_code = &"war_standing_at_array"
+			commitment.revision += 1
+		elif character.location_runtime_id == task.source_location_runtime_id and commitment.stage == &"travel_to_pickup":
 			commitment.stage = &"pickup"
 			commitment.last_result_code = &"arrived_at_pickup_location"
 			commitment.revision += 1
@@ -126,8 +131,15 @@ func _schedule_next_task_job(world_state: WorldState, character: Variant, commit
 	var target_location_runtime_id := 0
 	var route_runtime_id := 0
 	var workload := MINUTES_PER_STANDARD_DAY
+	# S5：战争任务（war_attack/war_defend）——source/target 均为大阵，成员移动至大阵即"驻守参战"。
+	# 到达后 commitment 保持 active（驻守大阵），不派新 job、不标完成——战争期间成员留阵，
+	# 每月 _advance_war 的"在场即参战"才能持续累计 participant_damage；奖励由战争结算统一发放。
 	if commitment.stage == &"travel_to_pickup":
 		if character.location_runtime_id == task.source_location_runtime_id:
+			if task.task_type == &"war_attack" or task.task_type == &"war_defend":
+				commitment.last_result_code = &"war_standing_at_array"
+				commitment.revision += 1
+				return {"errors": [] as Array[String]}
 			commitment.stage = &"pickup"
 		else:
 			var movement := _next_route(world_state, character.location_runtime_id, task.source_location_runtime_id)
