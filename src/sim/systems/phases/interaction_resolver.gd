@@ -7,8 +7,11 @@ const LIFESPAN_PILL_CONFIG := preload("res://src/sim/config/lifespan_pill_config
 const STAGE_BOOK_SCRIPT := preload("res://src/sim/characters/cultivation_stage_book_service.gd")
 const COMBAT_INITIATION_CHANCE: int = 5  # 5% 随机冲突（调参：5→3→5，唤醒 0 干预下的自然张力）
 const RUMOR_WINDOW_TICKS: int = 30 * 1440 * 2  # 2 个标准月内的新事件进入传播场
-const TRADE_BOOK_PRICE: int = 10  # 单本功法书交易灵石价
 const TRADE_DURATION_TICKS: int = 30 * 1440  # 挂牌有效期（1 标准月）
+# S7 功法传播门槛：书价与交易亲密度按书境界（index=realm rank：胎息1/练气2/筑基3/紫府4/化神+≥5）。
+# 功法是重资产：书价非线性陡峭（高阶远贵于低阶）；交易需信任圈（亲密度随境界升高）。
+const TRADE_BOOK_PRICE_BY_RANK: Array[int] = [0, 10, 30, 100, 400, 1500]
+const TRADE_BOOK_INTIMACY_BY_RANK: Array[int] = [0, 20, 40, 60, 80, 100]
 
 var _trades: RefCounted
 var _stage_books: RefCounted
@@ -278,10 +281,14 @@ func _attempt_benign_trades(world_state: WorldState) -> void:
 			var offer_book: Dictionary = _find_surplus_tradable_book(world_state, seller)
 			if offer_book.is_empty():
 				continue
-			var buyer: Variant = _find_book_buyer(world_state, chars, seller, offer_book["chapter_id"], TRADE_BOOK_PRICE)
+			var book_rank: int = _stage_books.realm_rank_of_chapter(StringName(offer_book["chapter_id"]))
+			if book_rank <= 0 or book_rank >= TRADE_BOOK_PRICE_BY_RANK.size():
+				continue
+			var book_price: int = TRADE_BOOK_PRICE_BY_RANK[book_rank]
+			var buyer: Variant = _find_book_buyer(world_state, chars, seller, offer_book["chapter_id"], book_price)
 			if buyer == null:
 				continue
-			var create: Dictionary = _trades.create_offer(world_state, seller.runtime_id, buyer.runtime_id, int(offer_book["item_runtime_id"]), 1, TRADE_BOOK_PRICE, TRADE_DURATION_TICKS)
+			var create: Dictionary = _trades.create_offer(world_state, seller.runtime_id, buyer.runtime_id, int(offer_book["item_runtime_id"]), 1, book_price, TRADE_DURATION_TICKS)
 			if not bool(create.get("accepted", false)):
 				continue
 			var accept: Dictionary = _trades.accept_offer(world_state, int(create["trade_runtime_id"]), buyer.runtime_id)
@@ -304,6 +311,11 @@ func _find_surplus_tradable_book(world_state: WorldState, seller: Variant) -> Di
 
 
 func _find_book_buyer(world_state: WorldState, chars: Array, seller: Variant, chapter_id: StringName, price: int) -> Variant:
+	# S7 功法传播门槛：功法只在信任圈流通——按书境界的亲密度门槛（胎息20→化神+100），低于门槛不交易。
+	var book_rank: int = _stage_books.realm_rank_of_chapter(chapter_id)
+	var intimacy_threshold: int = 100
+	if book_rank > 0 and book_rank < TRADE_BOOK_INTIMACY_BY_RANK.size():
+		intimacy_threshold = TRADE_BOOK_INTIMACY_BY_RANK[book_rank]
 	for buyer: Variant in chars:
 		if buyer.runtime_id == seller.runtime_id or buyer.life_state != &"alive":
 			continue
@@ -311,7 +323,7 @@ func _find_book_buyer(world_state: WorldState, chars: Array, seller: Variant, ch
 			continue
 		if not _buyer_has_spirit_stones(world_state, buyer, price):
 			continue
-		if _character_trust(seller, buyer.runtime_id) <= -50:  # 强仇视不交易
+		if _character_trust(seller, buyer.runtime_id) < intimacy_threshold:  # 亲密度不足不交易功法
 			continue
 		return buyer
 	return null

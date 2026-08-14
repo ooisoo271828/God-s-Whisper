@@ -82,6 +82,14 @@ func is_current_stage_missing(character: Variant, chapter_id: StringName) -> boo
 	return _is_current_stage_chapter(character, chapter_id)
 
 
+# S7 功法传播门槛：返回章节所属功法的境界 rank（胎息1/练气2/筑基3/紫府4/化神+≥5），未知返回 0。
+func realm_rank_of_chapter(chapter_id: StringName) -> int:
+	var technique: Dictionary = _technique_by_chapter.get(chapter_id, {})
+	if technique.is_empty():
+		return 0
+	return int(_realm_rank.get(StringName(technique.get("realm_id", "")), 0))
+
+
 # 章节是否属于角色当前阶段池（任意当前阶段功法的全章之一）。
 func _is_current_stage_chapter(character: Variant, chapter_id: StringName) -> bool:
 	for entry: Dictionary in current_stage_entries(character):

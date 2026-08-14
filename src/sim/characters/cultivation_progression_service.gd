@@ -16,6 +16,9 @@ const DAY_TICKS: int = 1440
 const SUBSTAGE_STONE_COST: Array[int] = [20, 30, 40]
 # W5：研读耗仙稻 3/次（成功/失败都扣；于创建 job 时扣除，不足则拒绝；轻负担、经济流转出入口）。
 const STUDY_RICE_COST: int = 3
+# S7 功法传播门槛：抄书 CD 与仙稻消耗按书境界（index=realm rank：胎息1/练气2/筑基3/紫府4/化神+≥5）。
+const WRITE_COOLDOWN_MONTHS_BY_RANK: Array[int] = [0, 2, 4, 6, 9, 12]
+const WRITE_RICE_COST_BY_RANK: Array[int] = [0, 20, 60, 150, 400, 1000]
 
 var _technique_by_chapter: Dictionary = {}
 var _technique_by_id: Dictionary = {}
@@ -89,9 +92,32 @@ func start_writing(world_state: WorldState, character_runtime_id: int, chapter_i
 		if seen.has(chapter_id) or not character.cultivation_state.mastered_chapter_ids.has(chapter_id):
 			return _rejected("writer_has_not_mastered_chapter")
 		seen[chapter_id] = true
+	# S7 功法传播门槛：抄书 CD + 仙稻消耗按书境界（功法是重资产，不能无限印刷）。
+	var write_rank: int = _chapter_realm_rank(chapter_ids[0])
+	if write_rank <= 0:
+		return _rejected("writer_book_realm_unknown")
+	var cooldown_months: int = WRITE_COOLDOWN_MONTHS_BY_RANK[mini(write_rank, WRITE_COOLDOWN_MONTHS_BY_RANK.size() - 1)]
+	var since_last_write: int = world_state.absolute_sim_tick - character.cultivation_state.last_technique_write_sim_tick
+	if character.cultivation_state.last_technique_write_sim_tick >= 0 and since_last_write < cooldown_months * 30 * DAY_TICKS:
+		return _rejected("writer_write_cooldown_active")
+	var rice_cost: int = WRITE_RICE_COST_BY_RANK[mini(write_rank, WRITE_RICE_COST_BY_RANK.size() - 1)]
+	if character.cultivation_state.immortal_rice_units < rice_cost:
+		return _rejected("writer_immortal_rice_insufficient")
 	var job: Variant = _start_job(world_state, character, &"write_technique", chapter_ids.size() * 15 * DAY_TICKS)
 	job.target_chapter_ids.assign(chapter_ids)
+	# 仙稻于创建 job 时扣除（同 W5 研读口径），并记录抄书时刻以启动 CD。
+	character.cultivation_state.immortal_rice_units -= rice_cost
+	character.cultivation_state.last_technique_write_sim_tick = world_state.absolute_sim_tick
+	character.cultivation_state.state_version += 1
 	return {"accepted": true, "job_runtime_id": job.runtime_id, "errors": [] as Array[String]}
+
+
+# S7：书→境界 rank 判定（chapter → technique.realm_id → realms.rank）。
+func _chapter_realm_rank(chapter_id: StringName) -> int:
+	var technique: Dictionary = _technique_by_chapter.get(chapter_id, {})
+	if technique.is_empty():
+		return 0
+	return int(_realm_rank.get(StringName(technique.get("realm_id", "")), 0))
 
 
 func start_substage_breakthrough(world_state: WorldState, character_runtime_id: int, material_item_runtime_id: int) -> Dictionary:

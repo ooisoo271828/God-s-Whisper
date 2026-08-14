@@ -13,6 +13,8 @@ var mastered_chapter_ids: Array[StringName] = []
 var last_lifespan_settled_sim_tick: int = 0
 var lifespan_pill_extension_sim_ticks: int = 0
 var last_pill_consumed_sim_tick: int = -1
+# S7 功法传播门槛：上次抄书（著作）的 sim_tick，用于抄书 CD（按书境界 2-12 月）。
+var last_technique_write_sim_tick: int = -1
 var breakthrough_attempt_count: int = 0
 var last_breakthrough_result_code: StringName = &""
 var progression_history: Array[Dictionary] = []
@@ -30,6 +32,8 @@ func validate(context: String) -> Array[String]:
 		errors.append("%s小阶段或个人仙稻/仙炁/点券非法。" % context)
 	if remaining_lifespan_sim_ticks < 0 or external_lifespan_extension_sim_ticks < 0:
 		errors.append("%s寿元状态不得为负。" % context)
+	if last_technique_write_sim_tick < -1:
+		errors.append("%s上次抄书时刻非法。" % context)
 	if lifespan_pill_extension_sim_ticks < 0 or last_pill_consumed_sim_tick < -1:
 		errors.append("%s寿元丹累计加寿或上次服用时刻非法。" % context)
 	if last_lifespan_settled_sim_tick < 0 or breakthrough_attempt_count < 0:
