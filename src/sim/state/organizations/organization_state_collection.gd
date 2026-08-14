@@ -323,9 +323,12 @@ func add_task(organization_runtime_id: int, task: Variant) -> bool:
 		return false
 	if not task.validate("宗门%d" % organization_runtime_id).is_empty() or _nested_runtime_id_in_use(task.runtime_id):
 		return false
-	for existing: Variant in organization.tasks:
-		if existing.source_decision_runtime_id == task.source_decision_runtime_id and existing.is_open():
-			return false
+	# 战争任务（war_attack/war_defend）无来源决议且宗门可同时进行多场战争，不做同决议去重。
+	var is_war_task: bool = task.task_type == &"war_attack" or task.task_type == &"war_defend"
+	if not is_war_task:
+		for existing: Variant in organization.tasks:
+			if existing.source_decision_runtime_id == task.source_decision_runtime_id and existing.is_open():
+				return false
 	organization.tasks.append(task)
 	_organization_runtime_id_by_task[task.runtime_id] = organization_runtime_id
 	return true

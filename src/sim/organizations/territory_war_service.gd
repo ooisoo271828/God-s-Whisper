@@ -29,8 +29,10 @@ const WAR_COST_RICE: int = 120
 # 原 15‰ 被"roll 恒 -1"假象放大成 240 次/20 年；真概率下 15‰ 太低（4 宗门 36 月仅 ~1.4 次）。
 # 30‰ ≈ 3%/月/宗门：4 宗门 36 月期望 ~4.3 次，有戏可看且受 120 成本约束不至于刷屏。
 const INITIATE_PER_1000: int = 30
-# 攻防时限（月）
-const WAR_MONTHS_LIMIT: int = 6
+# 攻防时限（月）——2026-08-14 S5 后校准：6 月窗口对"认领→移动→驻守→累计伤害"太紧
+# （实测 120 月 12 场 0 胜，成员移动到大阵耗 2-3 月，剩余窗口不足以破守卫）。
+# 10 月：给移动+驻守留足窗口；2 个练气驻守 2.6 月可破 100HP 守卫，攻方有真实赢面。
+const WAR_MONTHS_LIMIT: int = 10
 # 大阵基础血量 + 守方成员加成
 const ARRAY_HP_BASE: int = 200
 const ARRAY_HP_PER_MEMBER: int = 12
@@ -171,29 +173,41 @@ func _build_war_task(world_state: Variant, org_id: int, cell_runtime_id: int, ar
 	task.status = &"delivered"
 	task.revision = 3
 	task.last_result_code = &"war_task_published_and_delivered"
-	var slot := SLOT_SCRIPT.new()
-	slot.runtime_id = world_state.allocate_runtime_id()
-	slot.organization_runtime_id = org_id
-	slot.task_runtime_id = task.runtime_id
-	slot.role_id = &"warrior" if task_type == &"war_attack" else &"guardian"
-	slot.publication_mode = &"open_recruitment"
-	slot.assigned_character_runtime_id = 0
-	slot.eligible_character_runtime_ids.assign(eligible)
-	slot.delivered_character_runtime_ids.assign(eligible)
-	slot.status = &"delivered"
-	slot.created_sim_tick = world_state.absolute_sim_tick
-	slot.delivered_sim_tick = world_state.absolute_sim_tick
-	slot.revision = 2
-	slot.last_result_code = &"war_task_notice_delivered"
-	task.participant_slot_runtime_ids = [slot.runtime_id]
+	# S5：war 任务为每名合格成员各建一个独立席位（多 slot），认领互不影响——
+	# 一场战争允许多人同时参战（单人月伤不足以破守卫）。task 保持 delivered 直到战争结算关闭。
+	task.participant_slot_runtime_ids.assign([])
+	task.required_slot_count = eligible.size()
 	var validation_errors: Array[String] = task.validate("宗门%d" % org_id)
-	validation_errors.append_array(slot.validate("宗门%d" % org_id))
 	if not validation_errors.is_empty():
 		return {}
 	if not world_state.organizations.add_task(org_id, task):
 		return {}
-	if not world_state.organizations.add_task_slot(org_id, slot):
+	var slot_ids: Array[int] = []
+	for eligible_id: int in eligible:
+		var slot := SLOT_SCRIPT.new()
+		slot.runtime_id = world_state.allocate_runtime_id()
+		slot.organization_runtime_id = org_id
+		slot.task_runtime_id = task.runtime_id
+		slot.role_id = &"warrior" if task_type == &"war_attack" else &"guardian"
+		slot.publication_mode = &"open_recruitment"
+		slot.assigned_character_runtime_id = 0
+		slot.eligible_character_runtime_ids = [eligible_id]
+		slot.delivered_character_runtime_ids = [eligible_id]
+		slot.status = &"delivered"
+		slot.created_sim_tick = world_state.absolute_sim_tick
+		slot.delivered_sim_tick = world_state.absolute_sim_tick
+		slot.revision = 2
+		slot.last_result_code = &"war_task_notice_delivered"
+		var slot_errors: Array[String] = slot.validate("宗门%d" % org_id)
+		if not slot_errors.is_empty():
+			continue
+		if not world_state.organizations.add_task_slot(org_id, slot):
+			continue
+		slot_ids.append(slot.runtime_id)
+	if slot_ids.is_empty():
 		return {}
+	task.participant_slot_runtime_ids.assign(slot_ids)
+	task.revision += 1
 	return {"task_runtime_id": task.runtime_id, "task_type": String(task_type)}
 
 

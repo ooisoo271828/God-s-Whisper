@@ -91,6 +91,7 @@ func _respond_to_delivered_task(world_state: WorldState, character: Variant) -> 
 		var task: Variant = world_state.organizations.get_task(slot.task_runtime_id)
 		if task == null or task.status != &"delivered":
 			continue
+		var is_war_task: bool = task.task_type == &"war_attack" or task.task_type == &"war_defend"
 		var commitment := COMMITMENT_SCRIPT.new()
 		commitment.runtime_id = world_state.allocate_runtime_id()
 		commitment.organization_task_runtime_id = task.runtime_id
@@ -110,9 +111,14 @@ func _respond_to_delivered_task(world_state: WorldState, character: Variant) -> 
 		slot.status = &"claimed"
 		slot.last_result_code = &"candidate_accepted_task"
 		slot.revision += 1
-		task.status = &"in_progress"
-		task.last_result_code = &"participant_accepted"
-		task.revision += 2
+		if is_war_task:
+			# S5：war 任务每成员独立 slot，认领后 task 保持 delivered——其他人继续可认领，全员可参战。
+			task.last_result_code = &"participant_accepted"
+			task.revision += 2
+		else:
+			task.status = &"in_progress"
+			task.last_result_code = &"participant_accepted"
+			task.revision += 2
 		return {
 			"commitment": commitment,
 			"event_specs": [
@@ -125,7 +131,11 @@ func _respond_to_delivered_task(world_state: WorldState, character: Variant) -> 
 
 func _schedule_next_task_job(world_state: WorldState, character: Variant, commitment: Variant) -> Dictionary:
 	var task: Variant = world_state.organizations.get_task(commitment.organization_task_runtime_id)
-	if task == null or task.status != &"in_progress":
+	if task == null:
+		return {"errors": [] as Array[String]}
+	# S5：war 任务认领后保持 delivered（多人可认领），排工不受 in_progress 限制。
+	var is_war_task: bool = task.task_type == &"war_attack" or task.task_type == &"war_defend"
+	if not is_war_task and task.status != &"in_progress":
 		return {"errors": [] as Array[String]}
 	var job_type: StringName = &""
 	var target_location_runtime_id := 0
