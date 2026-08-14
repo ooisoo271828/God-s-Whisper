@@ -120,9 +120,12 @@ func execute(world_state: WorldState) -> Array[String]:
 				"result_code": "organization_task_published_and_delivered",
 				"target_ids": [organization.runtime_id, task_runtime_id],
 			})
-		var territory_result: Dictionary = _territory_expansion.process_organization(world_state, organization)
-		errors.append_array(territory_result.get("errors", []))
-		_event_specs.append_array(territory_result.get("event_specs", []))
+		# S3 无战圈地清除（2026-08-14 裁决）：获得新领地必须经历领地战争。
+		# territory_expansion 的"立阵秒占"路径整体禁用——无主格扩张改走宣战打守卫
+		# （territory_war_service 的 _pick_war_target 已覆盖无主格，宣战胜后经 organization_territory_gained 归属）。
+		# var territory_result: Dictionary = _territory_expansion.process_organization(world_state, organization)
+		# errors.append_array(territory_result.get("errors", []))
+		# _event_specs.append_array(territory_result.get("event_specs", []))
 		var shop_result: Dictionary = _shop.process_organization_month(world_state, organization)
 		errors.append_array(shop_result.get("errors", []))
 		_event_specs.append_array(shop_result.get("event_specs", []))

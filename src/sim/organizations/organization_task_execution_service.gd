@@ -362,25 +362,8 @@ func _complete_delivery(world_state: WorldState, character: Variant, task: Varia
 	var item: Variant = world_state.items.get_item(task.target_item_runtime_id)
 	if character.location_runtime_id != task.target_location_runtime_id or item == null or item.owner_character_runtime_id != character.runtime_id:
 		return {"succeeded": false, "result_code": &"delivery_time_space_or_ownership_invalid", "event_specs": [] as Array[Dictionary]}
-	if task.task_type == &"territory_establishment":
-		var target_cell: Variant = world_state.map_state.get_cell(task.target_cell_runtime_id)
-		var organization: Variant = world_state.organizations.get_organization(task.organization_runtime_id)
-		if target_cell == null or organization == null or target_cell.owner_organization_runtime_id > 0:
-			return {"succeeded": false, "result_code": &"territory_target_no_longer_unowned", "event_specs": [] as Array[Dictionary]}
-		if organization.territory_cell_runtime_ids.size() >= 10:
-			return {"succeeded": false, "result_code": &"organization_territory_limit_reached", "event_specs": [] as Array[Dictionary]}
-		# 批次3 / 3D：扩地一次性建设费是固定成本，不可部分支付。
-		# 履行（claim）前必须足额校验——池不足则任务失败（不 claim、不扣款），等池攒够或超时释放。
-		var expansion_cost := _territory_expansion_cost(world_state, task)
-		if expansion_cost > 0 and int(organization.resources.get("immortal_rice_units", 0)) < expansion_cost:
-			return {"succeeded": false, "result_code": &"territory_rice_pool_insufficient", "event_specs": [] as Array[Dictionary]}
-		var occupied := 0
-		for cell_data: Dictionary in world_state.map_state.to_canonical_dict()["cells"]:
-			if int(cell_data["owner_organization_runtime_id"]) > 0: occupied += 1
-		if (occupied + 1) * 100 > world_state.map_state.get_cell_count() * 40:
-			return {"succeeded": false, "result_code": &"world_territory_coverage_limit_reached", "event_specs": [] as Array[Dictionary]}
-		if not world_state.organizations.claim_unowned_cell(organization.runtime_id, target_cell, world_state.absolute_sim_tick, task.runtime_id):
-			return {"succeeded": false, "result_code": &"territory_claim_commit_failed", "event_specs": [] as Array[Dictionary]}
+	# S3 无战圈地清除（2026-08-14 裁决）：获得新领地必须经历领地战争。
+	# 原 territory_establishment 秒占分支（claim_unowned_cell）已整体移除——即使历史残留任务完成也绝不免战占格。
 	item.owner_character_runtime_id = 0
 	item.location_runtime_id = task.target_location_runtime_id
 	task.status = &"completed"
@@ -392,16 +375,13 @@ func _complete_delivery(world_state: WorldState, character: Variant, task: Varia
 	commitment.last_result_code = &"task_delivery_completed"
 	commitment.revision += 1
 	var reward_events: Array[Dictionary] = _evaluate_and_close(world_state, character, task)
-	var territory_events: Array[Dictionary] = []
-	if task.task_type == &"territory_establishment":
-		territory_events.append(_territory_event_spec(character.runtime_id, task.runtime_id, _territory_expansion_cost(world_state, task)))
 	return {
 		"succeeded": true,
 		"result_code": &"task_delivery_completed",
 		"event_specs": [
 			_event_spec(&"organization_task_completed", character.runtime_id, task.runtime_id, &"reserved_item_delivered"),
 			_event_spec(&"organization_task_evaluated", character.runtime_id, task.runtime_id, &"outcome_rewarded_no_responsibility_penalty"),
-		] + reward_events + territory_events,
+		] + reward_events,
 	}
 
 

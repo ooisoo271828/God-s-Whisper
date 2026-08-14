@@ -28,6 +28,7 @@ func _run() -> void:
 	var defended := 0
 	var lost := 0
 	var gained := 0
+	var claim_events := 0
 	var war_targets := {}
 	for ev: Dictionary in events:
 		var et: String = ev.get("event_type", "")
@@ -46,7 +47,9 @@ func _run() -> void:
 				lost += 1
 			"organization_territory_gained":
 				gained += 1
-	print("PROBE_WAR declared=%d won=%d defended=%d lost=%d gained=%d task_pub=%d" % [declared, won, defended, lost, gained, pub_events])
+			"territory_claimed":
+				claim_events += 1
+	print("PROBE_WAR declared=%d won=%d defended=%d lost=%d gained=%d claim=%d task_pub=%d" % [declared, won, defended, lost, gained, claim_events, pub_events])
 	# 已结算战争的 damage 统计（从事件流无法直接取 war 状态，这里统计 settlement 相关事件）
 	var war_atk_pub := 0
 	var war_def_pub := 0
