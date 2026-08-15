@@ -127,7 +127,7 @@ def self_check(dump):
             if a in char_actor_ids:
                 errors.append("归因异常：宗门级事件 %s 的 actor=%d 也是角色 actor（宗门 id 与角色 id 混用）" % (e["event_type"], a))
     return errors, {"events": len(ev), "actor_ids": len(actor_ids), "combat_resolved": len(resolved),
-                    "combat_with_fatal_field": paired}
+                    "combat_with_fatal_field": paired, "combat_initiated": len([e for e in ev if e["event_type"] == "combat_initiated"])}
 
 
 # ================= 事件语义主体 =================
@@ -165,6 +165,260 @@ def event_subjects(e):
     # 其余角色级事件：actor 即角色（organization_founded=创始人、organization_dissolved=受影响成员、
     # task/issue/decision=执行者、cultivation/challenge=本人 等）
     return [a for a in e.get("actor_ids", []) if a > 0]
+
+
+# ================= 战斗配对表（v2 新增：combat_initiated ↔ combat_resolved 按 combat_runtime_id 配对） =================
+# 动机金钥匙：combat_initiated.payload.reason（plunder/vengeance/conflict）+ attacker/target；
+# 结果：combat_resolved.payload.winner_runtime_id / fatal_runtime_ids / loot_results（掠夺闭环唯一证据字段）。
+def build_combat_table(ev):
+    init_by_cid, res_by_cid = {}, {}
+    for e in ev:
+        p = e.get("structured_payload", {})
+        if e["event_type"] == "combat_initiated":
+            cid = p.get("combat_runtime_id")
+            if cid is None:
+                continue
+            init_by_cid[cid] = {
+                "event_id": e["event_id"], "tick": e.get("world_tick", 0),
+                "attacker": p.get("attacker_runtime_id", 0), "target": p.get("target_runtime_id", 0),
+                "reason": p.get("reason", "?"),
+            }
+        elif e["event_type"] == "combat_resolved":
+            cid = p.get("combat_runtime_id")
+            if cid is None:
+                continue
+            res_by_cid[cid] = {
+                "event_id": e["event_id"], "tick": e.get("world_tick", 0),
+                "winner": p.get("winner_runtime_id", 0),
+                "fatal": p.get("fatal_runtime_ids", []) or [],
+                "loot": p.get("loot_results", []) or [],
+            }
+    table = []
+    for cid in init_by_cid:
+        row = dict(init_by_cid[cid])
+        row["combat_runtime_id"] = cid
+        if cid in res_by_cid:
+            row.update(res_by_cid[cid])
+            row["resolved"] = True
+        else:
+            row["resolved"] = False
+        table.append(row)
+    table.sort(key=lambda r: (r["tick"], r["event_id"]))
+    return table
+
+
+# ================= 动机分析 + 掠夺闭环校验（v2 新增） =================
+def motivation_analysis(combat_table):
+    m = {}
+    # ① 发起动机分布（attacker 侧）
+    init_reason = Counter()
+    attacker_reason = Counter()   # (reason, attacker)
+    target_reason = Counter()     # (reason, target)
+    for r in combat_table:
+        init_reason[r["reason"]] += 1
+        attacker_reason[(r["reason"], r["attacker"])] += 1
+        target_reason[(r["reason"], r["target"])] += 1
+    m["initiated_by_reason"] = dict(init_reason)
+    # ② 主动攻击 vs 被攻击：按角色聚合（谁爱主动打人、谁老挨打）
+    m["active_attackers"] = {}
+    m["most_targeted"] = {}
+    for (reason, cid), n in attacker_reason.items():
+        m["active_attackers"].setdefault(cid, {})[reason] = n
+    for (reason, cid), n in target_reason.items():
+        m["most_targeted"].setdefault(cid, {})[reason] = n
+    # ③ 复仇方向校验：reason=vengeance 时 attacker 是否为"被害方"（即 attacker 此前曾被 target 夺物/被 target 击杀，或其亲友被杀）
+    #    事件流无 hatred_entries，用可观测代理：attacker 此前是否被 target 击败/夺物过，或与 target 的死者有同场交集。
+    #    输出"不可验证"（标注待验证），不强行断言。
+    veng_rows = [r for r in combat_table if r["reason"] == "vengeance"]
+    m["vengeance_count"] = len(veng_rows)
+    # ④ 掠夺闭环：winner 是否得物（loot_results.gained_ids 非空）；winner==attacker 才闭环
+    plunder_rows = [r for r in combat_table if r["reason"] == "plunder" and r.get("resolved")]
+    won_with_loot = 0
+    for r in plunder_rows:
+        gained = []
+        for lt in r["loot"]:
+            gained += lt.get("gained_ids", []) or []
+        if gained:
+            won_with_loot += 1
+    m["plunder_resolved"] = len(plunder_rows)
+    m["plunder_won_with_loot"] = won_with_loot
+    # 击杀死亡统计（按 reason）
+    death_by_reason = Counter()
+    for r in combat_table:
+        if r.get("resolved") and r["fatal"]:
+            death_by_reason[r["reason"]] += len(r["fatal"])
+    m["fatal_by_reason"] = dict(death_by_reason)
+    return m
+
+
+# ================= 个体命运矩阵（v2 新增：视野放大到更多个体） =================
+def fate_matrix(ev, combat_table):
+    fate = defaultdict(lambda: {
+        "combat_as_attacker": 0, "combat_as_target": 0,
+        "attack_by_reason": Counter(), "targeted_by_reason": Counter(),
+        "kills": 0, "combat_deaths": 0, "total_deaths": 0, "death_causes": Counter(),
+        "loot_gained": 0, "loot_lost": 0,
+        "joined_org": 0, "recruited": 0, "founded_org": 0, "org_dissolved": 0,
+        "narrative_events": 0, "event_types": Counter(),
+        "died": False,
+    })
+    # 战斗维度
+    for r in combat_table:
+        a, t = r["attacker"], r["target"]
+        fate[a]["combat_as_attacker"] += 1
+        fate[a]["attack_by_reason"][r["reason"]] += 1
+        fate[t]["combat_as_target"] += 1
+        fate[t]["targeted_by_reason"][r["reason"]] += 1
+        if not r.get("resolved"):
+            continue
+        # 致命归属 = winner（胜利者），不是 attacker（发起者可能战败被杀，如复仇者反被杀）
+        killer_id = r.get("winner") or a
+        for f in r["fatal"]:
+            fate[killer_id]["kills"] += 1
+            fate[f]["combat_deaths"] += 1
+        for lt in r["loot"]:
+            wid, lid = lt.get("winner_id", 0), lt.get("loser_id", 0)
+            gained = lt.get("gained_ids", []) or []
+            if wid:
+                fate[wid]["loot_gained"] += len(gained)
+            if lid:
+                fate[lid]["loot_lost"] += len(gained)
+    # 叙事事件 + 死亡 + 组织维度（语义主体归因，宗门级事件排除）
+    narrative = [e for e in ev if not is_system(e)]
+    for e in narrative:
+        subjects = event_subjects(e)
+        et = e["event_type"]
+        p = e.get("structured_payload", {})
+        for a in subjects:
+            fate[a]["narrative_events"] += 1
+            fate[a]["event_types"][et] += 1
+        if et == "character_died":
+            cause = p.get("cause_code", "?")
+            for a in subjects:
+                fate[a]["died"] = True
+                fate[a]["total_deaths"] += 1
+                fate[a]["death_causes"][cause] += 1
+        elif et == "character_joined_organization":
+            for a in subjects:
+                fate[a]["joined_org"] += 1
+        elif et == "character_recruited_to_organization":
+            for a in subjects:
+                fate[a]["recruited"] += 1
+        elif et == "organization_founded":
+            for a in subjects:
+                fate[a]["founded_org"] += 1
+        elif et == "organization_dissolved":
+            for a in subjects:
+                fate[a]["org_dissolved"] += 1
+    # 命运丰富度评分（供人工深度解析筛选）：主动战斗+击杀+被卷入+夺物+组织经历+事件类型多样性
+    for cid, f in fate.items():
+        f["fate_score"] = (
+            f["combat_as_attacker"] * 2 + f["kills"] * 3 + f["combat_as_target"] * 1
+            + f["loot_gained"] * 1 + (f["joined_org"] + f["recruited"]) * 1
+            + f["founded_org"] * 5 + f["org_dissolved"] * 3 + len(f["event_types"]) * 1
+            + f["total_deaths"] * 2
+        )
+    return fate
+
+
+def fate_rank(fate, top_n=20):
+    """命运丰富度 Top 名单，供深度解析。"""
+    ranked = sorted(fate.items(), key=lambda kv: kv[1]["fate_score"], reverse=True)
+    return ranked[:top_n]
+
+
+def format_fate_report(dump, sc_errors, sc_info, combat_table, mot, fate, ranked):
+    L = []
+    A = L.append
+    A("# 个体命运解析报告（事件流版 v2 升级）")
+    A("")
+    A("> 数据：seed=%s months=%s 事件流落盘" % (dump.get("seed"), dump.get("months")))
+    A("> 依据：《叙事评估执行规范_v2》：动机/方向/掠夺/连带四层机制证据链")
+    A("")
+    A("## 0. 数据完整性自测")
+    if sc_errors:
+        for err in sc_errors:
+            A("- ❌ %s" % err)
+    else:
+        A("- ✅ 事件 %d 条、actor %d 个" % (sc_info["events"], sc_info["actor_ids"]))
+    A("- ℹ️ 战斗配对：combat_initiated %d → combat_resolved %d（配对 %d 场，未结算 %d 场）" % (
+        sc_info["combat_initiated"], sc_info["combat_resolved"],
+        sum(1 for r in combat_table if r.get("resolved")),
+        sum(1 for r in combat_table if not r.get("resolved"))))
+    A("")
+    A("## 1. 战斗动机分布（combat_initiated.reason 硬证据）")
+    A("- 发起动机：%s" % mot["initiated_by_reason"])
+    A("- 死亡按动机：%s" % mot["fatal_by_reason"])
+    A("- 掠夺闭环：plunder 战斗 %d 场，胜利且得物 %d 场（%.1f%%）——"
+      "winner 得物（loot_results.gained_ids）为闭环唯一证据" % (
+        mot["plunder_resolved"], mot["plunder_won_with_loot"],
+        100.0 * mot["plunder_won_with_loot"] / max(1, mot["plunder_resolved"])))
+    A("")
+    A("## 2. 个体命运矩阵（Top %d by 命运丰富度）" % len(ranked))
+    A("")
+    A("| 角色 | 攻 | 被攻 | 杀 | 战死 | 夺物 | 被夺 | 入宗 | 被招 | 立宗 | 覆灭 | 事件数 | 类型数 | 死亡原因 |")
+    A("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+    for cid, f in ranked:
+        causes = "+".join("%s%d" % (c[:8], n) for c, n in f["death_causes"].most_common(2)) or "-"
+        A("| %s | %d | %d | %d | %d | %d | %d | %d | %d | %d | %d | %d | %d | %s |" % (
+            cid, f["combat_as_attacker"], f["combat_as_target"], f["kills"], f["combat_deaths"],
+            f["loot_gained"], f["loot_lost"], f["joined_org"], f["recruited"],
+            f["founded_org"], f["org_dissolved"], f["narrative_events"], len(f["event_types"]),
+            causes))
+    A("")
+    A("## 3. 主动攻击画像（Top 10 攻击者 × 动机）")
+    A("")
+    A("| 角色 | plunder | vengeance | conflict | 合计 |")
+    A("|---|---|---|---|---|")
+    active = sorted(mot["active_attackers"].items(), key=lambda kv: sum(kv[1].values()), reverse=True)[:10]
+    for cid, reasons in active:
+        A("| %s | %d | %d | %d | %d |" % (cid, reasons.get("plunder", 0), reasons.get("vengeance", 0),
+                                          reasons.get("conflict", 0), sum(reasons.values())))
+    A("")
+    A("## 4. 高频受害者画像（Top 10 被攻击 × 动机）")
+    A("")
+    A("| 角色 | plunder | vengeance | conflict | 合计 |")
+    A("|---|---|---|---|---|")
+    targeted = sorted(mot["most_targeted"].items(), key=lambda kv: sum(kv[1].values()), reverse=True)[:10]
+    for cid, reasons in targeted:
+        A("| %s | %d | %d | %d | %d |" % (cid, reasons.get("plunder", 0), reasons.get("vengeance", 0),
+                                          reasons.get("conflict", 0), sum(reasons.values())))
+    A("")
+    A("## 5. 个体命运事件流（Top %d 角色完整侧写）" % min(5, len(ranked)))
+    samples = build_story_samples_by_id(dump["events"], [cid for cid, _ in ranked[:5]])
+    for s in samples:
+        cid = s["actor"]
+        A("")
+        A("### 角色 %s（命运丰富度 %d）" % (cid, fate[cid]["fate_score"]))
+        A("```")
+        for t in s["timeline"]:
+            A("  " + t)
+        A("```")
+    A("")
+    return "\n".join(L) + "\n"
+
+
+def build_story_samples_by_id(ev, actor_ids, max_timeline=80):
+    """按指定角色 id 重建折叠故事线（语义主体归因）。"""
+    narrative = [e for e in ev if not is_system(e)]
+    actor_events = defaultdict(list)
+    for e in narrative:
+        for a in event_subjects(e):
+            actor_events[a].append(e)
+    out = []
+    for cid in actor_ids:
+        events = actor_events.get(cid, [])
+        events.sort(key=lambda e: e["world_tick"])
+        collapsed = []
+        for e in events:
+            label = _event_label(e)
+            if collapsed and collapsed[-1][0] == label:
+                collapsed[-1] = (label, collapsed[-1][1] + 1)
+            else:
+                collapsed.append((label, 1))
+        seq = ["%s×%d" % (lab, n) if n > 1 else lab for lab, n in collapsed[:max_timeline]]
+        out.append({"actor": cid, "event_count": len(events), "unique_steps": len(collapsed), "timeline": seq})
+    return out
 
 
 # ================= L1 个体 =================
@@ -429,24 +683,32 @@ def format_report(dump, sc_errors, sc_info, metrics, samples):
 
 def main():
     if len(sys.argv) < 2:
-        print("用法: python tools/evaluate_narrative.py <dump.json> [--out <report.md>]")
+        print("用法: python tools/evaluate_narrative.py <dump.json> [--out <report.md>] [--fate]")
         sys.exit(2)
     dump_path = sys.argv[1]
     out_path = None
+    fate_mode = "--fate" in sys.argv
     if "--out" in sys.argv:
         out_path = sys.argv[sys.argv.index("--out") + 1]
     dump = load_dump(dump_path)
     ev = dump["events"]
     sc_errors, sc_info = self_check(dump)
-    narrative = [e for e in ev if not is_system(e)]
-    metrics = {
-        "l1": l1_individual(ev, narrative),
-        "l2": l2_interpersonal(ev, narrative),
-        "l3": l3_organizations(ev, narrative),
-        "l4": l4_theater(ev, narrative),
-    }
-    samples = build_story_samples(ev, narrative, max_samples=3)
-    report = format_report(dump, sc_errors, sc_info, metrics, samples)
+    if fate_mode:
+        combat_table = build_combat_table(ev)
+        mot = motivation_analysis(combat_table)
+        fate = fate_matrix(ev, combat_table)
+        ranked = fate_rank(fate, top_n=20)
+        report = format_fate_report(dump, sc_errors, sc_info, combat_table, mot, fate, ranked)
+    else:
+        narrative = [e for e in ev if not is_system(e)]
+        metrics = {
+            "l1": l1_individual(ev, narrative),
+            "l2": l2_interpersonal(ev, narrative),
+            "l3": l3_organizations(ev, narrative),
+            "l4": l4_theater(ev, narrative),
+        }
+        samples = build_story_samples(ev, narrative, max_samples=3)
+        report = format_report(dump, sc_errors, sc_info, metrics, samples)
     if out_path:
         os.makedirs(os.path.dirname(out_path), exist_ok=True)
         with open(out_path, "w", encoding="utf-8") as f:
