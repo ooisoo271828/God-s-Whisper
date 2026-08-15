@@ -36,7 +36,7 @@ NARRATIVE_CATEGORY = {
     "wilderness_challenge_resolved": "挑战",
     "organization_founded": "立宗",
     "organization_dissolved": "覆灭",
-    "territory_claimed": "领地",
+    "organization_territory_gained": "领地",
     "territory_war_declared": "战争",
     "organization_territory_lost": "战争",
     "organization_territory_gained": "战争",
@@ -263,7 +263,7 @@ def l3_organizations(ev, narrative):
     org_events = [e for e in ev if e["event_type"].startswith("organization_") or e["event_type"] == "territory_war_declared"]
     founded = sum(1 for e in org_events if e["event_type"] == "organization_founded")
     dissolved = sum(1 for e in org_events if e["event_type"] == "organization_dissolved")
-    territory = sum(1 for e in ev if e["event_type"] == "territory_claimed")
+    territory = sum(1 for e in ev if e["event_type"] == "organization_territory_gained")  # S3 后无战圈地已废，领地扩张=宣战胜 gained
     wars = sum(1 for e in ev if e["event_type"] in (
         "territory_war_declared", "territory_war_won", "territory_war_defended",
         "organization_territory_lost", "organization_territory_gained"))
