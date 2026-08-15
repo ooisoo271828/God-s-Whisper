@@ -34,3 +34,6 @@ Desktop.ini
 .git_recovery_backup2/
 
 .git_corrupt_20260807/
+
+# 20年单场演进事件流落盘（大体积，不入库）
+data/evolve_dumps/

@@ -287,6 +287,42 @@ func _advance_war(world_state: Variant, war: Dictionary, cell_runtime_id: int) -
 	elif world_state.absolute_sim_tick >= deadline:
 		events.append_array(_resolve_defender_win(world_state, attacker_org_id, defender_org_id, cell_runtime_id, array_loc))
 		war["finished"] = true
+	# S8 修复：战争结束统一关闭该格双方所有 war 任务（含无贡献/无人认领的），
+	# 释放驻守成员 commitment——防 war 任务长期悬挂触发健康审计（≥24月）。
+	if war.get("finished", false):
+		events.append_array(_close_war_tasks(world_state, cell_runtime_id, attacker_org_id, defender_org_id))
+	return events
+
+
+# S8 修复：战争结束统一关闭该格双方所有 war 任务（含无贡献/无人认领的），并释放驻守成员 commitment。
+func _close_war_tasks(world_state: Variant, cell_runtime_id: int, attacker_org_id: int, defender_org_id: int) -> Array[Dictionary]:
+	var events: Array[Dictionary] = []
+	var org_ids: Array[int] = [attacker_org_id]
+	if defender_org_id > 0:
+		org_ids.append(defender_org_id)
+	for org_id: int in org_ids:
+		var org: Variant = world_state.organizations.get_organization(org_id)
+		if org == null:
+			continue
+		for task: RefCounted in org.tasks:
+			if task.task_type != &"war_attack" and task.task_type != &"war_defend":
+				continue
+			if int(task.target_cell_runtime_id) != cell_runtime_id or task.status == &"closed":
+				continue
+			task.status = &"closed"
+			task.closed_sim_tick = world_state.absolute_sim_tick
+			task.last_result_code = &"war_settled"
+			task.revision += 1
+			for mid: int in org.member_character_runtime_ids:
+				var member: Variant = world_state.characters.get_character(mid)
+				if member == null or member.decision_state == null:
+					continue
+				for commitment: RefCounted in member.decision_state.organization_task_commitments:
+					if commitment.organization_task_runtime_id == task.runtime_id and commitment.status == &"active":
+						commitment.status = &"released"
+						commitment.stage = &"completed"
+						commitment.last_result_code = &"war_settled"
+						commitment.revision += 1
 	return events
 
 
@@ -305,6 +341,11 @@ func _resolve_attacker_win(world_state: Variant, war: Dictionary, cell_runtime_i
 	var events: Array[Dictionary] = []
 	var cell: Variant = world_state.map_state.get_cell(cell_runtime_id)
 	var attacker_org: Variant = world_state.organizations.get_organization(attacker_org_id)
+	# S8 兜底：owner 变更前从所有宗门 territory 列表移除该格（防立宗/并发路径残留不一致）。
+	for org_id_candidate: Variant in world_state.organizations.get_runtime_ids():
+		var oc: Variant = world_state.organizations.get_organization(int(org_id_candidate))
+		if oc != null and oc.territory_cell_runtime_ids.has(cell_runtime_id) and int(oc.runtime_id) != attacker_org_id:
+			oc.territory_cell_runtime_ids.erase(cell_runtime_id)
 	if defender_org_id > 0:
 		var defender_org: Variant = world_state.organizations.get_organization(defender_org_id)
 		if defender_org != null:
@@ -455,7 +496,11 @@ func _settle_war_rewards(world_state: Variant, war: Dictionary, cell_runtime_id:
 			character.cultivation_state.immortal_rice_units = int(character.cultivation_state.immortal_rice_units) + int(reward["rice"])
 		if int(reward["token"]) > 0:
 			character.cultivation_state.token_units = int(character.cultivation_state.token_units) + int(reward["token"])
-		events.append(_war_event("war_contribution_rewarded", cid, reward_org_id, cell_runtime_id, array_loc, "war_contribution_rank_reward"))
+		var reward_event := _war_event("war_contribution_rewarded", cid, reward_org_id, cell_runtime_id, array_loc, "war_contribution_rank_reward")
+		# S8 修复：战争奖励事件必须带 token/rice 数值，供点券审计对账（发行=回笼+流通）。
+		reward_event["payload"]["token_amount"] = int(reward["token"])
+		reward_event["payload"]["rice_amount"] = int(reward["rice"])
+		events.append(reward_event)
 	# 贡献排序记录（Lord Cypher 要求：战争结束有贡献比例/排序记录）
 	var ranking: Array[Dictionary] = []
 	for i: int in range(contributions.size()):

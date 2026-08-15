@@ -1325,32 +1325,9 @@ func _select_movement_target(world_state: WorldState, character: Variant) -> Dic
 	var route_ids: Array[int] = location.route_runtime_ids.duplicate()
 	route_ids.sort()
 	var here := Vector2i(int(character.subgrid_x), int(character.subgrid_y))
-	var candidates: Array[Dictionary] = []
-	for route_runtime_id: int in route_ids:
-		if not character.decision_state.cognition.known_route_runtime_ids.has(route_runtime_id):
-			continue
-		var route: Variant = world_state.map_state.get_route(route_runtime_id)
-		var target_id: int = route.to_location_runtime_id if route.from_location_runtime_id == character.location_runtime_id else route.from_location_runtime_id
-		if character.decision_state.cognition.known_location_runtime_ids.has(target_id):
-			var target_loc: Variant = world_state.map_state.get_location(target_id)
-			var cost: int = 0 if target_loc == null else SGS.travel_workload_minutes(
-				here, Vector2i(int(target_loc.subgrid_x), int(target_loc.subgrid_y))
-			)
-			candidates.append({
-				"distance": route.distance,
-				"route_runtime_id": route.runtime_id,
-				"target_location_runtime_id": target_id,
-				"travel_cost": cost,
-			})
-	if candidates.is_empty():
-		return {}
-	# 2026-08-09 移动口径统一：候选按权威亚格赶路耗时升序（近的优先），
-	# 避免探索时舍近求远选到横跨半张图的地点。同耗时按目标 id 兜底保证确定性。
-	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		if int(a["travel_cost"]) != int(b["travel_cost"]):
-			return int(a["travel_cost"]) < int(b["travel_cost"])
-		return int(a["target_location_runtime_id"]) < int(b["target_location_runtime_id"])
-	)
+	# 2026-08-13 E锚·尺② C（探索性移动放宽）：探索不再限"已知地点/已知路线"——
+	# 当前位置可见路线通往的未访问地点（未知但可达）均可作为探索目标；内容型地点
+	# （资源/挑战/酒馆/遗迹）优先于一般地点；到访时由 _learn_arrival_surroundings 扩展认知。
 	var visited_locations: Dictionary = {character.location_runtime_id: true}
 	var previous_location_runtime_id := 0
 	for previous_job: Variant in character.decision_state.jobs:
@@ -1359,6 +1336,35 @@ func _select_movement_target(world_state: WorldState, character: Variant) -> Dic
 		visited_locations[previous_job.origin_location_runtime_id] = true
 		visited_locations[previous_job.target_location_runtime_id] = true
 		previous_location_runtime_id = previous_job.origin_location_runtime_id
+	var candidates: Array[Dictionary] = []
+	for route_runtime_id: int in route_ids:
+		var route: Variant = world_state.map_state.get_route(route_runtime_id)
+		if route == null:
+			continue
+		var target_id: int = route.to_location_runtime_id if route.from_location_runtime_id == character.location_runtime_id else route.from_location_runtime_id
+		var target_loc: Variant = world_state.map_state.get_location(target_id)
+		var cost: int = 0 if target_loc == null else SGS.travel_workload_minutes(
+			here, Vector2i(int(target_loc.subgrid_x), int(target_loc.subgrid_y))
+		)
+		candidates.append({
+			"content_rank": _explore_content_rank(target_loc),
+			"distance": route.distance,
+			"route_runtime_id": route.runtime_id,
+			"target_location_runtime_id": target_id,
+			"travel_cost": cost,
+		})
+	if candidates.is_empty():
+		return {}
+	# 排序：内容型优先（rank 降序）→ 权威亚格耗时升序（近的优先）→ 目标 id 兜底保证确定性。
+	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var ar := int(a["content_rank"])
+		var br := int(b["content_rank"])
+		if ar != br:
+			return ar > br
+		if int(a["travel_cost"]) != int(b["travel_cost"]):
+			return int(a["travel_cost"]) < int(b["travel_cost"])
+		return int(a["target_location_runtime_id"]) < int(b["target_location_runtime_id"])
+	)
 	for candidate: Dictionary in candidates:
 		if not visited_locations.has(int(candidate["target_location_runtime_id"])):
 			return candidate
@@ -1366,6 +1372,19 @@ func _select_movement_target(world_state: WorldState, character: Variant) -> Dic
 		if int(candidate["target_location_runtime_id"]) != previous_location_runtime_id:
 			return candidate
 	return candidates[0]
+
+
+# 探索目标内容优先级：资源/挑战/酒馆/遗迹为内容型（探索=发现资源/挑战/社交场），
+# 宗门基地次之，纯导航锚点最低——保证探索"有意义地发现"，而非空转走锚点网。
+func _explore_content_rank(target_loc: Variant) -> int:
+	if target_loc == null:
+		return 0
+	var t: StringName = target_loc.location_type
+	if t in [&"resource_site", &"challenge_site", &"tavern", &"ruin"]:
+		return 2
+	if t == &"organization_base":
+		return 1
+	return 0
 
 
 ## 到访学习：习得所在地点周边 CognitionSeedingService.DEFAULT_RADIUS 跳以内的见闻。

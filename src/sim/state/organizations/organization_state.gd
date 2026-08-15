@@ -8,6 +8,8 @@ var runtime_id: int = 0
 var definition_id: StringName = &""
 var display_name: String = ""
 var lifecycle_status: StringName = &"active"
+# S8 A：立宗时刻（新生保护期判定用——立宗后 12 月内不触发 declining）。
+var founded_sim_tick: int = 0
 var decline_started_sim_tick: int = 0
 var dissolved_sim_tick: int = 0
 var dissolve_reason_code: StringName = &""
@@ -92,6 +94,7 @@ func to_canonical_dict() -> Dictionary:
 		"display_name": display_name,
 		"dissolve_reason_code": String(dissolve_reason_code),
 		"dissolved_sim_tick": dissolved_sim_tick,
+		"founded_sim_tick": founded_sim_tick,
 		"decisions": canonical_decisions,
 		"issues": canonical_issues,
 		"last_affair_review": last_affair_review.duplicate(true),

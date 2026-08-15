@@ -475,6 +475,9 @@ func _audit_token_metrics(session: RefCounted, months: int, current_tick: int, r
 		var payload: Dictionary = event.get("structured_payload", {})
 		if event_type == "organization_task_token_issued":
 			issued += int(payload.get("token_amount", 0))
+		elif event_type == "war_contribution_rewarded":
+			# S8：战争贡献奖励也是发行源（S6 直接给参战者发 token，事件带 token_amount）。
+			issued += int(payload.get("token_amount", 0))
 		elif event_type == "organization_shop_purchase_completed":
 			redeemed += int(payload.get("token_amount", 0))
 	var circulating := 0

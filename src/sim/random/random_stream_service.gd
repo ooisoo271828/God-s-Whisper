@@ -20,6 +20,7 @@ const STREAM_NAMES: Array[StringName] = [
 	&"information",
 	&"node_drop",
 	&"presentation",
+	&"territory_war",
 ]
 
 var _root_seed: int = 0

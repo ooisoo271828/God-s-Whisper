@@ -69,6 +69,15 @@ func get_entry_count() -> int:
 	return entries.size()
 
 
+# S8：是否认知到至少一条指定类别知识（如 technique 功法书）。用于"认知掌握传承"类判定（认知≠掌握）。
+func has_any_knowledge_of_kind(object_kind: StringName) -> bool:
+	var prefix := "%s:" % String(object_kind)
+	for key: String in entries.keys():
+		if key.begins_with(prefix):
+			return true
+	return false
+
+
 func to_canonical_dict() -> Dictionary:
 	var sorted_entries: Array[Dictionary] = []
 	var keys: Array = entries.keys()

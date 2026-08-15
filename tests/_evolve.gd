@@ -1,7 +1,7 @@
 extends SceneTree
 
-## 参数化演进测试：--seed=N --months=M（默认 271828 / 120）
-## 输出 EVOLVE_* 标记 + 健康报告 JSON + 1.8/1.9 显式事件计数，供多种子对比分析。
+## 参数化演进测试：--seed=N --months=M --dump-events=<path>（默认 271828 / 120 / 不落盘）
+## 输出 EVOLVE_* 标记 + 健康报告 JSON + 1.8/1.9 显式事件计数 + 可选事件流落盘（P0 叙事探针）。
 
 const WAR_EVENT_TYPES := [
 	"territory_war_declared",
@@ -22,11 +22,14 @@ func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var seed: int = 271828
 	var months: int = 120
+	var dump_events_path := ""
 	for arg: String in args:
 		if arg.begins_with("--seed="):
 			seed = arg.get_slice("=", 1).to_int()
 		if arg.begins_with("--months="):
 			months = arg.get_slice("=", 1).to_int()
+		if arg.begins_with("--dump-events="):
+			dump_events_path = arg.get_slice("=", 1)
 
 	var session := SimulationSession.new()
 	var errors := session.initialize(seed)
@@ -52,6 +55,22 @@ func _run() -> void:
 	# 1.8 / 1.9 显式事件计数
 	var ws: Variant = session.get_world_state_reference()
 	var events: Array = ws.event_store.to_canonical_array()
+
+	# P0 叙事探针：可选事件流落盘（缺省不落盘，保持既有行为不变）。
+	if not dump_events_path.is_empty():
+		var dump := {
+			"seed": seed,
+			"months": months,
+			"world_seed": report.get("world_seed", seed),
+			"events": events,
+		}
+		var dump_file := FileAccess.open(dump_events_path, FileAccess.WRITE)
+		if dump_file == null:
+			printerr("DUMP_EVENTS_FAIL cannot open: %s" % dump_events_path)
+		else:
+			dump_file.store_string(JSON.stringify(dump))
+			dump_file.close()
+			print("EVOLVE_DUMP_EVENTS %s count=%d" % [dump_events_path, events.size()])
 	var war_count := 0
 	var join_count := 0
 	var join_joined := 0

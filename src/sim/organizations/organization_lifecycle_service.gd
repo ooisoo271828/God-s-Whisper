@@ -17,6 +17,10 @@ const DECLINE_ALIVE_MEMBER_THRESHOLD: int = 3
 const DECLINE_GRACE_MONTHS: int = 36
 # 复苏阈值：在世成员回到该数以上则脱离 declining。
 const RECOVERY_ALIVE_MEMBER_THRESHOLD: int = 4
+# S8 A：立宗新生保护期——立宗后该月数内不触发 declining（人死光仍按 no_surviving_members 覆灭）。
+const FOUNDING_PROTECTION_MONTHS: int = 12
+# S8 B：立宗带追随者——创始人在世散修中招募该数名追随者起步（起始 4 人 ≥ 复苏线，不立即 declining）。
+const FOUNDING_FOLLOWER_COUNT: int = 3
 # 全球宗门上限（当前版本阶段）：仅当"当前非覆灭宗门数 < 10"且 founder 资格满足才允许立宗。
 const MAX_ORGANIZATIONS: int = 10
 # 立宗门槛：境界 rank（练气=2）。
@@ -144,6 +148,10 @@ func _advance_lifecycle(world_state: WorldState, organization: Variant) -> Array
 	if leaderless and alive_members <= 0:
 		return _dissolve(world_state, organization, &"leadership_vacuum")
 	var endangered: bool = alive_members <= DECLINE_ALIVE_MEMBER_THRESHOLD or leaderless
+	# S8 A：新生保护期——立宗后 FOUNDING_PROTECTION_MONTHS 月内不进入 declining
+	# （立宗即 1 人是结构性起点，直接判 declining 等于"立宗即判死缓"；人死光仍走 no_surviving_members）。
+	var within_protection: bool = organization.founded_sim_tick > 0 \
+		and (world_state.absolute_sim_tick - organization.founded_sim_tick) < FOUNDING_PROTECTION_MONTHS * MINUTES_PER_STANDARD_MONTH
 	if organization.lifecycle_status == &"declining":
 		if not endangered and alive_members >= RECOVERY_ALIVE_MEMBER_THRESHOLD:
 			organization.lifecycle_status = &"active"
@@ -156,7 +164,7 @@ func _advance_lifecycle(world_state: WorldState, organization: Variant) -> Array
 		if elapsed_months >= DECLINE_GRACE_MONTHS:
 			return _dissolve(world_state, organization, &"prolonged_decline")
 		return event_specs
-	if endangered:
+	if endangered and not within_protection:
 		organization.lifecycle_status = &"declining"
 		organization.decline_started_sim_tick = world_state.absolute_sim_tick
 		event_specs.append(_lifecycle_event(organization, &"organization_declined", &"survival_crisis_entered", {
@@ -293,11 +301,18 @@ func _maybe_found_organization(world_state: WorldState) -> Array[Dictionary]:
 			continue
 		if _realm_rank(candidate) < FOUNDING_MIN_REALM_RANK:
 			continue
-		# 认知层已掌握至少一门功法传承（"传承认知"），不再要求物理持有 manual item。
-		if candidate.cultivation_state.mastered_chapter_ids.is_empty():
+		# "认知掌握至少一门功法传承"：认知层识得本境界功法书即可立宗（知识库是出生自带的本境界认知，
+		# 不要求物理持书、也不要求研习掌握 mastered——那是突破的事，与立宗资格无关）。
+		# 2026-08-14 S8 修复：原实现误查 mastered_chapter_ids（实际掌握），与注释"认知掌握"语义不符，
+		# 导致建局散修几乎无立宗资格（20 年仅 2 次立宗，活跃宗门跌破审计下限）。
+		if candidate.knowledge_state == null or not candidate.knowledge_state.has_any_knowledge_of_kind(&"technique"):
 			continue
 		var cell: Variant = world_state.map_state.get_cell(candidate.cell_runtime_id)
 		if cell == null or cell.owner_organization_runtime_id > 0:
+			continue
+		# S8 修复：战争进行中的格不得立宗（守卫战结算会直接把 owner 判给攻方，
+		# 导致立宗宗门的 territory 列表残留不一致——territory_economy 报非法格子）。
+		if world_state.territory_wars.has(str(cell.runtime_id)):
 			continue
 		if world_state.map_state.get_location(candidate.location_runtime_id) == null:
 			continue
@@ -320,6 +335,7 @@ func _found_organization(world_state: WorldState, founder: Variant) -> Array[Dic
 	organization.base_location_runtime_id = founder.location_runtime_id
 	organization.manager_character_runtime_id = founder.runtime_id
 	organization.lifecycle_status = &"active"
+	organization.founded_sim_tick = world_state.absolute_sim_tick  # S8 A：新生保护期起点
 	var founding_rice: int = int(founder.cultivation_state.immortal_rice_units / 2)
 	var founding_qi: int = int(founder.cultivation_state.immortal_qi_units / 2)
 	organization.resources = {
@@ -346,6 +362,18 @@ func _found_organization(world_state: WorldState, founder: Variant) -> Array[Dic
 		organization.dissolved_sim_tick = maxi(1, world_state.absolute_sim_tick)
 		organization.dissolve_reason_code = &"founding_failed"
 		return event_specs
+	# S8 B：立宗带追随者——确定性招募在世散修起步（同格优先、境界高优先、id 小优先）。
+	# 起始 4 人（创始人+3 追随）≥ 复苏线，新宗门不立即 declining，符合"开宗立派有人投奔"叙事。
+	var follower_ids: Array[int] = _select_followers(world_state, founder)
+	for follower_id: int in follower_ids:
+		var follower: Variant = world_state.characters.get_character(follower_id)
+		if follower == null:
+			continue
+		organization.member_character_runtime_ids.append(follower_id)
+		world_state.characters.set_organization(follower_id, organization.runtime_id)
+		follower.decision_state.cognition.add_known_organization(organization.runtime_id)
+		follower.cultivation_state.state_version += 1
+	organization.member_character_runtime_ids.sort()
 	var cell: Variant = world_state.map_state.get_cell(founder.cell_runtime_id)
 	world_state.organizations.claim_unowned_cell(organization.runtime_id, cell, world_state.absolute_sim_tick)
 	founder.decision_state.cognition.add_known_organization(organization.runtime_id)
@@ -363,6 +391,33 @@ func _found_organization(world_state: WorldState, founder: Variant) -> Array[Dic
 		"target_ids": [organization.runtime_id, founder.runtime_id],
 	})
 	return event_specs
+
+
+# S8 B：确定性选追随者——在世散修中同格优先、境界高优先、id 小优先（与立宗 founder 选择口径一致）。
+func _select_followers(world_state: WorldState, founder: Variant) -> Array[int]:
+	var candidates: Array[Dictionary] = []
+	for cid: int in world_state.characters.get_runtime_ids():
+		var c: Variant = world_state.characters.get_character(cid)
+		if c == null or c.life_state != &"alive" or int(c.organization_runtime_id) != 0:
+			continue
+		if c.runtime_id == founder.runtime_id:
+			continue
+		candidates.append({
+			"cid": c.runtime_id,
+			"same_cell": int(c.cell_runtime_id) == int(founder.cell_runtime_id),
+			"rank": _realm_rank(c),
+		})
+	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if bool(a["same_cell"]) != bool(b["same_cell"]):
+			return bool(a["same_cell"])
+		if int(a["rank"]) != int(b["rank"]):
+			return int(a["rank"]) > int(b["rank"])
+		return int(a["cid"]) < int(b["cid"])
+	)
+	var result: Array[int] = []
+	for i: int in range(mini(candidates.size(), FOUNDING_FOLLOWER_COUNT)):
+		result.append(int(candidates[i]["cid"]))
+	return result
 
 
 func _alive_member_count(world_state: WorldState, organization: Variant) -> int:
