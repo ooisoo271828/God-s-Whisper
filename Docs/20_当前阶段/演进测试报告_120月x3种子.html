@@ -1,0 +1,283 @@
+<!DOCTYPE html><html lang='zh-CN'><head><meta charset='utf-8'>
+<title>演进测试报告 120月×3种子</title>
+<style>
+body{font-family:-apple-system,'Segoe UI',sans-serif;margin:24px;background:#fafafa;color:#222;}
+h1{color:#1a3c5e;} h2{color:#274b6d;margin-top:28px;border-bottom:2px solid #cdd;padding-bottom:6px;}
+table{border-collapse:collapse;width:100%;background:#fff;margin:10px 0;font-size:13px;}
+th,td{border:1px solid #ddd;padding:6px 9px;text-align:right;}
+th:first-child,td:first-child{text-align:left;font-weight:600;}
+th{background:#eef4f8;position:sticky;top:0;}
+tr:nth-child(even){background:#f6f9fb;}
+.pass{color:#1a7a3c;font-weight:700;} .warn{color:#b8860b;font-weight:700;} .fail{color:#c0392b;font-weight:700;}
+.seedhdr{background:#1a3c5e;color:#fff;}
+.note{color:#666;font-size:12px;}
+</style></head><body>
+<h1>God's Whisper · 演进测试报告（120 月 × 3 种子）</h1>
+<p class='note'>生成时间由分析脚本运行时刻；种子：271828, 135790, 808642。底层崩溃已修复（.godot 全局类缓存核重建），1.8 招人/入宗自愿化、1.9 领地争夺战均接入真实演进。</p>
+<h2>一、总览（状态 / 健康 / 1.8·1.9 事件）</h2>
+<table><tr><th>种子</th>
+<th>271828</th>
+<th>135790</th>
+<th>808642</th>
+</tr>
+<tr><td>最终状态</td>
+<td><span class='fail'>FAIL</span></td>
+<td><span class='fail'>FAIL</span></td>
+<td><span class='fail'>FAIL</span></td>
+</tr>
+<tr><td>健康失败数</td>
+<td>1</td>
+<td>2</td>
+<td>1</td>
+</tr>
+<tr><td>健康警告数</td>
+<td>4</td>
+<td>4</td>
+<td>4</td>
+</tr>
+<tr><td>总事件数</td>
+<td>4566</td>
+<td>4515</td>
+<td>4630</td>
+</tr>
+<tr><td>1.9 领地争夺战事件</td>
+<td>81</td>
+<td>86</td>
+<td>110</td>
+</tr>
+<tr><td>1.8 入宗/招人事件</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr><td>观察月份</td>
+<td>120/120</td>
+<td>120/120</td>
+<td>120/120</td>
+</tr>
+<tr><td>state_hash</td>
+<td>e9dfcac2fc32…</td>
+<td>c756c59d63ad…</td>
+<td>3f564f0fcbb1…</td>
+</tr>
+</table>
+<h2>二、8 锚指标对比</h2>
+<table><tr><th>指标</th>
+<th>271828</th>
+<th>135790</th>
+<th>808642</th>
+</tr>
+<tr><td>人口（锚点 C/E 底座）</td>
+<td>37</td>
+<td>36</td>
+<td>36</td>
+</tr>
+<tr><td>人物总数</td>
+<td>68</td>
+<td>69</td>
+<td>66</td>
+</tr>
+<tr><td>单一行为人物</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr><td>行为高度集中人物</td>
+<td>17</td>
+<td>25</td>
+<td>18</td>
+</tr>
+<tr><td>超长运行 Job 人物</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr><td>世界要闻条数</td>
+<td>236</td>
+<td>224</td>
+<td>203</td>
+</tr>
+<tr><td>重要变化条数</td>
+<td>236</td>
+<td>224</td>
+<td>203</td>
+</tr>
+<tr><td>一般行为占比</td>
+<td>0.0%</td>
+<td>0.0%</td>
+<td>0.0%</td>
+</tr>
+<tr><td>重复指纹占比</td>
+<td>0.0%</td>
+<td>0.0%</td>
+<td>0.0%</td>
+</tr>
+<tr><td>宗门总数</td>
+<td>8</td>
+<td>7</td>
+<td>5</td>
+</tr>
+<tr><td>活跃宗门</td>
+<td>2</td>
+<td>2</td>
+<td>3</td>
+</tr>
+<tr><td>下降宗门</td>
+<td>1</td>
+<td>1</td>
+<td>0</td>
+</tr>
+<tr><td>已覆灭宗门</td>
+<td>5</td>
+<td>4</td>
+<td>2</td>
+</tr>
+<tr><td>兴亡弧·覆灭</td>
+<td>5</td>
+<td>4</td>
+<td>2</td>
+</tr>
+<tr><td>兴亡弧·兴→衰</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr><td>兴亡弧·兴</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr><td>兴亡弧·衰</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr><td>兴亡弧·稳</td>
+<td>3</td>
+<td>3</td>
+<td>3</td>
+</tr>
+<tr><td>行为时间·修炼占比</td>
+<td>0.383179695395795</td>
+<td>0.314945903986701</td>
+<td>0.394313599388394</td>
+</tr>
+<tr><td>行为时间·资源功法占比</td>
+<td>0.168723075628656</td>
+<td>0.171775142581617</td>
+<td>0.111619850228998</td>
+</tr>
+<tr><td>行为时间·社交换信息占比</td>
+<td>0.447651199700485</td>
+<td>0.506657278250292</td>
+<td>0.493437326553796</td>
+</tr>
+<tr><td>移动时间占比</td>
+<td>14.3%</td>
+<td>17.5%</td>
+<td>13.8%</td>
+</tr>
+<tr><td>人烟密度·目的地瞬占</td>
+<td>16.2%</td>
+<td>15.3%</td>
+<td>17.1%</td>
+</tr>
+<tr><td>人烟密度·目的地时间覆盖</td>
+<td>16.2%</td>
+<td>15.3%</td>
+<td>17.1%</td>
+</tr>
+<tr><td>从未踏足目的地数</td>
+<td>93</td>
+<td>94</td>
+<td>92</td>
+</tr>
+<tr><td>活动战斗数</td>
+<td>4</td>
+<td>2</td>
+<td>3</td>
+</tr>
+<tr><td>传闻场数</td>
+<td>91</td>
+<td>97</td>
+<td>89</td>
+</tr>
+<tr><td>传闻条数</td>
+<td>48</td>
+<td>48</td>
+<td>50</td>
+</tr>
+<tr><td>资源为负人物数</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr><td>超长突破人物数</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr><td>点券发行</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr><td>点券回笼</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr><td>点券流通</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr><td>移动 Job 数</td>
+<td>576</td>
+<td>697</td>
+<td>487</td>
+</tr>
+<tr><td>移动失败数</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr><td>在途占比</td>
+<td>13.5%</td>
+<td>19.4%</td>
+<td>8.3%</td>
+</tr>
+</table>
+<h2>三、逐种子 失败 / 警告 明细</h2>
+<h3>种子 271828 · 状态 fail</h3>
+<p><b>失败（1）：</b></p><ul>
+<li class='fail'>活跃宗门仅 2 个，低于 3 的下限，兴亡弧线可能因塌空失去复兴源头。</li>
+</ul>
+<p><b>警告（4）：</b></p><ul>
+<li class='warn'>17 名人物的单一行为占比超过 70%。</li>
+<li class='warn'>宗门审查中有 24 个领域入口尚无支持触发器。</li>
+<li class='warn'>77 条高价值信息长期存在但未被任何决策消费（信息活性警告）。</li>
+<li class='warn'>此刻仅 16.2% 的内容目的地有人驻留（共 111 个目的地），人烟密度偏低。</li>
+</ul>
+<h3>种子 135790 · 状态 fail</h3>
+<p><b>失败（2）：</b></p><ul>
+<li class='fail'>有 1 个宗门任务耗时达到或超过 24 个标准月。</li>
+<li class='fail'>活跃宗门仅 2 个，低于 3 的下限，兴亡弧线可能因塌空失去复兴源头。</li>
+</ul>
+<p><b>警告（4）：</b></p><ul>
+<li class='warn'>25 名人物的单一行为占比超过 70%。</li>
+<li class='warn'>宗门审查中有 21 个领域入口尚无支持触发器。</li>
+<li class='warn'>76 条高价值信息长期存在但未被任何决策消费（信息活性警告）。</li>
+<li class='warn'>此刻仅 15.3% 的内容目的地有人驻留（共 111 个目的地），人烟密度偏低。</li>
+</ul>
+<h3>种子 808642 · 状态 fail</h3>
+<p><b>失败（1）：</b></p><ul>
+<li class='fail'>有 2 个宗门任务耗时达到或超过 24 个标准月。</li>
+</ul>
+<p><b>警告（4）：</b></p><ul>
+<li class='warn'>18 名人物的单一行为占比超过 70%。</li>
+<li class='warn'>宗门审查中有 15 个领域入口尚无支持触发器。</li>
+<li class='warn'>78 条高价值信息长期存在但未被任何决策消费（信息活性警告）。</li>
+<li class='warn'>此刻仅 17.1% 的内容目的地有人驻留（共 111 个目的地），人烟密度偏低。</li>
+</ul>
+</body></html>
