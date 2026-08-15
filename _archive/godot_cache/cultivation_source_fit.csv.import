@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://bxbobglfk5fuf"
+
+[deps]
+
+files=["res://economy_model/output/cultivation_source_fit.display.translation", "res://economy_model/output/cultivation_source_fit.node.translation", "res://economy_model/output/cultivation_source_fit.item.translation", "res://economy_model/output/cultivation_source_fit.source.translation", "res://economy_model/output/cultivation_source_fit.yearly.translation", "res://economy_model/output/cultivation_source_fit.target.translation", "res://economy_model/output/cultivation_source_fit.drop.translation", "res://economy_model/output/cultivation_source_fit.drop.translation", "res://economy_model/output/cultivation_source_fit.status.translation"]
+
+source_file="res://economy_model/output/cultivation_source_fit.csv"
+dest_files=["res://economy_model/output/cultivation_source_fit.display.translation", "res://economy_model/output/cultivation_source_fit.node.translation", "res://economy_model/output/cultivation_source_fit.item.translation", "res://economy_model/output/cultivation_source_fit.source.translation", "res://economy_model/output/cultivation_source_fit.yearly.translation", "res://economy_model/output/cultivation_source_fit.target.translation", "res://economy_model/output/cultivation_source_fit.drop.translation", "res://economy_model/output/cultivation_source_fit.drop.translation", "res://economy_model/output/cultivation_source_fit.status.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

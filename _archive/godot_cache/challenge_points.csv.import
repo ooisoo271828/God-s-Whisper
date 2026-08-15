@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://qwbuop3e62yd"
+
+[deps]
+
+files=["res://economy_model/config/challenge_points.point.translation", "res://economy_model/config/challenge_points.completion.translation", "res://economy_model/config/challenge_points.refresh.translation"]
+
+source_file="res://economy_model/config/challenge_points.csv"
+dest_files=["res://economy_model/config/challenge_points.point.translation", "res://economy_model/config/challenge_points.completion.translation", "res://economy_model/config/challenge_points.refresh.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

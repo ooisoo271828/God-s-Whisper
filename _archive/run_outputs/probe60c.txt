@@ -1,0 +1,3 @@
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+
+PROBE_RESULT {"at_realm_gate":3,"book_accessible":79,"book_total":187,"core_owned":45,"core_total":46,"fetal_alive":15,"health_lt60":0,"mastered_ge4":0,"months":60,"owns_core_at_gate":3,"owns_pill_at_gate":3,"pill_owned":70,"pill_total":72,"progress_ge8000":3,"progress_max":10000,"realm_dist":{"realm_fetal_breath":15,"realm_foundation":7,"realm_qi_refining":15,"realm_zifu":3},"seed":271828,"substage_dist":{"1":1,"2":14,"3":25},"total_alive":40}

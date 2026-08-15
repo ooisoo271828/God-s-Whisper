@@ -1,0 +1,3 @@
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+
+DEATH_DIAG {"alive":49,"dead":11,"death_cause":{"combat_defeat":10,"wilderness_challenge_fatal":1},"ever_unconscious_alive":7,"now_unconscious":4}

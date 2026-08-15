@@ -1,0 +1,52 @@
+=== 并行运行 3 个种子 x 120 月 ===
+
+==================== 试点基线汇总 ====================
+
+--- seed=271828  完成=True  月索引=120/120 ---
+  人物总数=70  在世=38
+  结局分布={'alive': 38, 'dead:combat_defeat': 13, 'dead:lifespan_exhausted': 19}
+  结局熵=1.440 bits
+  境界分布(终态)={'realm_fetal_breath': 30, 'realm_foundation': 10, 'realm_qi_refining': 26, 'realm_zifu': 4}
+  组织 起始数=4 终态数=14
+  组织弧光={'collapsed': 8, 'fall': 0, 'rise': 0, 'rise_then_fall': 0, 'stable': 6}
+  冲突事件: combat_initiated=87 combat_resolved=85 character_died=32 challenge_resolved=21 hatred=11
+  行为分布 修炼=32.3% 获取=14.2% 社交=53.5%
+  地点利用率=16.8%  在途比例=5.3%  路径缓存命中=88.0%
+  地点 占用=30/179  在世人=38
+  交易成交=0  突破代理(超胎息)=40  全章掌握≥4=1
+  [8锚速读] A底座=✅(仇恨=11) B兴衰弧=✅(rise_then_fall=0,collapsed=8) C熵=1.44 D致死res=85/仇恨=11 E利用率=16.8% F守恒=✅
+
+--- seed=314159  完成=True  月索引=120/120 ---
+  人物总数=68  在世=36
+  结局分布={'alive': 36, 'dead:combat_defeat': 12, 'dead:lifespan_exhausted': 20}
+  结局熵=1.447 bits
+  境界分布(终态)={'realm_fetal_breath': 28, 'realm_foundation': 10, 'realm_qi_refining': 26, 'realm_zifu': 4}
+  组织 起始数=4 终态数=14
+  组织弧光={'collapsed': 8, 'fall': 0, 'rise': 0, 'rise_then_fall': 0, 'stable': 6}
+  冲突事件: combat_initiated=79 combat_resolved=78 character_died=32 challenge_resolved=18 hatred=7
+  行为分布 修炼=33.4% 获取=12.5% 社交=54.1%
+  地点利用率=16.2%  在途比例=16.7%  路径缓存命中=89.4%
+  地点 占用=29/179  在世人=36
+  交易成交=3  突破代理(超胎息)=40  全章掌握≥4=0
+  [8锚速读] A底座=✅(仇恨=7) B兴衰弧=✅(rise_then_fall=0,collapsed=8) C熵=1.45 D致死res=78/仇恨=7 E利用率=16.2% F守恒=✅
+
+--- seed=3808  完成=True  月索引=120/120 ---
+  人物总数=68  在世=38
+  结局分布={'alive': 38, 'dead:combat_defeat': 11, 'dead:lifespan_exhausted': 19}
+  结局熵=1.408 bits
+  境界分布(终态)={'realm_fetal_breath': 28, 'realm_foundation': 10, 'realm_qi_refining': 26, 'realm_zifu': 4}
+  组织 起始数=4 终态数=13
+  组织弧光={'collapsed': 7, 'fall': 0, 'rise': 0, 'rise_then_fall': 0, 'stable': 6}
+  冲突事件: combat_initiated=74 combat_resolved=70 character_died=30 challenge_resolved=30 hatred=8
+  行为分布 修炼=36.8% 获取=23.7% 社交=39.3%
+  地点利用率=16.8%  在途比例=13.2%  路径缓存命中=89.4%
+  地点 占用=30/179  在世人=38
+  交易成交=0  突破代理(超胎息)=40  全章掌握≥4=0
+  [8锚速读] A底座=✅(仇恨=8) B兴衰弧=✅(rise_then_fall=0,collapsed=7) C熵=1.41 D致死res=70/仇恨=8 E利用率=16.8% F守恒=✅
+
+==================== 跨种子对比 ====================
+  outcome_entropy_bits: [1.44017466548613, 1.44664795951028, 1.40826260490777]
+  behavior_pillar_acquisition: [0.141796575736819, 0.124695360606645, 0.237098081817317]
+  location_utilization_ratio: [0.167597765363128, 0.162011173184358, 0.167597765363128]
+  org_arc_counts: [{'collapsed': 8, 'fall': 0, 'rise': 0, 'rise_then_fall': 0, 'stable': 6}, {'collapsed': 8, 'fall': 0, 'rise': 0, 'rise_then_fall': 0, 'stable': 6}, {'collapsed': 7, 'fall': 0, 'rise': 0, 'rise_then_fall': 0, 'stable': 6}]
+exit=0 wall=503s

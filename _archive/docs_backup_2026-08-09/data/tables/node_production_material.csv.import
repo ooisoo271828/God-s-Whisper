@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://qcscane6jmol"
+
+[deps]
+
+files=["res://_bak_docs90/data/tables/node_production_material.material.translation", "res://_bak_docs90/data/tables/node_production_material.node.translation", "res://_bak_docs90/data/tables/node_production_material.target.translation", "res://_bak_docs90/data/tables/node_production_material.resource.translation", "res://_bak_docs90/data/tables/node_production_material.challenge.translation", "res://_bak_docs90/data/tables/node_production_material.rotation.translation"]
+
+source_file="res://_bak_docs90/data/tables/node_production_material.csv"
+dest_files=["res://_bak_docs90/data/tables/node_production_material.material.translation", "res://_bak_docs90/data/tables/node_production_material.node.translation", "res://_bak_docs90/data/tables/node_production_material.target.translation", "res://_bak_docs90/data/tables/node_production_material.resource.translation", "res://_bak_docs90/data/tables/node_production_material.challenge.translation", "res://_bak_docs90/data/tables/node_production_material.rotation.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

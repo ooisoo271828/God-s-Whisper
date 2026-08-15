@@ -1,0 +1,3 @@
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+
+REJECT_DIAG {"alive":38,"no_valid":0,"planned":38,"reject_by_reason":{}}

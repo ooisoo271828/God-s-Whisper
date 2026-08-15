@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://cuego5pbar5vs"
+
+[deps]
+
+files=["res://economy_model/output/cultivation_book_supply.display.translation", "res://economy_model/output/cultivation_book_supply.node.translation", "res://economy_model/output/cultivation_book_supply.book.translation", "res://economy_model/output/cultivation_book_supply.stage.translation", "res://economy_model/output/cultivation_book_supply.books.translation", "res://economy_model/output/cultivation_book_supply.books.translation", "res://economy_model/output/cultivation_book_supply.rotation.translation", "res://economy_model/output/cultivation_book_supply.annual.translation", "res://economy_model/output/cultivation_book_supply.study.translation", "res://economy_model/output/cultivation_book_supply.study.translation", "res://economy_model/output/cultivation_book_supply.resource.translation", "res://economy_model/output/cultivation_book_supply.challenge.translation", "res://economy_model/output/cultivation_book_supply.expected.translation", "res://economy_model/output/cultivation_book_supply.expected.translation", "res://economy_model/output/cultivation_book_supply.stage.translation", "res://economy_model/output/cultivation_book_supply.headroom.translation"]
+
+source_file="res://economy_model/output/cultivation_book_supply.csv"
+dest_files=["res://economy_model/output/cultivation_book_supply.display.translation", "res://economy_model/output/cultivation_book_supply.node.translation", "res://economy_model/output/cultivation_book_supply.book.translation", "res://economy_model/output/cultivation_book_supply.stage.translation", "res://economy_model/output/cultivation_book_supply.books.translation", "res://economy_model/output/cultivation_book_supply.books.translation", "res://economy_model/output/cultivation_book_supply.rotation.translation", "res://economy_model/output/cultivation_book_supply.annual.translation", "res://economy_model/output/cultivation_book_supply.study.translation", "res://economy_model/output/cultivation_book_supply.study.translation", "res://economy_model/output/cultivation_book_supply.resource.translation", "res://economy_model/output/cultivation_book_supply.challenge.translation", "res://economy_model/output/cultivation_book_supply.expected.translation", "res://economy_model/output/cultivation_book_supply.expected.translation", "res://economy_model/output/cultivation_book_supply.stage.translation", "res://economy_model/output/cultivation_book_supply.headroom.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

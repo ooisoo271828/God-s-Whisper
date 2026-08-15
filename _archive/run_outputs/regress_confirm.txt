@@ -1,0 +1,4 @@
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+
+M1_LONG_REGRESSION speed=instant seed=271828 years=10 months=124 phases=744 events=4615 final_tick=5271840 next_runtime_id=29103 hash=3553734222780ac7dde5833cf88d15469bfd96a38c90f892ce359e4ba63d7e43
+M1_ONESHOOT speed=instant failures=0

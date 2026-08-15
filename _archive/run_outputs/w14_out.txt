@@ -1,0 +1,24 @@
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+
+W14_ACCEPT months=60 event_count=2427 next_runtime_id=18153 hash=7f66d0f97a5865bb0593399bc9f623e01117771cea1de8aac1015472285cd96a
+--- 三柱行为次数 ---
+  cultivation=504 (28.9%)  acquisition=156 (9.0%)  social=1083 (62.1%)  合计=1743
+--- 关键行为链（全链不为零校验）---
+  study_technique 累计=72 (目标 ≥45)
+  combat 事件=137  active_combat=7
+  trade 事件=0  trade_offers(当前)=0
+  breakthrough 成功事件=0  long_breakthrough=0  knowledge_entries=4313
+--- 议题空间（W11/F3-2 + F5 no_valid 门）---
+  challenge(wilderness_challenge) 占比 = 14.6%  (基线 69%)
+  no_valid_plan 占比              = 0.7%  (F5 门 <15%)
+--- W16 知识库验证（出生+突破授予）---
+  存活人物=60  全识当前境界目录书=56 (93.3%)  目录书条目校验=2240 已识=2240 (100.0%)
+--- 验收判定 ---
+  no_valid<15%: PASS (0.7%)
+  study>=45:    PASS (72)
+  三柱齐全:     PASS
+  战斗链非零:   PASS (137)
+  交易链非零:   FAIL (0)
+  突破链非零:   FAIL (0)
+  知识库授予:   FAIL (93.3%)
+W14_ACCEPT_OK challenge_pct=14.6 no_valid_pct=0.7 study=72 knowledge_coverage=93.3 hash=7f66d0f97a5865bb0593399bc9f623e01117771cea1de8aac1015472285cd96a

@@ -1,0 +1,18 @@
+=== 运行种子 271828 (360 月) ===
+Traceback (most recent call last):
+  File "E:\VibeCoding\God's Whisper\tools\run_pilot_metrics.py", line 100, in <module>
+    main()
+    ~~~~^^
+  File "E:\VibeCoding\God's Whisper\tools\run_pilot_metrics.py", line 58, in main
+    r = run_seed(seed, args.months)
+  File "E:\VibeCoding\God's Whisper\tools\run_pilot_metrics.py", line 28, in run_seed
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+  File "C:\Users\Administrator\.workbuddy\binaries\python\versions\3.13.12\Lib\subprocess.py", line 556, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\.workbuddy\binaries\python\versions\3.13.12\Lib\subprocess.py", line 1222, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\.workbuddy\binaries\python\versions\3.13.12\Lib\subprocess.py", line 1665, in _communicate
+    raise TimeoutExpired(self.args, orig_timeout)
+subprocess.TimeoutExpired: Command '['E:/VibeCoding/Godot_v4.7.1-stable_win64.exe/Godot_v4.7.1-stable_win64_console.exe', '--headless', '--path', "E:/VibeCoding/God's Whisper", '--script', 'res://tests/_pilot_longrun_metrics.gd', '--', '--seed=271828', '--months=360']' timed out after 1200 seconds

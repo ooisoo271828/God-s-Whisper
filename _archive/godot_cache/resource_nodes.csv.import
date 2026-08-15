@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://b3eqwia4wt6hc"
+
+[deps]
+
+files=["res://economy_model/config/resource_nodes.node.translation", "res://economy_model/config/resource_nodes.rice.translation", "res://economy_model/config/resource_nodes.qi.translation", "res://economy_model/config/resource_nodes.gather.translation", "res://economy_model/config/resource_nodes.gather.translation", "res://economy_model/config/resource_nodes.respawn.translation"]
+
+source_file="res://economy_model/config/resource_nodes.csv"
+dest_files=["res://economy_model/config/resource_nodes.node.translation", "res://economy_model/config/resource_nodes.rice.translation", "res://economy_model/config/resource_nodes.qi.translation", "res://economy_model/config/resource_nodes.gather.translation", "res://economy_model/config/resource_nodes.gather.translation", "res://economy_model/config/resource_nodes.respawn.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

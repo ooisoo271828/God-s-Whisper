@@ -1,0 +1,3 @@
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+
+TRADE_DIAG {"copied_manual_owner_dist":{"0":17,"484":21,"485":29,"487":26,"499":9,"508":30,"510":24,"511":32,"517":27,"518":27,"526":14,"527":33,"528":14},"copied_manual_total":303,"item_scent_detected":179,"months":60,"original_book_total":104,"seed":271828,"spirit_stone_ge10":10,"spirit_stone_owners":39,"spirit_stone_total":901,"trade_concluded":6}

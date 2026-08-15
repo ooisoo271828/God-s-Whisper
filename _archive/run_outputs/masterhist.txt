@@ -1,0 +1,4 @@
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+
+MASTER_HIST {"0":37,"1":3}
+BY_REALM {"realm_fetal_breath":{"0":14,"1":1},"realm_foundation":{"0":7},"realm_qi_refining":{"0":13,"1":2},"realm_zifu":{"0":3}}

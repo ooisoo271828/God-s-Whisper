@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://un8lvdiuxxv"
+
+[deps]
+
+files=["res://economy_model/output/cultivation_path_lock_fit.path.translation", "res://economy_model/output/cultivation_path_lock_fit.pool.translation", "res://economy_model/output/cultivation_path_lock_fit.target.translation", "res://economy_model/output/cultivation_path_lock_fit.stage.translation", "res://economy_model/output/cultivation_path_lock_fit.pool.translation", "res://economy_model/output/cultivation_path_lock_fit.path.translation", "res://economy_model/output/cultivation_path_lock_fit.shared.translation", "res://economy_model/output/cultivation_path_lock_fit.expected.translation", "res://economy_model/output/cultivation_path_lock_fit.stage.translation", "res://economy_model/output/cultivation_path_lock_fit.headroom.translation", "res://economy_model/output/cultivation_path_lock_fit.structural.translation", "res://economy_model/output/cultivation_path_lock_fit.status.translation", "res://economy_model/output/cultivation_path_lock_fit.path.translation", "res://economy_model/output/cultivation_path_lock_fit.path.translation"]
+
+source_file="res://economy_model/output/cultivation_path_lock_fit.csv"
+dest_files=["res://economy_model/output/cultivation_path_lock_fit.path.translation", "res://economy_model/output/cultivation_path_lock_fit.pool.translation", "res://economy_model/output/cultivation_path_lock_fit.target.translation", "res://economy_model/output/cultivation_path_lock_fit.stage.translation", "res://economy_model/output/cultivation_path_lock_fit.pool.translation", "res://economy_model/output/cultivation_path_lock_fit.path.translation", "res://economy_model/output/cultivation_path_lock_fit.shared.translation", "res://economy_model/output/cultivation_path_lock_fit.expected.translation", "res://economy_model/output/cultivation_path_lock_fit.stage.translation", "res://economy_model/output/cultivation_path_lock_fit.headroom.translation", "res://economy_model/output/cultivation_path_lock_fit.structural.translation", "res://economy_model/output/cultivation_path_lock_fit.status.translation", "res://economy_model/output/cultivation_path_lock_fit.path.translation", "res://economy_model/output/cultivation_path_lock_fit.path.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

@@ -1,0 +1,24 @@
+
+================================================================
+CrashHandlerException: Program crashed with signal 11
+Engine version: Godot Engine v4.7.1.stable.official (a13da4feb8d8aefc283c3763d33a2f170a18d541)
+Dumping the backtrace. Please include this when reporting the bug on: https://github.com/godotengine/godot/issues
+Load address: 7ff567fb0000
+
+[1] 7ff6ac0824a1 (main+40d24a1) - no debug info in PE/COFF executable
+[2] 7ffd1e15f846 (ntdll.dll+8f846) - no debug info in PE/COFF executable
+[3] 7ffd1e175e9e (ntdll.dll+a5e9e) - no debug info in PE/COFF executable
+[4] 7ffd1e0ee8c5 (ntdll.dll+1e8c5) - no debug info in PE/COFF executable
+[5] 7ffd1e174e9d (ntdll.dll+a4e9d) - no debug info in PE/COFF executable
+[6] 7ff6abdc5853 (main+3e15853) - no debug info in PE/COFF executable
+[7] 7ff6ab9e4a0c (main+3a34a0c) - no debug info in PE/COFF executable
+[8] 7ff6a801c8ff (main+6c8ff) - no debug info in PE/COFF executable
+[9] 7ff6a800248f (main+5248f) - no debug info in PE/COFF executable
+[10] 7ff6a80025fd (main+525fd) - no debug info in PE/COFF executable
+[11] 7ff6a7fb10c8 (main+10c8) - no debug info in PE/COFF executable
+[12] 7ff6a7fb13f5 (main+13f5) - no debug info in PE/COFF executable
+[13] 7ffd1bed259c (kernel32.dll+1259c) - no debug info in PE/COFF executable
+[14] 7ffd1e12af77 (ntdll.dll+5af77) - no debug info in PE/COFF executable
+[15] -1 (main+-7ff6a7fb0001) - no debug info in PE/COFF executable
+-- END OF C++ BACKTRACE --
+================================================================

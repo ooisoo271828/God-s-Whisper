@@ -1,0 +1,13 @@
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+
+W15_TREND years=30 months=371 event_count=12041 initial_alive=60 final_alive=35
+  突破成功事件=0 (目标 ≥1)
+  死亡=58  死亡率=96.7% (目标 ≤20%)
+  mastered_ge4(全章) 人物=1 (目标 ≥2)
+  突破至胎息之外 人物=40 (高阶不断层)
+--- 验收判定 ---
+  突破≥1(境界超越胎息): PASS (40 角色已超越胎息)
+  死亡率≤20%: FAIL (96.7%, 死亡=58/初始60)
+  mastered_ge4≥2: FAIL (1)
+  高阶不断层:  PASS (40)
+W15_TREND_OK beyond_fetal=40 death_rate=96.7(deaths=58) master_ge4=1

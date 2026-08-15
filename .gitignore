@@ -37,3 +37,7 @@ Desktop.ini
 
 # 20年单场演进事件流落盘（大体积，不入库）
 data/evolve_dumps/
+
+# Godot CSV import cache under economy_model config
+economy_model/*/.translation
+economy_model/*/.import

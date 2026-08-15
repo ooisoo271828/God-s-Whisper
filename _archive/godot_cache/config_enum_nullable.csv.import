@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://ccgb84amwhpfw"
+
+[deps]
+
+files=["res://tests/fixtures/config_enum_nullable.state.translation", "res://tests/fixtures/config_enum_nullable.target.translation"]
+
+source_file="res://tests/fixtures/config_enum_nullable.csv"
+dest_files=["res://tests/fixtures/config_enum_nullable.state.translation", "res://tests/fixtures/config_enum_nullable.target.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

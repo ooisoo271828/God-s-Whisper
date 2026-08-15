@@ -1,0 +1,41 @@
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+
+PROBE_ISSUE_DIST months=60 sampled=61 total_active_issue_months=23481
+--- 跨月累计分布（活跃议题数，按降序）---
+  issue_cultivation_development   3600   15.3%  avg/月 59.02
+  issue_information_gap          3600   15.3%  avg/月 59.02
+  issue_social_bond              3600   15.3%  avg/月 59.02
+  issue_acquire_technique        3600   15.3%  avg/月 59.02
+  issue_wilderness_challenge     3428   14.6%  avg/月 56.20
+  issue_resource_bottleneck      2208    9.4%  avg/月 36.20
+  issue_plunder_pursuit           827    3.5%  avg/月 13.56
+  issue_unknown_world             660    2.8%  avg/月 10.82
+  issue_stability_risk            420    1.8%  avg/月  6.89
+  issue_organization_capacity     329    1.4%  avg/月  5.39
+  issue_junior_development        300    1.3%  avg/月  4.92
+  issue_knowledge_gap             240    1.0%  avg/月  3.93
+  issue_study_technique           219    0.9%  avg/月  3.59
+  issue_life_review_due           188    0.8%  avg/月  3.08
+  issue_no_valid_plan             159    0.7%  avg/月  2.61
+  issue_injury_recovery           103    0.4%  avg/月  1.69
+--- 关键占比 ---
+  challenge(wilderness_challenge) 占比 = 14.6%  (F3-2 关注：基线 69%)
+  no_valid_plan 占比              = 0.7%  (F5 门：<15%)
+--- 末月快照（month=60）---
+  issue_cultivation_development   60   14.5%
+  issue_information_gap          60   14.5%
+  issue_social_bond              60   14.5%
+  issue_acquire_technique        60   14.5%
+  issue_wilderness_challenge     59   14.3%
+  issue_resource_bottleneck      40    9.7%
+  issue_plunder_pursuit          20    4.8%
+  issue_unknown_world            11    2.7%
+  issue_study_technique           7    1.7%
+  issue_stability_risk            7    1.7%
+  issue_organization_capacity     7    1.7%
+  issue_life_review_due           7    1.7%
+  issue_no_valid_plan             5    1.2%
+  issue_junior_development        5    1.2%
+  issue_knowledge_gap             4    1.0%
+  issue_injury_recovery           2    0.5%
+PROBE_ISSUE_DIST_OK challenge_pct=14.6 no_valid_pct=0.7

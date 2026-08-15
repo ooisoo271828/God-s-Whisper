@@ -1,0 +1,3 @@
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+
+STUDY_DIAG {"book_count_hist":{"0":25,"1":15},"ge1_current_stage_book_chars":15,"months":60,"seed":271828,"study_technique_by_status":{"succeeded":3},"total_alive":40,"write_technique_by_status":{"running":1,"succeeded":46},"zero_current_stage_book_chars":25}

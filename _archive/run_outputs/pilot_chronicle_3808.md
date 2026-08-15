@@ -1,0 +1,168 @@
+# 世界编年史 · 种子 3808 · 120 月
+
+## 八锚达标速读
+- A 底座自洽: ✅（仇恨=8）
+- B 兴衰弧: ❌（rise=0 fall=0 rise_then_fall=0 collapsed=0）
+- C 命运分化: ✅（熵=1.49 bit）
+- D 张力必有: ✅（combat_resolved=81 / hatred=8）
+- E 人烟密度: 15.6%（占用=28/179，在途=10.7%）
+- F 因果可信: ✅（无守恒异常 / 无崩溃）
+- G 追剧可读: ✅（本编年史即呈现层）
+- H 涌现优先: ✅（纯机制涌现，无硬编码剧情）
+
+## 经济闭环
+- 交易成交: 0（目标 >0）
+- 突破代理(超胎息境): 40
+- 全章掌握≥4本: 0（目标 ≥2）
+
+## 宗门兴衰
+- 起始 4 → 终态 4
+- 弧光计数: collapsed=0 rise=0 fall=0 rise_then_fall=0 stable=4
+
+## 境界分布（终态）
+- realm_fetal_breath: 20
+- realm_qi_refining: 26
+- realm_foundation: 10
+- realm_zifu: 4
+
+## 行为分布（三柱）
+- 修炼 41.1% / 获取 10.5% / 社交 48.3%
+
+## 结局分布
+- alive: 28
+- dead:combat_defeat: 11
+- dead:lifespan_exhausted: 21
+
+## 世界要闻（显著事件流 · 近120月）
+- [important] 第1甲子 癸酉年 八月初一 子时 00分 陆焰：人物写出功法书（[事件#21478] cultivation_progression_resolved：technique_manual_written。）
+- [important] 第1甲子 癸酉年 八月初一 子时 00分 燕无羁：正在伤势恢复（恢复伤势；进度0/1440；结果尚无）
+- [important] 第1甲子 癸酉年 八月初一 子时 00分 云知微：正在伤势恢复（恢复伤势；进度0/1440；结果尚无）
+- [important] 第1甲子 癸酉年 八月初一 子时 00分 云知微：中断修炼（投入27360/43200；结果尚无；中断原因higher_priority_plan_replaced_step）
+- [important] 第1甲子 癸酉年 七月初一 子时 00分 谢罡：完成伤势恢复（恢复伤势；进度1440/1440；结果恢复完成）
+- [important] 第1甲子 癸酉年 六月初一 子时 00分 林清崖·游5：完成野外挑战（主动撤退；战力50/难度50；随机未抽取；健康100→80；伤势0→30；产出[]；掉落[]）
+- [important] 第1甲子 癸酉年 五月初一 子时 00分 燕无羁：中断修炼（投入28800/43200；结果尚无；中断原因higher_priority_plan_replaced_step）
+- [important] 第1甲子 癸酉年 四月初一 子时 00分 林清崖·游5：中断修炼（投入41760/43200；结果尚无；中断原因higher_priority_plan_replaced_step）
+- [important] 第1甲子 癸酉年 四月初一 子时 00分 云知微：完成伤势恢复（恢复伤势；进度1440/1440；结果恢复完成）
+- [important] 第1甲子 癸酉年 二月初一 子时 00分 苏晚青：人物死亡结算（[事件#20867] character_died：lifespan_exhausted。）
+- [important] 第1甲子 壬申年 六月初一 子时 00分 燕无羁：完成伤势恢复（恢复伤势；进度1440/1440；结果恢复完成）
+- [critical] 第1甲子 壬申年 二月初一 子时 00分 韩小雨：取消移动（(3,6)酒馆 → 南泽集；进度0/8640；结果人物死亡而取消）
+- [important] 第1甲子 壬申年 二月初一 子时 00分 韩小雨：人物死亡结算（[事件#19548] character_died：combat_defeat。）
+- [important] 第1甲子 辛未年 九月初一 子时 00分 林清崖·游5：中断移动（(5,0)旅行锚点 → (4,0)旅行锚点；进度18762/43200；结果尚无）
+- [important] 第1甲子 辛未年 七月初一 子时 00分 林清崖·游5：完成伤势恢复（恢复伤势；进度21600/21600；结果恢复完成）
+- [important] 第1甲子 辛未年 正月初一 子时 00分 唐安·游10：人物死亡结算（[事件#18092] character_died：lifespan_exhausted。）
+- [important] 第1甲子 庚午年 八月初一 子时 00分 纪轻鹤：人物掌握功法卷章chapter_liuyun_talisman_3（[事件#17397] cultivation_progression_resolved：technique_chapter_mastered。）
+- [important] 第1甲子 庚午年 七月初一 子时 00分 纪轻鹤：人物掌握功法卷章chapter_liuyun_talisman_2（[事件#17267] cultivation_progression_resolved：technique_chapter_mastered。）
+- [important] 第1甲子 庚午年 六月初一 子时 00分 纪轻鹤：人物掌握功法卷章chapter_liuyun_talisman_1（[事件#17149] cultivation_progression_resolved：technique_chapter_mastered。）
+- [important] 第1甲子 庚午年 闰五月初一 子时 00分 纪轻鹤：人物修炼进展（[事件#17026] cultivation_progression_resolved：technique_learning_failed。）
+- [important] 第1甲子 庚午年 闰五月初一 子时 00分 纪轻鹤：失败研读功法（投入14400/14400；结果研读未能掌握）
+- [important] 第1甲子 庚午年 三月初一 子时 00分 何远：人物死亡结算（[事件#16748] character_died：combat_defeat。）
+- [important] 第1甲子 庚午年 二月初一 子时 00分 叶知明·游9：人物死亡结算（[事件#16613] character_died：lifespan_exhausted。）
+- [important] 第1甲子 庚午年 二月初一 子时 00分 赵岩石·游4：人物死亡结算（[事件#16614] character_died：lifespan_exhausted。）
+- [important] 第1甲子 庚午年 二月初一 子时 00分 赵岩石·游4：完成伤势恢复（恢复伤势；进度1440/1440；结果恢复完成）
+- [important] 第1甲子 己巳年 十月初一 子时 00分 秦暮岩：完成伤势恢复（恢复伤势；进度1440/1440；结果恢复完成）
+- [important] 第1甲子 己巳年 二月初一 子时 00分 陈露：人物死亡结算（[事件#15113] character_died：combat_defeat。）
+- [important] 第1甲子 己巳年 二月初一 子时 00分 陶小符：人物死亡结算（[事件#15115] character_died：combat_defeat。）
+- [important] 第1甲子 己巳年 正月初一 子时 00分 方赤烈·游16：人物死亡结算（[事件#14962] character_died：lifespan_exhausted。）
+- [important] 第1甲子 己巳年 正月初一 子时 00分 高火·游19：人物死亡结算（[事件#14963] character_died：lifespan_exhausted。）
+- [important] 第1甲子 己巳年 正月初一 子时 00分 顾长风：人物死亡结算（[事件#14964] character_died：lifespan_exhausted。）
+- [important] 第1甲子 己巳年 正月初一 子时 00分 顾长风·游1：人物死亡结算（[事件#14965] character_died：lifespan_exhausted。）
+- [important] 第1甲子 己巳年 正月初一 子时 00分 顾长风·游1：完成伤势恢复（恢复伤势；进度1440/1440；结果恢复完成）
+- [important] 第1甲子 己巳年 正月初一 子时 00分 韩嵩·游3：人物死亡结算（[事件#14966] character_died：lifespan_exhausted。）
+- [important] 第1甲子 己巳年 正月初一 子时 00分 何远·游15：人物死亡结算（[事件#14967] character_died：lifespan_exhausted。）
+- [important] 第1甲子 己巳年 正月初一 子时 00分 霍玄烈：人物死亡结算（[事件#14968] character_died：lifespan_exhausted。）
+- [important] 第1甲子 己巳年 正月初一 子时 00分 江寒汀：人物死亡结算（[事件#14969] character_died：lifespan_exhausted。）
+- [important] 第1甲子 己巳年 正月初一 子时 00分 柳含章：人物死亡结算（[事件#14970] character_died：lifespan_exhausted。）
+- [important] 第1甲子 己巳年 正月初一 子时 00分 陆焰·游17：人物死亡结算（[事件#14971] character_died：lifespan_exhausted。）
+- [important] 第1甲子 己巳年 正月初一 子时 00分 孟炼·游20：人物死亡结算（[事件#14972] character_died：lifespan_exhausted。）
+- [important] 第1甲子 己巳年 正月初一 子时 00分 穆灵芝·游11：人物死亡结算（[事件#14973] character_died：lifespan_exhausted。）
+- [important] 第1甲子 己巳年 正月初一 子时 00分 宁草微·游13：人物死亡结算（[事件#14974] character_died：lifespan_exhausted。）
+- [important] 第1甲子 己巳年 正月初一 子时 00分 裴照川：人物死亡结算（[事件#14975] character_died：lifespan_exhausted。）
+- [important] 第1甲子 己巳年 正月初一 子时 00分 石铮·游18：人物死亡结算（[事件#14976] character_died：lifespan_exhausted。）
+- [important] 第1甲子 己巳年 正月初一 子时 00分 温素成·游12：人物死亡结算（[事件#14977] character_died：lifespan_exhausted。）
+- [important] 第1甲子 己巳年 正月初一 子时 00分 谢罡·游7：人物死亡结算（[事件#14978] character_died：lifespan_exhausted。）
+- [important] 第1甲子 戊辰年 十月初一 子时 00分 罗红：人物死亡结算（[事件#14446] character_died：combat_defeat。）
+- [important] 第1甲子 丁卯年 十一月初一 子时 00分 韩嵩：人物死亡结算（[事件#12597] character_died：combat_defeat。）
+- [important] 第1甲子 丁卯年 七月初一 子时 00分 宁草微：人物死亡结算（[事件#11884] character_died：combat_defeat。）
+- [important] 第1甲子 丁卯年 七月初一 子时 00分 宁草微·游13：完成伤势恢复（恢复伤势；进度1440/1440；结果恢复完成）
+- [important] 第1甲子 丙寅年 十二月初一 子时 00分 孟炼：完成伤势恢复（恢复伤势；进度1440/1440；结果恢复完成）
+- [important] 第1甲子 丙寅年 十二月初一 子时 00分 孟炼·游20：完成伤势恢复（恢复伤势；进度1440/1440；结果恢复完成）
+- [important] 第1甲子 丙寅年 十月初一 子时 00分 林清崖·游5：人物掌握功法卷章chapter_b2_f871d7de2b76fc64_3（[事件#9999] cultivation_progression_resolved：technique_chapter_mastered。）
+- [important] 第1甲子 丙寅年 九月初一 子时 00分 林清崖·游5：人物掌握功法卷章chapter_b2_f871d7de2b76fc64_2（[事件#9812] cultivation_progression_resolved：technique_chapter_mastered。）
+- [important] 第1甲子 丙寅年 八月初一 子时 00分 林清崖·游5：人物掌握功法卷章chapter_b2_f871d7de2b76fc64_1（[事件#9629] cultivation_progression_resolved：technique_chapter_mastered。）
+- [important] 第1甲子 丙寅年 八月初一 子时 00分 赵岩石：人物掌握功法卷章chapter_xuanyue_body_1（[事件#9632] cultivation_progression_resolved：technique_chapter_mastered。）
+- [important] 第1甲子 丙寅年 六月初一 子时 00分 白小满·游14：人物死亡结算（[事件#9357] character_died：combat_defeat。）
+- [important] 第1甲子 丙寅年 六月初一 子时 00分 林清崖·游5：人物掌握功法卷章chapter_b2_7819ed8a79ae6feb_3（[事件#9213] cultivation_progression_resolved：technique_chapter_mastered。）
+- [important] 第1甲子 丙寅年 五月初一 子时 00分 林清崖·游5：人物修炼进展（[事件#9033] cultivation_progression_resolved：technique_learning_failed。）
+- [important] 第1甲子 丙寅年 五月初一 子时 00分 林清崖·游5：失败研读功法（投入14400/14400；结果研读未能掌握）
+- [important] 第1甲子 丙寅年 四月初一 子时 00分 林清崖·游5：人物掌握功法卷章chapter_b2_7819ed8a79ae6feb_2（[事件#8816] cultivation_progression_resolved：technique_chapter_mastered。）
+- [important] 第1甲子 丙寅年 三月初一 子时 00分 高火·游19：完成伤势恢复（恢复伤势；进度1440/1440；结果恢复完成）
+- [important] 第1甲子 丙寅年 三月初一 子时 00分 林清崖·游5：人物掌握功法卷章chapter_b2_7819ed8a79ae6feb_1（[事件#8609] cultivation_progression_resolved：technique_chapter_mastered。）
+- [important] 第1甲子 丙寅年 三月初一 子时 00分 宁草微：完成伤势恢复（恢复伤势；进度1440/1440；结果恢复完成）
+- [important] 第1甲子 乙丑年 十二月初一 子时 00分 陆焰：人物掌握功法卷章chapter_b2_ce5b658222963401_3（[事件#8100] cultivation_progression_resolved：technique_chapter_mastered。）
+- [important] 第1甲子 乙丑年 十一月初一 子时 00分 陆焰：人物掌握功法卷章chapter_b2_ce5b658222963401_2（[事件#7884] cultivation_progression_resolved：technique_chapter_mastered。）
+- [important] 第1甲子 乙丑年 十月初一 子时 00分 陆焰：人物掌握功法卷章chapter_b2_ce5b658222963401_1（[事件#7730] cultivation_progression_resolved：technique_chapter_mastered。）
+- [important] 第1甲子 乙丑年 九月初一 子时 00分 白小满·游14：人物写出功法书（[事件#7505] cultivation_progression_resolved：technique_manual_written。）
+- [important] 第1甲子 乙丑年 八月初一 子时 00分 白小满·游14：人物掌握功法卷章chapter_b2_ef1b6b207e0f166e_3（[事件#7259] cultivation_progression_resolved：technique_chapter_mastered。）
+- [important] 第1甲子 乙丑年 八月初一 子时 00分 高火：人物死亡结算（[事件#7431] character_died：combat_defeat。）
+- [important] 第1甲子 乙丑年 八月初一 子时 00分 高火：人物掌握功法卷章chapter_chixiao_flame_3（[事件#7260] cultivation_progression_resolved：technique_chapter_mastered。）
+- [important] 第1甲子 乙丑年 七月初一 子时 00分 白小满·游14：人物修炼进展（[事件#7040] cultivation_progression_resolved：technique_learning_failed。）
+- [important] 第1甲子 乙丑年 七月初一 子时 00分 白小满·游14：失败研读功法（投入14400/14400；结果研读未能掌握）
+- [important] 第1甲子 乙丑年 七月初一 子时 00分 高火：人物掌握功法卷章chapter_chixiao_flame_2（[事件#7042] cultivation_progression_resolved：technique_chapter_mastered。）
+- [important] 第1甲子 乙丑年 七月初一 子时 00分 罗景辰：人物死亡结算（[事件#7179] character_died：combat_defeat。）
+- [important] 第1甲子 乙丑年 六月初一 子时 00分 白小满·游14：人物掌握功法卷章chapter_b2_ef1b6b207e0f166e_2（[事件#6785] cultivation_progression_resolved：technique_chapter_mastered。）
+- [important] 第1甲子 乙丑年 六月初一 子时 00分 高火：人物掌握功法卷章chapter_chixiao_flame_1（[事件#6786] cultivation_progression_resolved：technique_chapter_mastered。）
+- [critical] 第1甲子 乙丑年 五月初一 子时 00分 裴照川：完成野外挑战（挑战胜利；战力65/难度40；随机未抽取；健康100→100；伤势0→0；产出[6561]；掉落[]）
+- [important] 第1甲子 乙丑年 五月初一 子时 00分 陆焰：中断资源获取（获取基础资源；结果尚无）
+- [important] 第1甲子 乙丑年 五月初一 子时 00分 石铮：完成野外挑战（主动撤退；战力40/难度50；随机未抽取；健康80→60；伤势30→60；产出[]；掉落[]）
+- [important] 第1甲子 乙丑年 四月初一 子时 00分 白小满·游14：人物掌握功法卷章chapter_b2_ef1b6b207e0f166e_1（[事件#6299] cultivation_progression_resolved：technique_chapter_mastered。）
+- [important] 第1甲子 乙丑年 三月初一 子时 00分 韩嵩：人物掌握功法卷章chapter_taixu_foundation_sword_3（[事件#6031] cultivation_progression_resolved：technique_chapter_mastered。）
+- [important] 第1甲子 乙丑年 三月初一 子时 00分 罗红：人物掌握功法卷章chapter_chixiao_flame_3（[事件#6033] cultivation_progression_resolved：technique_chapter_mastered。）
+- [important] 第1甲子 乙丑年 三月初一 子时 00分 石铮：中断修炼（投入28800/43200；结果尚无；中断原因higher_priority_plan_replaced_step）
+- [important] 第1甲子 乙丑年 二月初一 子时 00分 白小满：完成伤势恢复（恢复伤势；进度21600/21600；结果恢复完成）
+- [important] 第1甲子 乙丑年 二月初一 子时 00分 陈露：完成伤势恢复（恢复伤势；进度1440/1440；结果恢复完成）
+- [important] 第1甲子 乙丑年 二月初一 子时 00分 韩嵩：人物修炼进展（[事件#5757] cultivation_progression_resolved：technique_learning_failed。）
+- [important] 第1甲子 乙丑年 二月初一 子时 00分 韩嵩：失败研读功法（投入14400/14400；结果研读未能掌握）
+- [important] 第1甲子 乙丑年 二月初一 子时 00分 罗红：人物掌握功法卷章chapter_chixiao_flame_2（[事件#5760] cultivation_progression_resolved：technique_chapter_mastered。）
+- [important] 第1甲子 乙丑年 二月初一 子时 00分 石铮·游18：完成伤势恢复（恢复伤势；进度1440/1440；结果恢复完成）
+- [important] 第1甲子 乙丑年 二月初一 子时 00分 陶小符：人物掌握功法卷章chapter_liuyun_talisman_3（[事件#5762] cultivation_progression_resolved：technique_chapter_mastered。）
+- [important] 第1甲子 乙丑年 正月初一 子时 00分 韩嵩：人物掌握功法卷章chapter_taixu_foundation_sword_2（[事件#5448] cultivation_progression_resolved：technique_chapter_mastered。）
+- [important] 第1甲子 乙丑年 正月初一 子时 00分 林清崖：完成伤势恢复（恢复伤势；进度21600/21600；结果恢复完成）
+- [important] 第1甲子 乙丑年 正月初一 子时 00分 陆焰·游17：完成伤势恢复（恢复伤势；进度21600/21600；结果恢复完成）
+- [important] 第1甲子 乙丑年 正月初一 子时 00分 罗红：人物掌握功法卷章chapter_chixiao_flame_1（[事件#5450] cultivation_progression_resolved：technique_chapter_mastered。）
+- [important] 第1甲子 乙丑年 正月初一 子时 00分 苏晚青：人物掌握功法卷章chapter_qingmu_breathing_3（[事件#5451] cultivation_progression_resolved：technique_chapter_mastered。）
+- [important] 第1甲子 乙丑年 正月初一 子时 00分 陶小符：人物掌握功法卷章chapter_liuyun_talisman_2（[事件#5452] cultivation_progression_resolved：technique_chapter_mastered。）
+- [important] 第1甲子 甲子年 十二月初一 子时 00分 韩嵩：人物掌握功法卷章chapter_taixu_foundation_sword_1（[事件#5158] cultivation_progression_resolved：technique_chapter_mastered。）
+- [important] 第1甲子 甲子年 十二月初一 子时 00分 林阿枝：人物掌握功法卷章chapter_liuyun_talisman_3（[事件#5159] cultivation_progression_resolved：technique_chapter_mastered。）
+- [important] 第1甲子 甲子年 十二月初一 子时 00分 苏晚青：人物掌握功法卷章chapter_qingmu_breathing_2（[事件#5162] cultivation_progression_resolved：technique_chapter_mastered。）
+- [important] 第1甲子 甲子年 十二月初一 子时 00分 陶小符：人物掌握功法卷章chapter_liuyun_talisman_1（[事件#5163] cultivation_progression_resolved：technique_chapter_mastered。）
+- [critical] 第1甲子 甲子年 十一月初一 子时 00分 高火·游19：失败野外挑战（挑战失败受伤；战力35/难度40；随机未抽取；健康100→75；伤势0→35；产出[]；掉落[]）
+- [important] 第1甲子 甲子年 十一月初一 子时 00分 林阿枝：人物掌握功法卷章chapter_liuyun_talisman_2（[事件#4958] cultivation_progression_resolved：technique_chapter_mastered。）
+- [important] 第1甲子 甲子年 十一月初一 子时 00分 苏晚青：人物掌握功法卷章chapter_qingmu_breathing_1（[事件#4960] cultivation_progression_resolved：technique_chapter_mastered。）
+- [critical] 第1甲子 甲子年 闰十月初一 子时 00分 高火：失败野外挑战（挑战失败受伤；战力35/难度35；随机未抽取；健康100→80；伤势0→30；产出[]；掉落[]）
+- [important] 第1甲子 甲子年 闰十月初一 子时 00分 林阿枝：人物掌握功法卷章chapter_liuyun_talisman_1（[事件#4660] cultivation_progression_resolved：technique_chapter_mastered。）
+- [important] 第1甲子 甲子年 闰十月初一 子时 00分 林清崖：失败野外挑战（挑战失败受伤；战力50/难度50；随机未抽取；健康100→65；伤势0→45；产出[]；掉落[]）
+- [important] 第1甲子 甲子年 闰十月初一 子时 00分 苏晚青：人物修炼进展（[事件#4664] cultivation_progression_resolved：technique_learning_failed。）
+- [important] 第1甲子 甲子年 闰十月初一 子时 00分 苏晚青：失败研读功法（投入14400/14400；结果研读未能掌握）
+- [important] 第1甲子 甲子年 十月初一 子时 00分 石铮：中断移动（(6,3)旅行锚点 → (5,3)旅行锚点；进度33120/43200；结果尚无）
+- [important] 第1甲子 甲子年 九月初一 子时 00分 白小满·游14：中断资源获取（获取基础资源；结果尚无）
+- [important] 第1甲子 甲子年 九月初一 子时 00分 高火：中断资源获取（获取基础资源；结果尚无）
+- [important] 第1甲子 甲子年 九月初一 子时 00分 高火·游19：中断移动（(2,2)旅行锚点 → (3,2)旅行锚点；进度41760/43200；结果尚无）
+- [important] 第1甲子 甲子年 九月初一 子时 00分 何远：中断资源获取（获取基础资源；结果尚无）
+- [important] 第1甲子 甲子年 九月初一 子时 00分 林清崖：中断修炼（投入41760/43200；结果尚无；中断原因higher_priority_plan_replaced_step）
+- [important] 第1甲子 甲子年 八月初一 子时 00分 白小满：中断资源获取（获取基础资源；结果尚无）
+- [important] 第1甲子 甲子年 八月初一 子时 00分 段飞鹤：完成伤势恢复（恢复伤势；进度1440/1440；结果恢复完成）
+- [important] 第1甲子 甲子年 八月初一 子时 00分 段飞鹤·游8：完成伤势恢复（恢复伤势；进度1440/1440；结果恢复完成）
+- [important] 第1甲子 甲子年 七月初一 子时 00分 韩嵩·游3：完成伤势恢复（恢复伤势；进度1440/1440；结果恢复完成）
+- [important] 第1甲子 甲子年 六月初一 子时 00分 顾长风：人物掌握功法卷章chapter_taixu_foundation_sword_3（[事件#3152] cultivation_progression_resolved：technique_chapter_mastered。）
+- [important] 第1甲子 甲子年 六月初一 子时 00分 柳含章：人物掌握功法卷章chapter_qingmu_breathing_3（[事件#3156] cultivation_progression_resolved：technique_chapter_mastered。）
+- [important] 第1甲子 甲子年 六月初一 子时 00分 裴照川：中断修炼（投入41760/43200；结果尚无；中断原因higher_priority_plan_replaced_step）
+- [critical] 第1甲子 甲子年 五月初一 子时 00分 沈衡岳：取消研读功法（投入0/14400；结果人物死亡而取消）
+- [important] 第1甲子 甲子年 五月初一 子时 00分 顾长风：人物掌握功法卷章chapter_taixu_foundation_sword_2（[事件#2779] cultivation_progression_resolved：technique_chapter_mastered。）
+- [important] 第1甲子 甲子年 五月初一 子时 00分 韩小雨：完成伤势恢复（恢复伤势；进度1440/1440；结果恢复完成）
+- [important] 第1甲子 甲子年 五月初一 子时 00分 柳含章：人物掌握功法卷章chapter_qingmu_breathing_2（[事件#2783] cultivation_progression_resolved：technique_chapter_mastered。）
+- [important] 第1甲子 甲子年 五月初一 子时 00分 沈衡岳：人物死亡结算（[事件#3043] character_died：combat_defeat。）
+- [important] 第1甲子 甲子年 五月初一 子时 00分 沈衡岳：人物掌握功法卷章chapter_taixu_foundation_sword_2（[事件#2784] cultivation_progression_resolved：technique_chapter_mastered。）
+- [important] 第1甲子 甲子年 四月初一 子时 00分 顾长风：人物掌握功法卷章chapter_taixu_foundation_sword_1（[事件#2389] cultivation_progression_resolved：technique_chapter_mastered。）
+- [important] 第1甲子 甲子年 四月初一 子时 00分 柳含章：人物掌握功法卷章chapter_qingmu_breathing_1（[事件#2392] cultivation_progression_resolved：technique_chapter_mastered。）
+- [important] 第1甲子 甲子年 四月初一 子时 00分 沈衡岳：人物掌握功法卷章chapter_taixu_foundation_sword_1（[事件#2395] cultivation_progression_resolved：technique_chapter_mastered。）
+- [important] 第1甲子 甲子年 正月初一 子时 00分 世界系统：世界建局完成（[事件#792] 场景scenario_m1_default建局完成：64格、179地点、235路线、60人物、4宗门。）

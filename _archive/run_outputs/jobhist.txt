@@ -1,0 +1,4 @@
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+
+TOTAL_JOBS 2030
+JOB_HIST {"cultivate|interrupted":7,"cultivate|running":5,"cultivate|succeeded":133,"gather_resource|interrupted":103,"gather_resource|running":2,"gather_resource|succeeded":340,"information|running":5,"information|succeeded":285,"move|interrupted":71,"move|running":16,"move|succeeded":640,"organization_management|succeeded":5,"organization_task_deliver|succeeded":5,"organization_task_pickup|succeeded":5,"recover|running":1,"recover|succeeded":97,"socialize|running":3,"socialize|succeeded":194,"study_technique|succeeded":3,"substage_breakthrough|failed":1,"use_lifespan_pill|succeeded":19,"wilderness_challenge|failed":6,"wilderness_challenge|interrupted":2,"wilderness_challenge|succeeded":35,"write_technique|running":1,"write_technique|succeeded":46}

@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://bc470lkltifgt"
+
+[deps]
+
+files=["res://economy_model/output/node_table.node.translation", "res://economy_model/output/node_table.gather.translation", "res://economy_model/output/node_table.capacity.translation", "res://economy_model/output/node_table.yearly.translation", "res://economy_model/output/node_table.yearly.translation"]
+
+source_file="res://economy_model/output/node_table.csv"
+dest_files=["res://economy_model/output/node_table.node.translation", "res://economy_model/output/node_table.gather.translation", "res://economy_model/output/node_table.capacity.translation", "res://economy_model/output/node_table.yearly.translation", "res://economy_model/output/node_table.yearly.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

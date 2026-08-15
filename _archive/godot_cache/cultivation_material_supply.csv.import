@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://c1wd3l0dwmm2t"
+
+[deps]
+
+files=["res://economy_model/output/cultivation_material_supply.display.translation", "res://economy_model/output/cultivation_material_supply.node.translation", "res://economy_model/output/cultivation_material_supply.material.translation", "res://economy_model/output/cultivation_material_supply.material.translation", "res://economy_model/output/cultivation_material_supply.successful.translation", "res://economy_model/output/cultivation_material_supply.yearly.translation", "res://economy_model/output/cultivation_material_supply.target.translation", "res://economy_model/output/cultivation_material_supply.coverage.translation", "res://economy_model/output/cultivation_material_supply.resource.translation", "res://economy_model/output/cultivation_material_supply.challenge.translation"]
+
+source_file="res://economy_model/output/cultivation_material_supply.csv"
+dest_files=["res://economy_model/output/cultivation_material_supply.display.translation", "res://economy_model/output/cultivation_material_supply.node.translation", "res://economy_model/output/cultivation_material_supply.material.translation", "res://economy_model/output/cultivation_material_supply.material.translation", "res://economy_model/output/cultivation_material_supply.successful.translation", "res://economy_model/output/cultivation_material_supply.yearly.translation", "res://economy_model/output/cultivation_material_supply.target.translation", "res://economy_model/output/cultivation_material_supply.coverage.translation", "res://economy_model/output/cultivation_material_supply.resource.translation", "res://economy_model/output/cultivation_material_supply.challenge.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

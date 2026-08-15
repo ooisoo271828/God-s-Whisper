@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://r3jmp0vr0nry"
+
+[deps]
+
+files=["res://economy_model/config/cultivation_supply.display.translation", "res://economy_model/config/cultivation_supply.node.translation", "res://economy_model/config/cultivation_supply.successful.translation", "res://economy_model/config/cultivation_supply.substage.translation", "res://economy_model/config/cultivation_supply.minor.translation", "res://economy_model/config/cultivation_supply.realm.translation", "res://economy_model/config/cultivation_supply.major.translation", "res://economy_model/config/cultivation_supply.book.translation", "res://economy_model/config/cultivation_supply.book.translation", "res://economy_model/config/cultivation_supply.minor.translation", "res://economy_model/config/cultivation_supply.major.translation", "res://economy_model/config/cultivation_supply.book.translation", "res://economy_model/config/cultivation_supply.stage.translation", "res://economy_model/config/cultivation_supply.book.translation"]
+
+source_file="res://economy_model/config/cultivation_supply.csv"
+dest_files=["res://economy_model/config/cultivation_supply.display.translation", "res://economy_model/config/cultivation_supply.node.translation", "res://economy_model/config/cultivation_supply.successful.translation", "res://economy_model/config/cultivation_supply.substage.translation", "res://economy_model/config/cultivation_supply.minor.translation", "res://economy_model/config/cultivation_supply.realm.translation", "res://economy_model/config/cultivation_supply.major.translation", "res://economy_model/config/cultivation_supply.book.translation", "res://economy_model/config/cultivation_supply.book.translation", "res://economy_model/config/cultivation_supply.minor.translation", "res://economy_model/config/cultivation_supply.major.translation", "res://economy_model/config/cultivation_supply.book.translation", "res://economy_model/config/cultivation_supply.stage.translation", "res://economy_model/config/cultivation_supply.book.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

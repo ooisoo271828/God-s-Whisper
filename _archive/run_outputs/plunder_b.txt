@@ -1,0 +1,3 @@
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+
+PLUNDER_DIAG {"book_in_containers":0,"book_owned_by_char":99,"book_owners_dist":{"484":8,"485":3,"486":2,"487":6,"488":2,"491":3,"492":4,"493":1,"494":1,"495":1,"496":2,"497":2,"498":1,"499":4,"500":1,"501":5,"502":9,"503":3,"505":1,"506":3,"507":3,"508":1,"510":5,"511":1,"512":4,"513":1,"514":7,"515":1,"520":4,"521":6,"522":1,"523":3},"book_total":104,"book_unowned_on_ground":5,"combat_by_reason":{},"combat_resolved_total":0,"combat_total":0,"known_hist":{"1":2,"2":6,"3":3,"4":1,"5":4,"6":6,"7":3,"8":6,"9":3,"10":1,"11":1,"12":1,"13":1},"months":60,"plunder_need_any":21,"plunder_need_book":21,"seed":271828,"total_alive":38,"trust_ge30_excluded":4,"with_active_plunder_issue":21}

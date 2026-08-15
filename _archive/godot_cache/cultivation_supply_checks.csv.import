@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://b0i0ut1g3fxwe"
+
+[deps]
+
+files=["res://economy_model/output/cultivation_supply_checks.status.translation", "res://economy_model/output/cultivation_supply_checks.actual.translation", "res://economy_model/output/cultivation_supply_checks.expected.translation", "res://economy_model/output/cultivation_supply_checks.detail.translation"]
+
+source_file="res://economy_model/output/cultivation_supply_checks.csv"
+dest_files=["res://economy_model/output/cultivation_supply_checks.status.translation", "res://economy_model/output/cultivation_supply_checks.actual.translation", "res://economy_model/output/cultivation_supply_checks.expected.translation", "res://economy_model/output/cultivation_supply_checks.detail.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true
